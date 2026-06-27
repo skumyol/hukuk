@@ -1,0 +1,21 @@
+:root {
+  color-scheme: light;
+  background: #f8f7f3;
+  color: #191a1f;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}

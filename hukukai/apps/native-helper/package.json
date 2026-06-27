@@ -1,0 +1,14 @@
+{
+  "name": "@hukukai/native-helper",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run src/index.ts",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hukukai/contracts": "workspace:*"
+  }
+}

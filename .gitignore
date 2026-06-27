@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds / generated
+.next/
+dist/
+out/
+build/
+*.tsbuildinfo
+
+# Python / legacy generated artifacts
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Env & secrets (never commit)
+.env
+.env.local
+.env.*
+!.env.example
+
+# Local data / databases
+.hukukai/
+*.db
+*.db-wal
+*.db-shm
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

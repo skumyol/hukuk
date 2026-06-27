@@ -1,0 +1,28 @@
+{
+  "name": "hukukai",
+  "private": true,
+  "version": "0.3.0",
+  "description": "HukukAI web-first Turkish legal practice ERP with native helper.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "bun run --filter '@hukukai/web' dev",
+    "dev:api": "bun run --filter '@hukukai/api' dev",
+    "dev:helper": "bun run --filter '@hukukai/native-helper' dev",
+    "build": "bun run --filter '*' build",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.1",
+    "@types/bun": "^1.3.14",
+    "@types/node": "^26.0.1",
+    "typescript": "^6.0.3"
+  },
+  "packageManager": "bun@1.1.34",
+  "engines": {
+    "bun": ">=1.1.0"
+  }
+}

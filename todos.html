@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HukukAI v3 Roadmap</title>
+  <style>
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #f8f7f3; color: #191a1f; }
+    main { max-width: 980px; margin: 0 auto; padding: 40px 24px; }
+    h1 { margin: 0 0 8px; color: #183b56; }
+    p { color: #646b76; }
+    section { background: #fff; border: 1px solid #dfded8; border-radius: 8px; padding: 18px; margin-top: 14px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    li { margin: 8px 0; }
+    .tag { display: inline-block; font-size: 12px; border-radius: 999px; padding: 2px 8px; background: #eef0f3; color: #44505c; margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>HukukAI v3 Roadmap</h1>
+    <p>Source of truth: <a href="plan.md">plan.md</a>. This roadmap tracks the web-first ERP reset.</p>
+
+    <section>
+      <h2>Sprint 0 — Repo Reset</h2>
+      <ul>
+        <li><span class="tag">done</span> Rewrite product direction: web-first ERP + native helper.</li>
+        <li><span class="tag">done</span> Create active scaffold: web, api, native-helper, domain, contracts, ui.</li>
+        <li><span class="tag">todo</span> Remove or archive generated legacy virtualenv/cache artifacts.</li>
+        <li><span class="tag">todo</span> Reinstall dependencies and regenerate lockfile.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Sprint 1 — Foundations</h2>
+      <ul>
+        <li><span class="tag">todo</span> Tenant/user/role/permission model.</li>
+        <li><span class="tag">todo</span> Audit event writer.</li>
+        <li><span class="tag">todo</span> API persistence decision and migrations.</li>
+        <li><span class="tag">todo</span> Web layout, navigation, enforcement portfolio shell.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Sprint 2 — Enforcement ERP</h2>
+      <ul>
+        <li><span class="tag">todo</span> Matter and enforcement file workflows.</li>
+        <li><span class="tag">todo</span> Parties, debtors, creditors, assignments.</li>
+        <li><span class="tag">todo</span> Deadlines, hearings, tasks, risk states.</li>
+        <li><span class="tag">todo</span> Payments, expenses, collections, balances.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Sprint 3 — UYAP and AI</h2>
+      <ul>
+        <li><span class="tag">todo</span> Native helper handshake and capability reporting.</li>
+        <li><span class="tag">todo</span> User-confirmed UYAP job queue.</li>
+        <li><span class="tag">todo</span> Document import, OCR, UDF parser migration.</li>
+        <li><span class="tag">todo</span> Verified AI answer and draft workflow.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,25 @@
+node_modules/
+.next/
+dist/
+out/
+*.tsbuildinfo
+.DS_Store
+
+# Python / generated legacy artifacts
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local env and secrets
+.env
+.env.local
+.env.*
+!.env.example
+
+# Local data
+.hukukai/
+*.db
+*.db-wal
+*.db-shm

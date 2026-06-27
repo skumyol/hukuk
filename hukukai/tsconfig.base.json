@@ -1,0 +1,11 @@
+{
+  "extends": "./packages/config/tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@hukukai/domain": ["packages/domain/src/index.ts"],
+      "@hukukai/contracts": ["packages/contracts/src/index.ts"],
+      "@hukukai/ui": ["packages/ui/src/index.ts"]
+    }
+  }
+}
