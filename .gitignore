@@ -34,3 +34,6 @@ __pycache__/
 Thumbs.db
 .idea/
 .vscode/
+
+# pnpm store
+.pnpm-store/

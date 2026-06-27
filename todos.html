@@ -1,64 +1,174 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>HukukAI v3 Roadmap</title>
-  <style>
-    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #f8f7f3; color: #191a1f; }
-    main { max-width: 980px; margin: 0 auto; padding: 40px 24px; }
-    h1 { margin: 0 0 8px; color: #183b56; }
-    p { color: #646b76; }
-    section { background: #fff; border: 1px solid #dfded8; border-radius: 8px; padding: 18px; margin-top: 14px; }
-    h2 { margin: 0 0 12px; font-size: 18px; }
-    li { margin: 8px 0; }
-    .tag { display: inline-block; font-size: 12px; border-radius: 999px; padding: 2px 8px; background: #eef0f3; color: #44505c; margin-right: 8px; }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HukukAI — Build Roadmap</title>
+<style>
+  :root {
+    --bg: #f8f7f3; --ink: #191a1f; --muted: #646b76; --card: #fff;
+    --border: #dfded8; --head: #183b56; --accent: #2f6f4f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { margin: 0 0 6px; color: var(--head); font-size: 30px; }
+  .sub { color: var(--muted); margin: 0 0 6px; }
+  .meta { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-top: 16px; }
+  .slice-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h2 { margin: 0 0 2px; font-size: 18px; color: var(--head); }
+  .layers { color: var(--muted); font-size: 12px; }
+  .goal { color: var(--muted); margin: 6px 0 12px; font-size: 14px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { margin: 7px 0; padding-left: 4px; font-size: 14px; line-height: 1.45; }
+  .ref { color: var(--muted); font-size: 12px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 9px; margin-right: 8px; vertical-align: middle; letter-spacing: .02em; }
+  .done { background: #e3f1e8; color: #1f6b43; }
+  .wip  { background: #fef3d7; color: #8a6400; }
+  .todo { background: #eef0f3; color: #44505c; }
+  .blocked { background: #fbe4e4; color: #9c2a2a; }
+  .deferred { background: #ece9f6; color: #5a4a8a; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 28px; }
+  a { color: var(--accent); }
+  code { background: #eef0eb; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+</style>
 </head>
 <body>
-  <main>
-    <h1>HukukAI v3 Roadmap</h1>
-    <p>Source of truth: <a href="plan.md">plan.md</a>. This roadmap tracks the web-first ERP reset.</p>
+<main>
+  <h1>HukukAI — Build Roadmap</h1>
+  <p class="sub">Web-first Turkish legal practice platform · <strong>dava yönetimi primary, icra secondary</strong>.</p>
+  <p class="meta">
+    Source of truth: <code>docs/architecture/system-architecture.md</code> §12 (build order) and the ADRs.
+    This board mirrors that doc — when the doc changes, update this board.
+    Pilot = one litigation-active avukat; tenancy/auth/audit built in from commit one, icra &amp; billing deferred.
+  </p>
 
-    <section>
-      <h2>Sprint 0 — Repo Reset</h2>
-      <ul>
-        <li><span class="tag">done</span> Rewrite product direction: web-first ERP + native helper.</li>
-        <li><span class="tag">done</span> Create active scaffold: web, api, native-helper, domain, contracts, ui.</li>
-        <li><span class="tag">todo</span> Remove or archive generated legacy virtualenv/cache artifacts.</li>
-        <li><span class="tag">todo</span> Reinstall dependencies and regenerate lockfile.</li>
-      </ul>
-    </section>
+  <div class="legend">
+    <span class="tag done">done</span>
+    <span class="tag wip">in progress</span>
+    <span class="tag todo">todo</span>
+    <span class="tag blocked">blocked / needs sign-off</span>
+    <span class="tag deferred">deferred (post-MVP)</span>
+  </div>
 
-    <section>
-      <h2>Sprint 1 — Foundations</h2>
-      <ul>
-        <li><span class="tag">todo</span> Tenant/user/role/permission model.</li>
-        <li><span class="tag">todo</span> Audit event writer.</li>
-        <li><span class="tag">todo</span> API persistence decision and migrations.</li>
-        <li><span class="tag">todo</span> Web layout, navigation, enforcement portfolio shell.</li>
-      </ul>
-    </section>
+  <section>
+    <div class="slice-head"><h2>Slice −1 — Architecture &amp; Decisions</h2><span class="layers">all layers · design</span></div>
+    <p class="goal">Decide the system before building it.</p>
+    <ul>
+      <li><span class="tag done">done</span> Web-first pivot; system-of-record = cloud API/DB <span class="ref">(ADR-001)</span></li>
+      <li><span class="tag done">done</span> UYAP portal-assist boundaries: user-driven, no credential storage <span class="ref">(ADR-002)</span></li>
+      <li><span class="tag done">done</span> Bottom-to-top architecture baseline, decisions D1–D22 <span class="ref">(system-architecture.md)</span></li>
+      <li><span class="tag done">done</span> ADR-003 helper↔web bridge · ADR-004 RLS tenancy · ADR-005 AI/KVKK · ADR-006 residency · ADR-007 money/ledger</li>
+      <li><span class="tag done">done</span> Repo under git; docs wired via <code>docs/00-index.md</code></li>
+      <li><span class="tag blocked">sign-off</span> Data residency: does a pilot customer require data in Turkey? <span class="ref">(ADR-006)</span></li>
+      <li><span class="tag blocked">sign-off</span> AI: Bedrock-EU model choice; ship local-helper model in MVP?; NER quality bar <span class="ref">(ADR-005)</span></li>
+    </ul>
+  </section>
 
-    <section>
-      <h2>Sprint 2 — Enforcement ERP</h2>
-      <ul>
-        <li><span class="tag">todo</span> Matter and enforcement file workflows.</li>
-        <li><span class="tag">todo</span> Parties, debtors, creditors, assignments.</li>
-        <li><span class="tag">todo</span> Deadlines, hearings, tasks, risk states.</li>
-        <li><span class="tag">todo</span> Payments, expenses, collections, balances.</li>
-      </ul>
-    </section>
+  <section>
+    <div class="slice-head"><h2>Slice 0 — Foundation</h2><span class="layers">L0–L2 · infra / data / identity</span></div>
+    <p class="goal">Tenancy, auth, and audit exist before any business logic. This is the non-negotiable base.</p>
+    <ul>
+      <li><span class="tag todo">todo</span> Terraform: AWS eu-central-1, VPC, Fargate, SQS, RDS/Aurora <span class="ref">(D1/D2, ADR-006)</span></li>
+      <li><span class="tag todo">todo</span> Aurora Postgres + <strong>RLS</strong> on every tenant table; one pilot tenant <span class="ref">(D3/D4, ADR-004)</span></li>
+      <li><span class="tag todo">todo</span> Persistence/ORM + migration tool chosen; RDS Proxy pooling <span class="ref">(D3)</span></li>
+      <li><span class="tag todo">todo</span> Cognito OIDC auth; token claims <code>tenant_id</code>, <code>roles</code> <span class="ref">(D8)</span></li>
+      <li><span class="tag todo">todo</span> RBAC skeleton (admin / avukat / kâtip / stajyer / muhasebe) <span class="ref">(D9)</span></li>
+      <li><span class="tag todo">todo</span> Append-only <code>audit_event</code> writer <span class="ref">(L1)</span></li>
+      <li><span class="tag todo">todo</span> CI (GitHub Actions): typecheck, lint, <strong>tenant-isolation test must pass</strong>, contract parity <span class="ref">(D21, ADR-004)</span></li>
+      <li><span class="tag todo">todo</span> Secrets Manager + KMS; per-env keys <span class="ref">(D10)</span></li>
+    </ul>
+  </section>
 
-    <section>
-      <h2>Sprint 3 — UYAP and AI</h2>
-      <ul>
-        <li><span class="tag">todo</span> Native helper handshake and capability reporting.</li>
-        <li><span class="tag">todo</span> User-confirmed UYAP job queue.</li>
-        <li><span class="tag">todo</span> Document import, OCR, UDF parser migration.</li>
-        <li><span class="tag">todo</span> Verified AI answer and draft workflow.</li>
-      </ul>
-    </section>
-  </main>
+  <section>
+    <div class="slice-head"><h2>Slice 1 — Dava Core (ERP)</h2><span class="layers">L3–L4 · services / domain</span></div>
+    <p class="goal">The case-management heart: everything hangs off the Matter aggregate.</p>
+    <ul>
+      <li><span class="tag todo">todo</span> Contract-first RPC types in <code>packages/contracts</code> <span class="ref">(D11)</span></li>
+      <li><span class="tag todo">todo</span> Modular-monolith API + worker split; outbox→SQS job model <span class="ref">(D12)</span></li>
+      <li><span class="tag todo">todo</span> CRUD: Client, Matter, Party, CourtFile, Hearing, Deadline, Task <span class="ref">(D13/L4)</span></li>
+      <li><span class="tag todo">todo</span> Deadlines carry <code>source</code> + <code>confirmation</code> (manual/uyap/uets/ai) <span class="ref">(L4)</span></li>
+      <li><span class="tag todo">todo</span> Notes (legal_source vs operational); operational steers AI, never cited</li>
+      <li><span class="tag todo">todo</span> Fee/Expense in <strong>bigint kuruş</strong> + ledger <span class="ref">(ADR-007)</span></li>
+      <li><span class="tag wip">in progress</span> Web dashboard shell wired to mock contracts <span class="ref">(L9)</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="slice-head"><h2>Slice 2 — Documents</h2><span class="layers">L6 · document intelligence</span></div>
+    <p class="goal">Retrieval quality is set here, not in the LLM.</p>
+    <ul>
+      <li><span class="tag blocked">recover first</span> Restore the lost <code>parser_legacy</code> UDF parser code <span class="ref">(deleted in reset)</span></li>
+      <li><span class="tag todo">todo</span> Pipeline: upload (S3 presigned) → extract (UDF/PDF/DOCX) → OCR fallback → normalize <span class="ref">(D15)</span></li>
+      <li><span class="tag todo">todo</span> Turkish-aware legal chunking (madde/bölüm; lemmatize/stopwords) <span class="ref">(L6)</span></li>
+      <li><span class="tag todo">todo</span> Embeddings in pgvector (inside tenant RLS) + FTS index <span class="ref">(D5)</span></li>
+      <li><span class="tag todo">todo</span> Document-processing jobs: idempotent stages, retry, <code>embedding_model_version</code></li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="slice-head"><h2>Slice 3 — Kararlar (İçtihat &amp; Mevzuat)</h2><span class="layers">L8 · public legal data</span></div>
+    <p class="goal">Public data → no PII constraint → fastest AI win.</p>
+    <ul>
+      <li><span class="tag todo">todo</span> Yargı MCP integration (Yargıtay / Danıştay / AYM / emsal) <span class="ref">(D18)</span></li>
+      <li><span class="tag todo">todo</span> mevzuat.gov.tr search; version + freshness stamping (stale-law guard)</li>
+      <li><span class="tag todo">todo</span> Pin precedent into tenant index for reuse</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="slice-head"><h2>Slice 4 — AI Workspace</h2><span class="layers">L7 · RAG + verification</span></div>
+    <p class="goal">Sourced, verified answers — not a chat toy.</p>
+    <ul>
+      <li><span class="tag todo">todo</span> RAG: hybrid FTS+vector retrieval (RRF) over tenant docs + kararlar <span class="ref">(D16)</span></li>
+      <li><span class="tag todo">todo</span> <strong>PII masking gateway</strong> (NER + regex) before any external call <span class="ref">(ADR-005)</span></li>
+      <li><span class="tag todo">todo</span> External inference via Bedrock eu-central-1 on masked/public data <span class="ref">(D17)</span></li>
+      <li><span class="tag todo">todo</span> Programmatic citations + claim/number/date verification + answer contract</li>
+      <li><span class="tag todo">todo</span> <strong>Eval harness + golden Turkish-legal QA set</strong> (gates shipping) <span class="ref">(ADR-005)</span></li>
+      <li><span class="tag todo">todo</span> <code>AiRun</code> provenance: provider, model, region, masked, confidence</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="slice-head"><h2>Slice 5 — UYAP Workbench</h2><span class="layers">L5 · native helper</span></div>
+    <p class="goal">The hardest, most fragile layer — user-driven and audited.</p>
+    <ul>
+      <li><span class="tag todo">todo</span> Native helper + loopback bridge with origin+token handshake <span class="ref">(ADR-003)</span></li>
+      <li><span class="tag todo">todo</span> Capability negotiation + version interop</li>
+      <li><span class="tag todo">todo</span> User-confirmed UYAP job queue; artifact upload; retry/replay; failure audit</li>
+      <li><span class="tag todo">todo</span> UETS / e-Tebligat ingestion → <code>needs_review</code> deadlines &amp; documents <span class="ref">(L4/L5)</span></li>
+      <li><span class="tag todo">todo</span> Helper signed release + auto-update channel</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="slice-head"><h2>Slice 6 — Polish &amp; Compliance</h2><span class="layers">L1/L10 · cross-cutting</span></div>
+    <p class="goal">Ship-ready: reporting, KVKK rights, recoverability.</p>
+    <ul>
+      <li><span class="tag todo">todo</span> Reporting (deadline risk, staff workload, client portfolio)</li>
+      <li><span class="tag todo">todo</span> KVKK: per-tenant export (portability) + crypto-shred delete + retention/legal-hold</li>
+      <li><span class="tag todo">todo</span> Observability: OpenTelemetry → CloudWatch; Sentry <span class="ref">(D20)</span></li>
+      <li><span class="tag todo">todo</span> Backup/DR: Aurora PITR + tested restore drill <span class="ref">(D22)</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="slice-head"><h2>Deferred — Post-MVP</h2><span class="layers">compatible, additive</span></div>
+    <ul>
+      <li><span class="tag deferred">deferred</span> İcra takibi execution workflows (entities modeled, dormant) <span class="ref">(L4, ADR-007)</span></li>
+      <li><span class="tag deferred">deferred</span> Multi-agent AI orchestration; context/knowledge graph</li>
+      <li><span class="tag deferred">deferred</span> Billing/package-limit automation; multi-region active-active</li>
+      <li><span class="tag deferred">deferred</span> Mobile-native apps; official UYAP API integration</li>
+      <li><span class="tag deferred">deferred</span> TR-resident single-tenant deployment tier <span class="ref">(ADR-006)</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    Tags reflect status, not effort. Update this board whenever <code>system-architecture.md</code> §12 changes.
+    See <code>docs/00-index.md</code> for the full documentation map.
+  </footer>
+</main>
 </body>
 </html>
