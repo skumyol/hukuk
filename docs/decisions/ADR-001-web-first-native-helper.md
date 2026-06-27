@@ -2,7 +2,7 @@
 
 ## Decision
 
-HukukAI is a web-first, Turkey-hosted SaaS ERP. The native app is a helper for local and UYAP-adjacent tasks.
+HukukAI is a web-first, EU-hosted (Hetzner VPS for MVP), KVKK-aligned SaaS ERP. The native app is a helper for local and UYAP-adjacent tasks. See ADR-006 for data residency and the planned cloud migration.
 
 ## Rationale
 

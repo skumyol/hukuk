@@ -1,6 +1,6 @@
 # ADR-004: Multi-Tenancy via PostgreSQL Row-Level Security
 
-**Status:** Accepted (baseline). Implements `system-architecture.md` D3/D4 / Layer 1.
+**Status:** Accepted. Implements `system-architecture.md` D3/D4 / Layer 1.
 **Related:** ADR-006 (data residency / single-tenant option), ADR-005 (AI data flow).
 
 ## Context
@@ -9,7 +9,7 @@ HukukAI stores multiple law offices' case data in one platform. A leak of one te
 
 ## Decision
 
-**Single shared Aurora PostgreSQL database; isolation enforced by Row-Level Security (RLS).**
+**Single shared PostgreSQL database; isolation enforced by Row-Level Security (RLS).** (Self-managed Postgres on the VPS for MVP; Aurora/Cloud SQL after migration — RLS is identical on both.)
 
 1. **`tenant_id` on every tenant-owned table** (UUID, not null). Global reference data (e.g., court lists, mevzuat cache that is public) is explicitly marked and exempt.
 
@@ -17,7 +17,7 @@ HukukAI stores multiple law offices' case data in one platform. A leak of one te
 
 3. **Connection-scoped tenant context.** The application connects as a **non-superuser, non-`BYPASSRLS`** role. At the start of handling each request (after auth resolves `tenant_id` from the token claims), it runs `SET LOCAL app.current_tenant = '<uuid>'` inside the request transaction. `SET LOCAL` scopes it to the transaction so a pooled connection never leaks tenant context to the next request.
 
-4. **Pooling via RDS Proxy** in **session/transaction pinning-aware** configuration, so `SET LOCAL` + transaction semantics behave correctly under Fargate concurrency.
+4. **Connection pooling** (PgBouncer on the VPS; RDS Proxy after cloud migration) in a **transaction/pinning-aware** configuration, so `SET LOCAL` + transaction semantics behave correctly under concurrency.
 
 5. **Defense in depth, not instead-of-app-checks.** The API still scopes queries and checks RBAC; RLS is the backstop that makes a missed app-level filter non-exploitable. Both layers must agree.
 
@@ -27,7 +27,7 @@ HukukAI stores multiple law offices' case data in one platform. A leak of one te
 
 ## Rationale
 
-RLS turns isolation into an invariant of the data layer. The threat we most fear — an ordinary application bug — cannot cause cross-tenant disclosure because the database itself filters rows by the connection's tenant context. Shared-DB + RLS is the right cost/strength balance at early scale: cheap to operate, strong enough that a single bug isn't a breach, and standard PostgreSQL (no exotic infra). RDS Proxy + `SET LOCAL` is the known-correct way to keep tenant context from bleeding across pooled connections.
+RLS turns isolation into an invariant of the data layer. The threat we most fear — an ordinary application bug — cannot cause cross-tenant disclosure because the database itself filters rows by the connection's tenant context. Shared-DB + RLS is the right cost/strength balance at early scale: cheap to operate, strong enough that a single bug isn't a breach, and standard PostgreSQL (no exotic infra), so it survives the VPS→cloud move unchanged. A pinning-aware pooler + `SET LOCAL` is the known-correct way to keep tenant context from bleeding across pooled connections.
 
 ## Alternatives considered
 
@@ -52,6 +52,6 @@ RLS turns isolation into an invariant of the data layer. The threat we most fear
 
 ## Open questions
 
-- Exact RDS Proxy pinning settings under our transaction pattern — validate in the foundation spike.
+- Exact pooler (PgBouncer) pinning settings under our transaction pattern — validate in the foundation spike.
 - Whether some high-volume read paths warrant a tenant-scoped materialized view for performance.
 - Handling of users who belong to multiple tenants (büro + personal) — likely separate memberships, tenant chosen per session; confirm during identity design.

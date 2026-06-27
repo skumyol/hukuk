@@ -1,6 +1,6 @@
 # ADR-003: Native Helper ↔ Web Bridge Security
 
-**Status:** Accepted (baseline). Implements `system-architecture.md` D14 / Layer 5.
+**Status:** Accepted. Implements `system-architecture.md` D14 / Layer 5.
 **Related:** ADR-001 (web-first + helper), ADR-002 (UYAP portal-assist boundaries).
 
 ## Context

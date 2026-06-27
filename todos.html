@@ -63,7 +63,7 @@
       <li><span class="tag done">done</span> ADR-003 helper↔web bridge · ADR-004 RLS tenancy · ADR-005 AI/KVKK · ADR-006 residency · ADR-007 money/ledger</li>
       <li><span class="tag done">done</span> Repo under git; docs wired via <code>docs/00-index.md</code></li>
       <li><span class="tag blocked">sign-off</span> Data residency: does a pilot customer require data in Turkey? <span class="ref">(ADR-006)</span></li>
-      <li><span class="tag blocked">sign-off</span> AI: Bedrock-EU model choice; ship local-helper model in MVP?; NER quality bar <span class="ref">(ADR-005)</span></li>
+      <li><span class="tag blocked">sign-off</span> AI: hosted endpoint(s) per data class (EU-hosted for masked private data); ship local-helper model in MVP?; NER quality bar <span class="ref">(ADR-005)</span></li>
     </ul>
   </section>
 
@@ -71,14 +71,14 @@
     <div class="slice-head"><h2>Slice 0 — Foundation</h2><span class="layers">L0–L2 · infra / data / identity</span></div>
     <p class="goal">Tenancy, auth, and audit exist before any business logic. This is the non-negotiable base.</p>
     <ul>
-      <li><span class="tag todo">todo</span> Terraform: AWS eu-central-1, VPC, Fargate, SQS, RDS/Aurora <span class="ref">(D1/D2, ADR-006)</span></li>
-      <li><span class="tag todo">todo</span> Aurora Postgres + <strong>RLS</strong> on every tenant table; one pilot tenant <span class="ref">(D3/D4, ADR-004)</span></li>
-      <li><span class="tag todo">todo</span> Persistence/ORM + migration tool chosen; RDS Proxy pooling <span class="ref">(D3)</span></li>
-      <li><span class="tag todo">todo</span> Cognito OIDC auth; token claims <code>tenant_id</code>, <code>roles</code> <span class="ref">(D8)</span></li>
+      <li><span class="tag todo">todo</span> Hetzner VPS + Docker Compose (API, worker, Postgres, object store, Caddy/TLS) <span class="ref">(D1/D2, ADR-006)</span></li>
+      <li><span class="tag todo">todo</span> Self-managed Postgres + pgvector; <strong>RLS</strong> on every tenant table; one pilot tenant <span class="ref">(D3/D4, ADR-004)</span></li>
+      <li><span class="tag todo">todo</span> Persistence/ORM + migration tool chosen; PgBouncer pooling <span class="ref">(D3)</span></li>
+      <li><span class="tag todo">todo</span> Self-hosted OIDC auth (Ory/lib); JWT claims <code>tenant_id</code>, <code>roles</code> <span class="ref">(D8)</span></li>
       <li><span class="tag todo">todo</span> RBAC skeleton (admin / avukat / kâtip / stajyer / muhasebe) <span class="ref">(D9)</span></li>
       <li><span class="tag todo">todo</span> Append-only <code>audit_event</code> writer <span class="ref">(L1)</span></li>
-      <li><span class="tag todo">todo</span> CI (GitHub Actions): typecheck, lint, <strong>tenant-isolation test must pass</strong>, contract parity <span class="ref">(D21, ADR-004)</span></li>
-      <li><span class="tag todo">todo</span> Secrets Manager + KMS; per-env keys <span class="ref">(D10)</span></li>
+      <li><span class="tag todo">todo</span> CI (GitHub Actions): typecheck, lint, <strong>tenant-isolation test must pass</strong>, contract parity, build→deploy to VPS <span class="ref">(D21, ADR-004)</span></li>
+      <li><span class="tag todo">todo</span> SOPS-encrypted secrets / Docker secrets; per-tenant data keys <span class="ref">(D10)</span></li>
     </ul>
   </section>
 
@@ -87,7 +87,7 @@
     <p class="goal">The case-management heart: everything hangs off the Matter aggregate.</p>
     <ul>
       <li><span class="tag todo">todo</span> Contract-first RPC types in <code>packages/contracts</code> <span class="ref">(D11)</span></li>
-      <li><span class="tag todo">todo</span> Modular-monolith API + worker split; outbox→SQS job model <span class="ref">(D12)</span></li>
+      <li><span class="tag todo">todo</span> Modular-monolith API + worker split; outbox→Postgres job queue <span class="ref">(D12)</span></li>
       <li><span class="tag todo">todo</span> CRUD: Client, Matter, Party, CourtFile, Hearing, Deadline, Task <span class="ref">(D13/L4)</span></li>
       <li><span class="tag todo">todo</span> Deadlines carry <code>source</code> + <code>confirmation</code> (manual/uyap/uets/ai) <span class="ref">(L4)</span></li>
       <li><span class="tag todo">todo</span> Notes (legal_source vs operational); operational steers AI, never cited</li>
@@ -124,7 +124,7 @@
     <ul>
       <li><span class="tag todo">todo</span> RAG: hybrid FTS+vector retrieval (RRF) over tenant docs + kararlar <span class="ref">(D16)</span></li>
       <li><span class="tag todo">todo</span> <strong>PII masking gateway</strong> (NER + regex) before any external call <span class="ref">(ADR-005)</span></li>
-      <li><span class="tag todo">todo</span> External inference via Bedrock eu-central-1 on masked/public data <span class="ref">(D17)</span></li>
+      <li><span class="tag todo">todo</span> Hosted LLM API behind provider adapter; mask private data, prefer EU-hosted endpoint <span class="ref">(D17, ADR-005)</span></li>
       <li><span class="tag todo">todo</span> Programmatic citations + claim/number/date verification + answer contract</li>
       <li><span class="tag todo">todo</span> <strong>Eval harness + golden Turkish-legal QA set</strong> (gates shipping) <span class="ref">(ADR-005)</span></li>
       <li><span class="tag todo">todo</span> <code>AiRun</code> provenance: provider, model, region, masked, confidence</li>
@@ -150,7 +150,7 @@
       <li><span class="tag todo">todo</span> Reporting (deadline risk, staff workload, client portfolio)</li>
       <li><span class="tag todo">todo</span> KVKK: per-tenant export (portability) + crypto-shred delete + retention/legal-hold</li>
       <li><span class="tag todo">todo</span> Observability: OpenTelemetry → CloudWatch; Sentry <span class="ref">(D20)</span></li>
-      <li><span class="tag todo">todo</span> Backup/DR: Aurora PITR + tested restore drill <span class="ref">(D22)</span></li>
+      <li><span class="tag todo">todo</span> Backup/DR: scheduled pg_dump → off-VPS object storage + tested restore drill <span class="ref">(D22)</span></li>
     </ul>
   </section>
 

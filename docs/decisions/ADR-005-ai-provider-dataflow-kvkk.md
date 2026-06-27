@@ -1,6 +1,6 @@
 # ADR-005: AI Provider, Data Flow & KVKK
 
-**Status:** Accepted (baseline, with one business sign-off). Implements `system-architecture.md` D16/D17 / Layer 7–8.
+**Status:** Accepted (one business sign-off open). Implements `system-architecture.md` D16/D17 / Layer 7–8.
 **Related:** ADR-006 (residency), ADR-004 (tenant isolation of vectors), ADR-002 (user-driven boundaries).
 
 ## Context
@@ -17,7 +17,10 @@ The product's differentiator is **sourced, verified AI** over the lawyer's own d
 
 2. **PII-masking gateway (mandatory).** Before any external LLM call on private data, text passes a masking stage that replaces personal identifiers with stable, unique placeholders. Coverage must include structured PII (TCKN w/ checksum, vergi no, IBAN, phone, email, plaka, passport) **and named entities (person/organization/address) via NER** — not regex alone. Responses are de-masked locally. **If masking confidence is low or NER is unavailable, the external call is blocked** and the request is routed to local-helper inference or refused.
 
-3. **External inference = AWS Bedrock, eu-central-1** (Frankfurt), e.g. Claude / Mistral families, on **masked private data or public data**. Azure OpenAI (EU) is an approved fallback. No US-region inference on personal data.
+3. **External inference = hosted OpenAI-compatible API endpoints behind a provider adapter.** For the VPS MVP this is a cost-effective hosted endpoint (e.g., DeepSeek and similar). **Provider choice is per data class, not global:**
+   - *Public data (kararlar/mevzuat)* → any cost-effective endpoint.
+   - *Private case data (masked)* → an endpoint with an **acceptable data posture, preferably EU-hosted.** **Caution:** some cheap first-party APIs (e.g., DeepSeek) are **hosted outside the EU (China)** — sending unmasked personal data there is a cross-border transfer to a non-adequate country and is not acceptable by default. Either mask first *and* keep it to an acceptable region, or use the local-helper path.
+   - The adapter makes swapping endpoints (or adding a future EU/TR self-hosted model) a config change. On cloud migration, AWS Bedrock / Azure OpenAI (EU) become drop-in providers.
 
 4. **Local-helper inference for unmasked sensitive work.** Drafting that genuinely needs unmasked party data (e.g., a petition with real names) runs on a **local model via the native helper**, or is blocked. This path keeps data on the user's machine. *(Shipping the local-helper model in MVP vs. deferring is the one business sign-off — see Open.)*
 
@@ -45,11 +48,11 @@ The public/private split is the key unlock: it removes the KVKK constraint from 
 - The **masking gateway becomes a compliance-critical component** with its own tests and quality bar (NER model selection, Turkish coverage).
 - `AiRun`/`AiCitation`/`AiVerification` tables are first-class and audited.
 - A KVKK *aydınlatma*/consent flow gates cloud-AI-on-private-data; refusing consent degrades to local-helper or public-only AI.
-- Model/region choice is centralized behind an adapter so swapping Bedrock models or adding a TR-hosted open model later is a config change.
+- Provider/model/region choice is centralized behind an adapter so swapping hosted endpoints, or adding an EU/TR self-hosted model later, is a config change.
 
 ## Open questions (sign-off)
 
 - **Ship local-helper model in MVP or defer?** (Affects sensitive-drafting coverage at launch.)
-- Which specific Bedrock model(s) and the cost envelope.
+- Which hosted endpoint(s) per data class (public vs masked-private) and the cost envelope; which are EU-hosted.
 - NER model for Turkish masking: hosted vs. local; quality benchmark threshold that gates the external path.
 - Whether an EU transfer + masking posture satisfies target anchor customers, or some require local-helper-only for all private inference.

@@ -19,4 +19,4 @@ Scaffold: a dashboard page reading `mockDashboard` from `@hukukai/contracts`. No
 
 ## Next (per roadmap Slice 0–1)
 
-Auth integration (Cognito), real API wiring, dava-core screens (Matter/Hearing/Deadline), design-system adoption from `@hukukai/ui`.
+Auth integration (self-hosted OIDC), real API wiring, dava-core screens (Matter/Hearing/Deadline), design-system adoption from `@hukukai/ui`.

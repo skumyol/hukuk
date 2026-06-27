@@ -36,10 +36,9 @@ If the plan and the architecture doc disagree on a **technical** decision, the *
 ## Open business sign-offs (tracked in the architecture doc §13)
 
 - Data residency: does any pilot/anchor customer contractually require data **in Turkey**? (ADR-006)
-- AI: which Bedrock-EU model; ship the local-helper model in MVP? NER quality bar for masking. (ADR-005)
+- AI: which hosted endpoint(s) per data class (EU-hosted for masked private data); ship the local-helper model in MVP? NER quality bar for masking. (ADR-005)
 - Marketing claim: "EU-hosted, KVKK-compliant" replaces "Turkey-hosted" for the default tier. (ADR-006)
 
-## Historical / review notes
+## Historical notes
 
-- [`architecture-review.md`](architecture-review.md) — review snapshot of the local-first → web-first shift.
-- [`architecture-review-v3.md`](architecture-review-v3.md) — second review of the web-first pivot (gaps + decisions to make).
+Superseded material lives in [`_legacy/`](_legacy/) and is **not source of truth** — kept only for context.

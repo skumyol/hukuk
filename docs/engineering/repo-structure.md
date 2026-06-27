@@ -20,8 +20,7 @@ docs/
     competitive-brief.md
   engineering/
     repo-structure.md                    (this file)
-  architecture-review.md                 Review snapshot (historical/strategic)
-  architecture-review-v3.md              Second review of the web-first pivot
+  _legacy/                               Superseded notes (NOT source of truth)
 ```
 
 ## Code Tree (active scaffold)

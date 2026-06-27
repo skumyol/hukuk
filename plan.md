@@ -1,21 +1,21 @@
 # HukukAI — Web-First Turkish Legal Practice ERP + AI Workspace
 
-**Positioning:** Turkey-hosted, cloud web-first practice ERP for high-volume Turkish law offices, with a native helper for UYAP portal-assist, e-signature handoff, local files, OCR, and optional local AI.
-
-**Status:** scaffold reset plan, v3.0.
+**Positioning:** EU-hosted (Hetzner), web-first practice ERP for high-volume Turkish law offices, with a native helper for UYAP portal-assist, e-signature handoff, local files, OCR, and optional local AI.
 
 ---
 
 ## 1. Product Thesis
 
-HukukAI is no longer primarily a local-first desktop document assistant. The primary product is a **multi-tenant web ERP** for Turkish lawyers and enforcement-heavy offices. It must compete with DavaProWeb/İcraPro-style products on operational depth while exceeding them with verified AI document intelligence.
+The primary product is a **multi-tenant web ERP** for Turkish lawyers, with dava yönetimi as the core and icra as a secondary, additive phase. It competes with DavaProWeb/İcraPro-style products on operational depth while exceeding them with verified AI document intelligence.
 
 The product wins by combining:
 
-- **Practice ERP:** matters, enforcement files, parties, assignments, deadlines, hearings, payments, expenses, collections, reports.
+- **Practice ERP:** matters, parties, assignments, deadlines, hearings, fees, expenses, reports (enforcement files modeled but dormant until the icra phase).
 - **UYAP workbench:** user-driven portal assist through a native helper, not unsupported credential storage.
 - **AI workspace:** source-linked legal QA, missing-document checks, petition/talep drafting, and claim verification.
-- **Compliance posture:** Turkey-hosted SaaS by default, per-tenant audit, explicit cloud-AI consent, and local helper for sensitive workflows.
+- **Compliance posture:** EU-hosted SaaS, per-tenant audit, explicit cloud-AI consent, PII masking before external inference, and local helper for sensitive workflows.
+
+**Infrastructure stance:** the MVP runs on a single cheap **Hetzner VPS** (EU, low latency to Turkey) with self-managed Postgres and **hosted LLM API endpoints**. A managed-cloud migration (AWS or GCP) is a planned later step once the product is validated; the architecture is kept migration-ready, not cloud-coupled.
 
 ## 2. Architecture
 

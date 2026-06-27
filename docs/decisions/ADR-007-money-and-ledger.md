@@ -1,6 +1,6 @@
 # ADR-007: Money & Ledger Model
 
-**Status:** Accepted (baseline). Implements `system-architecture.md` D7 / Layer 1.
+**Status:** Accepted. Implements `system-architecture.md` D7 / Layer 1.
 **Related:** Layer 4 domain (FeeItem/Expense now; EnforcementFile/Collection later).
 
 ## Context
