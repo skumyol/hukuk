@@ -9,8 +9,9 @@ Single entry point for all project documentation. **Start at the top, follow the
 | 1 | [`../plan.md`](../plan.md) | **Product thesis** — vision, positioning, scope, MVP slices. Web-first Turkish legal practice platform; dava yönetimi primary, icra secondary. |
 | 2 | [`architecture/system-architecture.md`](architecture/system-architecture.md) | **Canonical technical architecture** — bottom-to-top, every layer decided (D1–D22). The technical source of truth. |
 | 3 | [`decisions/`](decisions/) | **ADRs** — one decision per file (see table below). |
-| 4 | [`product/competitive-brief.md`](product/competitive-brief.md) | Competitor signal, table stakes, differentiation. |
-| 5 | [`engineering/repo-structure.md`](engineering/repo-structure.md) | Doc tree + code tree + conventions. |
+| 4 | [`specs/`](specs/README.md) | **Buildable specifications** — schemas, contracts, protocols + acceptance criteria. What devs implement. |
+| 5 | [`product/competitive-brief.md`](product/competitive-brief.md) | Competitor signal, table stakes, differentiation. |
+| 6 | [`engineering/repo-structure.md`](engineering/repo-structure.md) | Doc tree + code tree + conventions. |
 
 ## Architecture Decision Records
 
@@ -27,8 +28,8 @@ Single entry point for all project documentation. **Start at the top, follow the
 ## Source-of-truth rule
 
 ```
-plan.md  →  architecture/system-architecture.md  →  decisions/ADR-00X.md
-(thesis)        (technical truth, D1–D22)              (one decision each)
+plan.md  →  architecture/system-architecture.md  →  decisions/ADR-00X.md  →  specs/SPEC-00X.md
+(thesis)        (technical truth, D1–D22)              (one decision each)      (buildable detail)
 ```
 
 If the plan and the architecture doc disagree on a **technical** decision, the **architecture doc wins** and the plan is updated. If the architecture doc and an ADR disagree, the **ADR wins** (it is the most specific) and the architecture doc's decision entry is updated to match.

@@ -16,6 +16,14 @@ docs/
     ADR-005-ai-provider-dataflow-kvkk.md
     ADR-006-data-residency.md
     ADR-007-money-and-ledger.md
+  specs/                                 Buildable specs (schemas, contracts, protocols)
+    README.md                            Spec index + spec-driven flow
+    000-spec-template.md
+    001-data-model.md                    Schema + RLS (keystone)
+    002-api-contract-dava-core.md
+    003-uyap-helper-bridge.md
+    004-ai-workspace-contracts.md
+    005-document-ingestion-pipeline.md
   product/
     competitive-brief.md
   engineering/
