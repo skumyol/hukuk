@@ -1,0 +1,92 @@
+# HukukAI — Development Docker Compose
+# SPEC-007 §2 topology (dev subset): Postgres+pgvector, PgBouncer, Kratos, API, Worker
+# Usage: docker compose -f docker-compose.dev.yml up -d
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hukukai
+      POSTGRES_PASSWORD: hukukai_dev_pw
+      POSTGRES_DB: hukukai
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hukukai -d hukukai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_USER: hukukai
+      DB_PASSWORD: hukukai_dev_pw
+      DB_HOST: postgres
+      DB_PORT: 5432
+      AUTH_TYPE: plain
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 100
+      DEFAULT_POOL_SIZE: 20
+    ports:
+      - "6432:6432"
+    volumes:
+      - ./docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U hukukai_app"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  kratos-migrate:
+    image: oryd/kratos:v1.3.0
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DSN: postgres://hukukai:hukukai_dev_pw@postgres:5432/kratos?sslmode=disable
+    volumes:
+      - ./docker/kratos/kratos.yml:/etc/config/kratos/kratos.yml:ro
+      - ./docker/kratos/identity.schema.json:/etc/config/kratos/identity.schema.json:ro
+    command: -c /etc/config/kratos/kratos.yml migrate sql -e --yes
+
+  kratos:
+    image: oryd/kratos:v1.3.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kratos-migrate:
+        condition: service_completed_successfully
+    ports:
+      - "4433:4433" # public API
+      - "4434:4434" # admin API
+    volumes:
+      - ./docker/kratos/kratos.yml:/etc/config/kratos/kratos.yml:ro
+      - ./docker/kratos/identity.schema.json:/etc/config/kratos/identity.schema.json:ro
+    command: serve -c /etc/config/kratos/kratos.yml --dev --watch-courier
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:4434/admin/health/alive"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025" # web UI
+      - "1025:1025" # SMTP
+
+volumes:
+  postgres_data:

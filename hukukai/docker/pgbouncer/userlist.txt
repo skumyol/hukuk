@@ -1,0 +1,2 @@
+"hukukai" "hukukai_dev_pw"
+"hukukai_app" "hukukai_dev_pw"

@@ -18,7 +18,7 @@ packages/config     Shared TypeScript configuration
 
 The canonical technical architecture lives at the repo root, not in this scaffold:
 
-- **Architecture baseline:** [`../docs/architecture/system-architecture.md`](../docs/architecture/system-architecture.md) — every layer decided (D1–D22).
+- **Architecture baseline:** [`../docs/architecture/system-architecture.md`](../docs/architecture/system-architecture.md) — every layer decided (D1–D33).
 - **ADRs:** [`../docs/decisions/`](../docs/decisions/) — ADR-001…007.
 - **Doc index:** [`../docs/00-index.md`](../docs/00-index.md).
 
@@ -41,4 +41,23 @@ bun run dev:api
 bun run dev:helper
 ```
 
-The scaffold is intentionally light. Most services return mock/in-memory data until the contracts stabilize.
+### Database (Slice 0 — Foundation)
+
+```bash
+# Start dev stack (currently Postgres, PgBouncer, Kratos, Mailhog)
+docker compose -f docker-compose.dev.yml up -d
+
+# Run Drizzle migrations + RLS policies (uses superuser role)
+cd apps/api && MIGRATION_DATABASE_URL=postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai bun run db:migrate
+
+# RLS coverage lint (uses app role — NOSUPERUSER, NOBYPASSRLS)
+cd apps/api && DATABASE_URL=postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai bun run db:lint
+
+# Tenant isolation + PgBouncer spike tests
+DATABASE_URL=postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai \
+MIGRATION_DATABASE_URL=postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai \
+PGBOUNCER_URL=postgres://hukukai_app:hukukai_dev_pw@localhost:6432/hukukai \
+bun test
+```
+
+Two Postgres roles: `hukukai` (superuser, migrations only) and `hukukai_app` (NOSUPERUSER, NOBYPASSRLS, app runtime). Auth bootstrap uses `SECURITY DEFINER` functions, not a superuser app connection. Slice 0 is still in progress: record a green PgBouncer/tenant-isolation/CI run, add secrets handling, prod deploy/ops, restore drill, and remove/dev-gate mock production paths before real tenant data is used.

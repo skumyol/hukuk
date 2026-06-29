@@ -1,0 +1,108 @@
+version: v1.3.0
+
+dsn: postgres://hukukai:hukukai_dev_pw@postgres:5432/kratos?sslmode=disable
+
+serve:
+  public:
+    base_url: http://localhost:4433/
+    cors:
+      enabled: true
+      allowed_origins:
+        - http://localhost:3000
+      allowed_methods:
+        - POST
+        - GET
+        - PUT
+        - DELETE
+        - PATCH
+      allow_credentials: true
+  admin:
+    base_url: http://localhost:4434/
+
+selfservice:
+  default_browser_return_url: http://localhost:3000/
+  allowed_return_urls:
+    - http://localhost:3000
+
+  methods:
+    password:
+      enabled: true
+    totp:
+      enabled: true
+      config:
+        issuer: HukukAI
+    webauthn:
+      enabled: false
+    lookup_secret:
+      enabled: false
+    link:
+      enabled: true
+    code:
+      enabled: true
+
+  flows:
+    settings:
+      ui_url: http://localhost:3000/ayarlar/guvenlik
+      privileged_session_max_age: 15m
+      required_aal: highest_available
+
+    recovery:
+      enabled: true
+      ui_url: http://localhost:3000/giris/sifre-yenileme
+      use: code
+      after:
+        default_browser_return_url: http://localhost:3000/giris
+
+    verification:
+      enabled: true
+      ui_url: http://localhost:3000/giris/dogrulama
+      use: code
+      after:
+        default_browser_return_url: http://localhost:3000/
+
+    logout:
+      after:
+        default_browser_return_url: http://localhost:3000/giris
+
+    login:
+      ui_url: http://localhost:3000/giris
+      lifespan: 10m
+
+    registration:
+      enabled: true
+      ui_url: http://localhost:3000/kayit
+      lifespan: 10m
+      after:
+        password:
+          hooks:
+            - hook: session
+        default_browser_return_url: http://localhost:3000/
+
+identity:
+  default_schema_id: user
+  schemas:
+    - id: user
+      url: file:///etc/config/kratos/identity.schema.json
+
+session:
+  lifespan: 24h
+  cookie:
+    domain: localhost
+    same_site: lax
+
+courier:
+  delivery_strategy: http
+  channels:
+    - id: dev-mailhog
+      type: http
+      config:
+        url: http://localhost:8025/api/send
+        method: POST
+        headers:
+          Content-Type: application/json
+        body: '{"from":"{{ .Sender }}","to":"{{ .Recipient }}","subject":"{{ .Subject }}","text":"{{ .Body }}"}'
+
+log:
+  level: debug
+  format: text
+  leak_sensitive_values: false
