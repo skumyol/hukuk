@@ -10,11 +10,11 @@ Typed RPC contracts shared by `web` ↔ `api` (and an OpenAPI surface for `nativ
 
 - **Contract-first** (D11): add a method/shape here *before* implementing it. A **contract-parity test** asserts the API handlers match these definitions (mirrors the dispatcher discipline from the prior design).
 - Money fields use **minor-units / `Money`**, never `number` (ADR-007).
-- Native-helper capabilities (`uyap.portalAssist`, `signature.handoff`, …) are declared here and negotiated at bridge pairing (ADR-003).
+- Native-helper capabilities (`uyap.portalAssist`, `uyap.documentSend`, `uets.ingest`, `signature.handoff`, …) are declared here and negotiated at bridge pairing (ADR-003). This union must stay parity-tested against SPEC-003.
 
 ## Current state
 
-Scaffold: `DashboardResponse` + `mockDashboard` seed and a contract test. Real method contracts (matters, documents, AI, UYAP jobs) come with their slices.
+Scaffold: `DashboardResponse` + `mockDashboard` seed and a contract test. Real method contracts (matters, documents, AI, UYAP jobs) and capability parity tests come with their slices.
 
 ## Next
 

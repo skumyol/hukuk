@@ -1,7 +1,49 @@
-import type { EnforcementFile, Matter, UyapJob } from "@hukukai/domain";
+// Shared API/RPC contracts — mirror docs/specs/002-api-contract-dava-core.md.
+// dava-yönetimi is primary (icra is secondary/dormant), so the dashboard is dava-focused (SPEC-002 §7.10).
+import type { Job, JwtClaims, LoginResult, Matter } from "@hukukai/domain";
+
+// SPEC-002 §7 — API error envelope
+export type ApiError = {
+  ok: false;
+  error: {
+    code: string;
+    message: string;
+    details?: Record<string, unknown>;
+  };
+  traceId?: string;
+};
+
+export type ApiSuccess<T> = {
+  ok: true;
+  data: T;
+};
+
+export type ApiResponse<T> = ApiSuccess<T> | ApiError;
+
+// SPEC-006 — Auth request/response shapes
+export type LoginRequest = {
+  kratosSessionToken: string;
+};
+
+export type LoginResponse = LoginResult;
+
+// SPEC-006 §4 — Refresh token flow
+export type RefreshRequest = {
+  refreshToken: string;
+};
+
+export type RefreshResponse = {
+  accessToken: string;
+  claims: JwtClaims;
+};
+
+// Re-export auth types for convenience
+export type { JwtClaims, LoginResult } from "@hukukai/domain";
 
 export type NativeHelperCapability =
   | "uyap.portalAssist"
+  | "uyap.documentSend"
+  | "uets.ingest"
   | "signature.handoff"
   | "localFiles.pickAndHash"
   | "ocr.localExtract"
@@ -20,38 +62,39 @@ export type WorkQueueItem = {
   risk: "normal" | "high";
 };
 
+// SPEC-002 §7.10 dashboard.summary
 export type DashboardResponse = {
   metrics: DashboardMetric[];
   workQueue: WorkQueueItem[];
   recentMatters: Matter[];
-  enforcementFiles: EnforcementFile[];
-  uyapJobs: UyapJob[];
+  jobs: Job[];
 };
 
 export const mockDashboard: DashboardResponse = {
   metrics: [
-    { label: "Açık icra dosyası", value: "128" },
-    { label: "Bugünkü UYAP işleri", value: "34" },
+    { label: "Açık dava", value: "84" },
+    { label: "Bugünkü duruşma", value: "5" },
     { label: "Riskli süre", value: "7" },
-    { label: "Tahsilat bekleyen", value: "₺2.4M" },
+    { label: "Onay bekleyen UYAP işi", value: "3" },
   ],
   workQueue: [
     {
       id: "wq-1",
-      title: "Toplu MERNİS sorgusu kullanıcı onayı bekliyor",
-      owner: "Operasyon",
-      status: "Onay bekliyor",
-      risk: "normal",
-    },
-    {
-      id: "wq-2",
-      title: "AI: 12 takipte eksik belge tespit edildi",
+      title: "Duruşma hazırlığı: 3 dosyada eksik dilekçe",
       owner: "Avukat incelemesi",
       status: "Riskli",
       risk: "high",
     },
+    {
+      id: "wq-2",
+      title: "UYAP belge gönderimi kullanıcı onayı bekliyor",
+      owner: "Operasyon",
+      status: "Onay bekliyor",
+      risk: "normal",
+    },
   ],
   recentMatters: [],
-  enforcementFiles: [],
-  uyapJobs: [],
+  jobs: [],
 };
+
+export * from "./spec-map";

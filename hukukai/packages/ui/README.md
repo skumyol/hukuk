@@ -1,8 +1,8 @@
 # `@hukukai/ui`
 
-> Implements: [plan.md §3 Tech stack (Shared UI)](../../plan.md#3-tech-stack-pinned-intentions)
+> Implements: root [DESIGN.md](../../../DESIGN.md), root [plan.md](../../../plan.md), and [system architecture Layer 9](../../../docs/architecture/system-architecture.md#layer-9--web-frontend)
 >
-> Task tracker: [todos.html](../../todos.html) — Sprint 4 (UI screens)
+> Task tracker: [todos.html](../../../todos.html)
 
 ## Why this exists
 
@@ -11,9 +11,9 @@ coherent tool, not a collection of pages. Themeable via design tokens.
 
 ## Design direction
 
-Ink-on-paper, calm, trustworthy — built for long working sessions. A single restrained
-accent (seal red) is reserved for important status (deadlines, rejected AI claims),
-never decoration. Citations use a serif face because they are "the record".
+Root [DESIGN.md](../../../DESIGN.md) is the source of truth. In short: legal operations
+desk on warm paper — calm, dense, source-first, built for Turkish lawyers working under
+deadline pressure. AI is a panel inside the legal workflow, not the whole product surface.
 
 ## Files
 
@@ -25,5 +25,6 @@ never decoration. Citations use a serif face because they are "the record".
 ## Rules
 
 - Never hard-code a color/spacing value in a component — import from `tokens`.
+- Do not introduce tokens that conflict with root `DESIGN.md`.
 - Labels are active-voice and consistent through a flow ("Kaydet" → toast "Kaydedildi").
 - Quality floor: keyboard focus visible, reduced-motion respected, responsive.

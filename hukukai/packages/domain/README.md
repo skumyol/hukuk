@@ -11,19 +11,21 @@ The single definition of the domain entities used across `api`, `web`, and `help
 - Identity/tenancy: `Tenant`, `User`, `Role`, `Permission`.
 - Dava core: `Client`, `Matter`, `Party`, `CourtFile`, `Hearing`, `InterimDecision`, `Deadline`, `Task`, `Note`.
 - Documents/AI: `Document`, `DocumentVersion`, `CitationSpan`, `AiRun`, `AiCitation`, `AiVerification`.
-- UYAP: `UyapJob`, `UyapArtifact`.
+- Jobs/UYAP: `Job` (unified async backbone), `UyapArtifact`.
 - Finance: `FeeItem`, `Expense`, `TimeEntry`, ledger entries.
 - Compliance: `AuditEvent`, `ConsentRecord`, `RetentionPolicy`.
 - Icra (dormant): `EnforcementFile`, `Debtor`, `Creditor`, `Collection`.
 
+The authoritative schema is `docs/specs/001-data-model.md`; these TS types mirror it.
+
 ## Invariants these types must encode
 
 - **`tenant_id` on every tenant-owned entity** (ADR-004).
-- **Money as bigint kuruş via a `Money` value object**, rates as decimal — never `number` (ADR-007). *The scaffold's `principalAmountTRY: number` is the bug to fix here.*
+- **Money as integer kuruş via a `Money` value object** (`amountKurus`), rates as decimal — never a float TL amount (ADR-007). Aligned with SPEC-001/SPEC-002.
 - **`Deadline.source`** (`manual | uyap | uets | ai_suggested`) and **`confirmation`** (`confirmed | needs_review`) so integrations suggest, humans confirm.
 - **`Note.type`** (`legal_source | operational`) — operational notes steer AI but are never cited.
 - Soft-delete + retention fields (`deleted_at`, legal-hold) for KVKK.
 
 ## Current state
 
-Scaffold types present (Tenant/User/Matter/EnforcementFile/Deadline/UyapJob/AuditEvent). Money still `number` — replace with `Money`.
+Scaffold types aligned to SPEC-001: `Tenant` (`dataRegion: eu|tr`), `User` (`roles`), `Matter`, `Deadline` (source incl. `uets`), `Job` (`JobKind`), `EnforcementFile` (`principalKurus`), `Money`, `AuditEvent`. Full schema lives in SPEC-001.
