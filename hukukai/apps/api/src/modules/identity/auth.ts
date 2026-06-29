@@ -1,0 +1,228 @@
+import { eq, sql } from "drizzle-orm";
+import { db, schema, withTenantContext } from "../../db";
+import { writeAuditEvent } from "../audit/writer";
+import { generateRefreshToken, type JwtClaims, signSessionJwt } from "./jwt";
+import { getSession, type KratosSession } from "./kratos-client";
+
+// SPEC-006 §5 — Login flow: validate Kratos session → resolve app_user + roles → mint JWT
+
+export type LoginResult = {
+  accessToken: string;
+  refreshToken: string;
+  claims: JwtClaims;
+};
+
+type ResolvedAppUser = {
+  id: string;
+  tenantId: string;
+  email: string;
+  displayName: string;
+  isActive: boolean;
+  kratosId: string | null;
+};
+
+function hashToken(token: string): string {
+  // SHA-256 hash of the refresh token — never store plaintext
+  const hash = new Bun.CryptoHasher("sha256");
+  hash.update(token);
+  return hash.digest("hex");
+}
+
+export async function exchangeKratosSessionForJwt(
+  kratosSessionToken: string,
+): Promise<LoginResult> {
+  // 1. Validate Kratos session
+  const kratosSession: KratosSession = await getSession(kratosSessionToken);
+  if (!kratosSession.active) {
+    throw new Error("Kratos session is not active");
+  }
+
+  const kratosIdentityId = kratosSession.identity.id;
+  const email = kratosSession.identity.traits.email;
+
+  // 2. Resolve app_user via SECURITY DEFINER function (SPEC-006 §5)
+  // This function bypasses RLS as the narrow, audited auth-bootstrap exception.
+  // It is owned by the superuser role and only returns the minimum fields needed.
+  const result = await db.execute<{
+    id: string;
+    tenant_id: string;
+    email: string;
+    display_name: string;
+    is_active: boolean;
+    kratos_id: string | null;
+  }>(sql`select * from resolve_app_user_by_kratos(${kratosIdentityId}, ${email})`);
+
+  const row = result[0];
+  if (!row) {
+    throw new Error("No app_user found for Kratos identity — provisioning needed");
+  }
+
+  const user: ResolvedAppUser = {
+    id: row.id,
+    tenantId: row.tenant_id,
+    email: row.email,
+    displayName: row.display_name,
+    isActive: row.is_active,
+    kratosId: row.kratos_id,
+  };
+
+  if (!user.isActive) {
+    throw new Error("User account is deactivated");
+  }
+
+  // Link kratos_id if not yet set (first login after migration)
+  if (!user.kratosId) {
+    await withTenantContext(user.tenantId, async (tx) => {
+      await tx
+        .update(schema.appUser)
+        .set({ kratosId: kratosIdentityId, lastLoginAt: new Date() })
+        .where(eq(schema.appUser.id, user.id));
+    });
+  }
+
+  // 3. Resolve roles from role_assignment (tenant-scoped via RLS)
+  const roles = await withTenantContext(user.tenantId, async (tx) => {
+    const assignments = await tx
+      .select()
+      .from(schema.roleAssignment)
+      .where(eq(schema.roleAssignment.userId, user.id));
+
+    return assignments.map((a) => a.role);
+  });
+
+  // 4. Mint session JWT
+  const sessionId = kratosSession.id;
+  const accessToken = await signSessionJwt({
+    userId: user.id,
+    tenantId: user.tenantId,
+    roles,
+    sessionId,
+  });
+
+  // 5. Generate + store refresh token (SPEC-006 §4: revocable, httpOnly cookie)
+  const refreshToken = generateRefreshToken();
+  const tokenHash = hashToken(refreshToken);
+  const refreshTtlSeconds = 7 * 24 * 60 * 60; // 7 days
+
+  await withTenantContext(user.tenantId, async (tx) => {
+    await tx.insert(schema.refreshToken).values({
+      tenantId: user.tenantId,
+      userId: user.id,
+      tokenHash,
+      sessionId,
+      expiresAt: new Date(Date.now() + refreshTtlSeconds * 1000),
+    });
+
+    // 6. Audit the login event (SPEC-006 §8.6)
+    await writeAuditEvent(tx, {
+      actorUserId: user.id,
+      action: "auth.login",
+      resourceType: "app_user",
+      resourceId: user.id,
+      metadata: { sessionId },
+    });
+  });
+
+  return {
+    accessToken,
+    refreshToken,
+    claims: {
+      sub: user.id,
+      tenant_id: user.tenantId,
+      roles,
+      sid: sessionId,
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 15 * 60,
+    },
+  };
+}
+
+// SPEC-006 §4 — Refresh access token using stored refresh token
+// Validates the token hash via SECURITY DEFINER function, checks expiry + revocation, rotates JWT.
+export async function refreshAccessToken(refreshToken: string): Promise<{
+  accessToken: string;
+  claims: JwtClaims;
+}> {
+  const tokenHash = hashToken(refreshToken);
+
+  // Resolve token via SECURITY DEFINER function (bypasses RLS — auth refresh bootstrap)
+  const tokenRows = await db.execute<{
+    tenant_id: string;
+    user_id: string;
+    session_id: string;
+    expires_at: Date;
+    revoked_at: Date | null;
+  }>(sql`select * from resolve_refresh_token(${tokenHash})`);
+
+  const tokenRow = tokenRows[0];
+  if (!tokenRow) {
+    throw new Error("Invalid refresh token");
+  }
+
+  if (tokenRow.revoked_at) {
+    throw new Error("Refresh token has been revoked");
+  }
+
+  if (new Date(tokenRow.expires_at) < new Date()) {
+    throw new Error("Refresh token has expired");
+  }
+
+  // Re-resolve roles in case they changed (SPEC-006 §4: short TTL ensures propagation)
+  const roles = await withTenantContext(tokenRow.tenant_id, async (tx) => {
+    const assignments = await tx
+      .select()
+      .from(schema.roleAssignment)
+      .where(eq(schema.roleAssignment.userId, tokenRow.user_id));
+
+    return assignments.map((a) => a.role);
+  });
+
+  const accessToken = await signSessionJwt({
+    userId: tokenRow.user_id,
+    tenantId: tokenRow.tenant_id,
+    roles,
+    sessionId: tokenRow.session_id,
+  });
+
+  return {
+    accessToken,
+    claims: {
+      sub: tokenRow.user_id,
+      tenant_id: tokenRow.tenant_id,
+      roles,
+      sid: tokenRow.session_id,
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 15 * 60,
+    },
+  };
+}
+
+export async function logout(
+  userId: string,
+  tenantId: string,
+  sessionId: string,
+  refreshToken?: string,
+): Promise<void> {
+  await withTenantContext(tenantId, async (tx) => {
+    // Revoke refresh token if provided
+    if (refreshToken) {
+      const tokenHash = hashToken(refreshToken);
+      await tx
+        .update(schema.refreshToken)
+        .set({ revokedAt: new Date() })
+        .where(eq(schema.refreshToken.tokenHash, tokenHash));
+    }
+
+    // Audit the logout
+    await writeAuditEvent(tx, {
+      actorUserId: userId,
+      action: "auth.logout",
+      resourceType: "app_user",
+      resourceId: userId,
+      metadata: { sessionId },
+    });
+  });
+
+  // Revoke Kratos session (best-effort — Kratos may already have expired it)
+  // This would call revokeSession if we had the kratos identity id
+}

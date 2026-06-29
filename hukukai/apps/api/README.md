@@ -10,15 +10,15 @@ A **modular monolith**: one deployable composed of bounded-context modules (`ide
 
 - **Multi-tenancy = Postgres RLS** (ADR-004). Every tenant-owned table has `tenant_id` + an RLS policy; each request sets `SET LOCAL app.current_tenant`. The app DB role is **unprivileged** (no BYPASSRLS). A migration check fails any unguarded table.
 - **Contract-first** (D11): request/response shapes live in `@hukukai/contracts`; a parity test keeps them in sync with handlers.
-- **Outbox → SQS** for async + cross-module events (D12); one uniform **job model** for UYAP/OCR/AI (status, attempts, retry, audit).
+- **Outbox → Graphile Worker** for async + cross-module events at MVP (SQS/PubSub is the cloud-migration adapter target); one uniform **job model** for UYAP/OCR/AI (status, attempts, retry, audit).
 - **Money is bigint kuruş + append-only ledger** (ADR-007). Never float.
 - **Append-only audit** written in the same transaction as the action (L1).
 - **AI data flow** obeys ADR-005: public (kararlar) vs private (case docs) split; PII masking before any external LLM call.
 
 ## Current state
 
-Scaffold: `Bun.serve` exposing `/health` and `/dashboard` (mock). No DB, auth, or RLS yet.
+Slice 0 scaffold is in progress. The API now has Drizzle schema files, raw RLS policy SQL, Kratos/JWT/RBAC scaffolding, refresh-token storage, SECURITY DEFINER auth bootstrap functions, an audit writer, Graphile Worker scaffolding, queue outbox helpers, and mock dashboard RPC wiring. It is not production-safe yet: PgBouncer/tenant-isolation gates need a recorded green run, secrets/deploy/restore work remains open, and mock production paths still need removal/dev-gating. Do not deploy this API with real tenant data.
 
 ## Next (per roadmap Slice 0–1)
 
-Self-managed Postgres + RLS + migrations, self-hosted auth boundary, audit writer, then dava-core CRUD modules.
+Finish Slice 0 blockers first: make CI prove PgBouncer/RLS invariants, add secrets handling, production deploy/ops, restore drill, and remove/dev-gate mock paths. Then start dava-core CRUD modules.

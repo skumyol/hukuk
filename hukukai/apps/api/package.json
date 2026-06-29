@@ -5,11 +5,26 @@
   "type": "module",
   "scripts": {
     "dev": "bun run src/index.ts",
+    "worker": "bun run src/worker.ts",
     "build": "tsc --noEmit",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun run src/db/migrate.ts",
+    "db:push": "drizzle-kit push",
+    "db:lint": "bun run src/db/rls-lint.ts",
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@hukukai/contracts": "workspace:*",
-    "@hukukai/domain": "workspace:*"
+    "@hukukai/domain": "workspace:*",
+    "drizzle-orm": "^0.40.0",
+    "graphile-worker": "^0.16.0",
+    "jose": "^6.0.0",
+    "postgres": "^3.4.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.14",
+    "drizzle-kit": "^0.31.0"
   }
 }

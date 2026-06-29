@@ -1,0 +1,52 @@
+import { pgTable, uuid, text, integer, jsonb, timestamp, boolean, index } from "drizzle-orm/pg-core";
+import { jobKindEnum, jobStatusEnum } from "./enums";
+import { tenant, appUser } from "./identity";
+import { matter } from "./matters";
+import { document } from "./documents";
+
+// SPEC-001 §6.8 — UYAP & UETS jobs
+
+export const job = pgTable(
+  "job",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+    kind: jobKindEnum("kind").notNull(),
+    status: jobStatusEnum("status").notNull().default("queued"),
+    matterId: uuid("matter_id").references(() => matter.id),
+    payload: jsonb("payload").notNull().default({}),
+    resultRef: text("result_ref"),
+    error: text("error"),
+    attempts: integer("attempts").notNull().default(0),
+    requiresUserConfirmation: boolean("requires_user_confirmation").notNull().default(false),
+    confirmedByUserId: uuid("confirmed_by_user_id").references(() => appUser.id),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    createdByUserId: uuid("created_by_user_id").references(() => appUser.id),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    tenantStatusKindIdx: index("job_tenant_status_kind_idx").on(t.tenantId, t.status, t.kind),
+    tenantCreatedIdx: index("job_tenant_created_idx").on(t.tenantId, t.createdAt),
+  }),
+);
+
+export const uyapArtifact = pgTable(
+  "uyap_artifact",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+    jobId: uuid("job_id").notNull().references(() => job.id),
+    kind: text("kind"),
+    storageKey: text("storage_key"),
+    documentId: uuid("document_id").references(() => document.id),
+    meta: jsonb("meta").notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    tenantJobIdx: index("uyap_artifact_tenant_job_idx").on(t.tenantId, t.jobId),
+  }),
+);
