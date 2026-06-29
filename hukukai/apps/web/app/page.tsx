@@ -1,80 +1,143 @@
-import { mockDashboard } from "@hukukai/contracts";
-import { Badge, Button, tokens } from "@hukukai/ui";
+import { AppShell, DocketRail, StatusBadge } from "./app-shell";
+import { aiReviews, hearings, metrics, uyapJobs, workQueue } from "./dashboard-data";
 
 export default function DashboardPage() {
-  const data = mockDashboard;
-
   return (
-    <main style={{ minHeight: "100vh", background: tokens.color.surface }}>
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "32px 24px" }}>
-        <header style={{ display: "flex", justifyContent: "space-between", gap: 24 }}>
+    <AppShell activeRoute="/">
+      <main className="page-frame">
+        <section className="page-heading">
           <div>
-            <h1 style={{ margin: 0, fontSize: 28 }}>HukukAI Operasyon Paneli</h1>
-            <p style={{ margin: "6px 0 0", color: tokens.color.muted }}>
-              Web-first practice ERP, UYAP workbench, verified AI.
-            </p>
+            <h1>Operasyon Paneli</h1>
+            <p>Bugün risk yaratan dosya, süre, duruşma, belge ve UYAP işlerini tek masada izleyin.</p>
           </div>
-          <Button>Yeni icra dosyası</Button>
-        </header>
+          <button className="primary-button" type="button">
+            Yeni dava
+          </button>
+        </section>
 
-        <section
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-            gap: 12,
-            marginTop: 28,
-          }}
-        >
-          {data.metrics.map((metric) => (
-            <article key={metric.label} style={cardStyle}>
-              <div style={{ color: tokens.color.muted, fontSize: 13 }}>{metric.label}</div>
-              <strong style={{ display: "block", fontSize: 26, marginTop: 8 }}>
-                {metric.value}
-              </strong>
+        <section className="metric-grid" aria-label="Günlük özet">
+          {metrics.map((metric) => (
+            <article className="metric-panel" key={metric.label}>
+              <DocketRail tone={metric.tone === "danger" ? "danger" : metric.tone === "warning" ? "warning" : "neutral"} />
+              <span>{metric.label}</span>
+              <strong>{metric.value}</strong>
+              <p>{metric.detail}</p>
             </article>
           ))}
         </section>
 
-        <section style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16, marginTop: 16 }}>
-          <article style={cardStyle}>
-            <h2 style={{ marginTop: 0 }}>Öncelikli İşler</h2>
-            <div style={{ display: "grid", gap: 10 }}>
-              {data.workQueue.map((item) => (
-                <div
-                  key={item.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    borderBottom: `1px solid ${tokens.color.border}`,
-                    paddingBottom: 10,
-                  }}
-                >
+        <section className="dashboard-grid">
+          <article className="panel panel--large">
+            <div className="panel-header">
+              <div>
+                <h2>Öncelikli işler</h2>
+                <p>Legal risk, süre yakınlığı ve onay bekleyen işlere göre sıralı.</p>
+              </div>
+              <StatusBadge tone="danger">3 kritik</StatusBadge>
+            </div>
+            <div className="queue-list">
+              {workQueue.map((item) => (
+                <article className="queue-row" key={item.id}>
+                  <DocketRail tone={item.risk === "overdue" ? "danger" : item.confirmation === "needs_review" ? "warning" : "success"} />
                   <div>
                     <strong>{item.title}</strong>
-                    <div style={{ color: tokens.color.muted, fontSize: 13 }}>{item.owner}</div>
+                    <span>{item.matter}</span>
                   </div>
-                  <Badge tone={item.risk === "high" ? "danger" : "neutral"}>{item.status}</Badge>
+                  <p>{item.owner}</p>
+                  <span className="mono">{item.due}</span>
+                  <StatusBadge tone={item.confirmation === "needs_review" ? "warning" : "success"}>
+                    {item.source} · {item.confirmation}
+                  </StatusBadge>
+                </article>
+              ))}
+            </div>
+          </article>
+
+          <aside className="panel">
+            <div className="panel-header">
+              <div>
+                <h2>Yaklaşan süreler</h2>
+                <p>Kaynak ve onay durumu açmadan görünür.</p>
+              </div>
+            </div>
+            <div className="deadline-stack">
+              {["Bugün", "T-1", "T-3", "T-7"].map((label, index) => (
+                <div className="deadline-band" key={label}>
+                  <strong>{label}</strong>
+                  <span>{index === 0 ? "2 needs_review" : `${index + 1} confirmed`}</span>
+                </div>
+              ))}
+            </div>
+          </aside>
+
+          <article className="panel">
+            <div className="panel-header">
+              <div>
+                <h2>Bugünkü duruşmalar</h2>
+                <p>Saat, mahkeme, dosya ve hazırlık durumu.</p>
+              </div>
+            </div>
+            <div className="compact-list">
+              {hearings.map((hearing) => (
+                <div className="compact-row" key={`${hearing.time}-${hearing.matter}`}>
+                  <span className="time-pill">{hearing.time}</span>
+                  <div>
+                    <strong>{hearing.matter}</strong>
+                    <span>{hearing.court}</span>
+                  </div>
+                  <StatusBadge tone={hearing.prep === "Hazır" ? "success" : "warning"}>{hearing.prep}</StatusBadge>
                 </div>
               ))}
             </div>
           </article>
 
-          <article style={cardStyle}>
-            <h2 style={{ marginTop: 0 }}>AI Kontrol</h2>
-            <p style={{ color: tokens.color.muted }}>
-              Her AI çıktısı kaynak, doğrulama durumu ve model konumu ile kaydedilir.
-            </p>
-            <Button variant="secondary">Doğrulanmış analiz başlat</Button>
+          <article className="panel">
+            <div className="panel-header">
+              <div>
+                <h2>UYAP bekleyen işler</h2>
+                <p>Her işlem onay ve denetim sonucu ile birlikte gösterilir.</p>
+              </div>
+            </div>
+            <div className="compact-list">
+              {uyapJobs.map((job) => (
+                <div className="compact-row compact-row--stacked" key={`${job.kind}-${job.matter}`}>
+                  <div>
+                    <strong>{job.kind}</strong>
+                    <span>{job.summary}</span>
+                  </div>
+                  <StatusBadge tone={job.status === "failed_retryable" ? "danger" : "warning"}>
+                    {job.status}
+                  </StatusBadge>
+                </div>
+              ))}
+            </div>
+          </article>
+
+          <article className="panel">
+            <div className="panel-header">
+              <div>
+                <h2>AI kontrol</h2>
+                <p>Atıf, doğrulama ve veri duruşu görünmeden cevap kesinleşmez.</p>
+              </div>
+            </div>
+            <div className="compact-list">
+              {aiReviews.map((review) => (
+                <div className="compact-row compact-row--stacked" key={review.title}>
+                  <div>
+                    <strong>{review.title}</strong>
+                    <span>
+                      {review.matter} · {review.citation}
+                    </span>
+                  </div>
+                  <StatusBadge tone={review.state === "verified" ? "success" : review.state === "rejected" ? "danger" : "warning"}>
+                    {review.state}
+                  </StatusBadge>
+                </div>
+              ))}
+            </div>
           </article>
         </section>
-      </div>
-    </main>
+      </main>
+    </AppShell>
   );
 }
-
-const cardStyle = {
-  background: tokens.color.raised,
-  border: `1px solid ${tokens.color.border}`,
-  borderRadius: 8,
-  padding: 18,
-};
