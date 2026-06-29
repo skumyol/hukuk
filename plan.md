@@ -1,6 +1,8 @@
 # HukukAI — Web-First Turkish Legal Practice ERP + AI Workspace
 
-**Positioning:** EU-hosted (Hetzner), web-first practice ERP for high-volume Turkish law offices, with a native helper for UYAP portal-assist, e-signature handoff, local files, OCR, and optional local AI.
+**Positioning:** EU-hosted (Hetzner), web-first practice ERP for Turkish law offices, with a native helper for UYAP portal-assist, e-signature handoff, local files, OCR, and optional local AI.
+
+**Current readiness:** Slice 0 (Foundation) is **in progress**, not complete. The repo has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. Remaining blockers before real tenant data: PgBouncer/tenant-isolation gates must have a recorded green run, secrets management is not implemented, prod deploy/ops and restore drill are not in place, mock production paths still need removal/dev-gating, and legal/lawyer sign-offs remain open in `docs/product/launch-blockers.md`.
 
 ---
 
@@ -13,7 +15,7 @@ The product wins by combining:
 - **Practice ERP:** matters, parties, assignments, deadlines, hearings, fees, expenses, reports (enforcement files modeled but dormant until the icra phase).
 - **UYAP workbench:** user-driven portal assist through a native helper, not unsupported credential storage.
 - **AI workspace:** source-linked legal QA, missing-document checks, petition/talep drafting, and claim verification.
-- **Compliance posture:** EU-hosted SaaS, per-tenant audit, explicit cloud-AI consent, PII masking before external inference, and local helper for sensitive workflows.
+- **Compliance posture:** EU-hosted SaaS, per-tenant audit, KVKK processing/transfer basis recorded per sensitive operation, PII masking before external inference, and local helper for sensitive workflows. Açık rıza is supported where required, but it is not the only legal basis; standard contracts / safeguards must be modeled where applicable.
 
 **Infrastructure stance:** the MVP runs on a single cheap **Hetzner VPS** (EU, low latency to Turkey) with self-managed Postgres and **hosted LLM API endpoints**. A managed-cloud migration (AWS or GCP) is a planned later step once the product is validated; the architecture is kept migration-ready, not cloud-coupled.
 
@@ -28,6 +30,7 @@ packages/contracts       API/RPC contracts shared by web/api/helper
 packages/ui              Shared design tokens and primitive components
 packages/config          Shared TypeScript/quality config
 docs/                    Product, architecture, engineering decisions
+DESIGN.md                Product interface principles and UI design tokens
 ```
 
 ### System-of-record decision
@@ -61,37 +64,44 @@ Initial skeleton entities:
 - `Document`, `DocumentVersion`, `CitationSpan`
 - `Task`, `Deadline`, `Hearing`
 - `Payment`, `Expense`, `Collection`
-- `UyapJob`, `UyapArtifact`
+- `Job` (unified async backbone), `UyapArtifact`
 - `AiRun`, `AiCitation`, `AiVerification`
 - `AuditEvent`
 
 ## 4. MVP Slices
 
-1. **Foundation:** tenant-aware API, auth boundary placeholder, roles, audit event writer, package limits.
-2. **ERP workspace:** matter/enforcement file list, party records, assignments, deadlines, hearings.
-3. **UYAP workbench:** native helper handshake, user-confirmed job model, artifact upload, failure replay.
-4. **Documents:** UDF/PDF/DOCX import, OCR extraction, normalized text, citation spans.
-5. **Finance:** expenses, payments, collections, balance reporting.
-6. **AI:** verified answers, missing-document checks, petition/talep drafts, local-only sensitive drafting option.
-7. **Reports:** enforcement throughput, staff workload, deadline risk, collections, client portfolio.
+0. **Foundation:** in progress — Postgres/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolds exist with refresh tokens, auth bootstrap functions, queue helpers, and idempotent RLS SQL. PgBouncer/DB gates need a recorded green run; secrets, prod deploy/ops, restore drill, legal sign-offs, and mock path removal remain open.
+1. **Dava ERP core:** clients, matters, parties, court files, hearings, deadlines, tasks, notes, basic finance ledger.
+2. **Avukat dashboard UI:** operations panel, matter workspace, deadlines, hearings, documents, UYAP jobs, AI workspace, reports, and settings per `docs/product/avukat-dashboard-ui-plan.md` and SPEC-018.
+3. **Documents:** UDF/PDF/DOCX import, OCR extraction, normalized text, citation spans, viewer.
+4. **Kararlar / mevzuat:** public legal source search, freshness/version stamping, precedent pinning.
+5. **AI workspace:** only after retrieval, masking, provider routing, verification, and eval gate exist.
+6. **UYAP workbench:** native helper handshake, user-confirmed job model, artifact upload, failure replay.
+7. **Compliance & reporting:** KVKK rights, retention/imha, restore drill, operational reports.
 
 ## 5. Guardrails
 
 - No background UYAP credential harvesting.
 - Every UYAP-affecting action is user-confirmed and auditable.
-- Cloud AI requires explicit tenant/user consent and records provider/model/location.
+- Cloud AI on private data requires a recorded lawful basis and policy version; explicit consent is recorded when used, but transfer safeguards/standard contracts must also be representable.
 - Drafts that include unmasked sensitive party data can be forced through local helper AI.
 - AI answers must carry citations and verification status; unsupported claims are rejected or marked.
 - Every sensitive action writes an `AuditEvent`.
+- UYAP/UETS/AI-created legal facts and deadlines start as `needs_review`; an avukat confirms before they become binding workflow items.
 
 ## 6. Immediate Engineering Priorities
 
-- Keep one active scaffold under `hukukai/`; legacy parser code must be migrated or archived.
-- Make typecheck and tests runnable from the repo root.
-- Add contract-first API/RPC types before implementation.
-- Add tenant isolation tests before implementing business workflows.
+- Keep one active scaffold under `hukukai/`; do not treat the mock dashboard/helper as production readiness.
+- Finish the remaining Slice 0 blockers before Slice 1: record a green PgBouncer/tenant-isolation/CI run, implement secrets handling, add prod deploy/ops + restore drill, and remove/dev-gate mock production paths.
+- Prove PgBouncer transaction-mode `SET LOCAL app.current_tenant` in CI before storing real matter data.
+- Implement auth/session/RBAC/audit before storing real matter data.
+- Replace mock contracts with Zod/typed RPC schemas and contract-parity tests.
+- Build the web UI against root `DESIGN.md`, `docs/product/avukat-dashboard-ui-plan.md`, and SPEC-018; `/` is the authenticated operation panel, not a landing page or chat-first screen.
+- Build the deterministic deadline/calculator fixture set only after lawyer input in `docs/product/avukat-gorusme-sure-hesaplama.md`.
+- Seed document templates only after lawyer input in `docs/product/dilekce-sablonlari.md`.
+- Do not ship AI features until masking, provider routing, verification, and SPEC-017 eval gates are executable.
 - Use docs as source of truth (see `docs/00-index.md` for the full map):
-  - **Canonical architecture:** [`docs/architecture/system-architecture.md`](docs/architecture/system-architecture.md) — bottom-to-top decisions D1–D22. This plan is the product thesis; the architecture doc is the technical source of truth.
+  - **Canonical architecture:** [`docs/architecture/system-architecture.md`](docs/architecture/system-architecture.md) — bottom-to-top decisions D1–D33. This plan is the product thesis; the architecture doc is the technical source of truth.
   - **Decisions:** `docs/decisions/ADR-001` … `ADR-007`.
   - **Product:** `docs/product/competitive-brief.md`. **Repo:** `docs/engineering/repo-structure.md`.
 
@@ -100,11 +110,11 @@ Initial skeleton entities:
 ```
 plan.md (this file)                        ← product thesis, scope, slices
   ↓ refines into
-docs/architecture/system-architecture.md   ← canonical technical architecture (D1–D22)
+docs/architecture/system-architecture.md   ← canonical technical architecture (D1–D33)
   ↓ each decision expands into
 docs/decisions/ADR-00X.md                  ← one decision per file
   ↘ supported by
-docs/product/competitive-brief.md · docs/engineering/repo-structure.md
+DESIGN.md · docs/product/avukat-dashboard-ui-plan.md · docs/product/competitive-brief.md · docs/engineering/repo-structure.md
 ```
 
 When this plan and the architecture doc disagree on a technical decision, **the architecture doc wins** and this plan is updated to match.

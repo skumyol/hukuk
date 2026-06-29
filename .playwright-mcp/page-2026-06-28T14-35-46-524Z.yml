@@ -1,0 +1,125 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - complementary "Ana navigasyon" [ref=e3]:
+      - generic [ref=e4]:
+        - generic [ref=e5]: H
+        - generic [ref=e6]:
+          - strong [ref=e7]: HukukAI
+          - generic [ref=e8]: Dava operasyon masası
+      - navigation [ref=e9]:
+        - link "Operasyon Paneli" [ref=e10] [cursor=pointer]:
+          - /url: /
+          - text: Operasyon Paneli
+        - link "Davalar" [ref=e12] [cursor=pointer]:
+          - /url: /davalar
+          - text: Davalar
+        - link "Süreler" [ref=e14] [cursor=pointer]:
+          - /url: /sureler
+          - text: Süreler
+        - link "Duruşmalar" [ref=e16] [cursor=pointer]:
+          - /url: /durusmalar
+          - text: Duruşmalar
+        - link "Belgeler" [ref=e18] [cursor=pointer]:
+          - /url: /belgeler
+          - text: Belgeler
+        - link "UYAP İşleri" [ref=e20] [cursor=pointer]:
+          - /url: /uyap-isleri
+          - text: UYAP İşleri
+        - link "AI Çalışma Alanı" [ref=e22] [cursor=pointer]:
+          - /url: /ai
+          - text: AI Çalışma Alanı
+        - link "Raporlar" [ref=e24] [cursor=pointer]:
+          - /url: /raporlar
+          - text: Raporlar
+        - link "Ayarlar" [ref=e26] [cursor=pointer]:
+          - /url: /ayarlar
+          - text: Ayarlar
+      - generic "Native helper durumu" [ref=e28]:
+        - generic [ref=e30]:
+          - strong [ref=e31]: Helper bağlı
+          - generic [ref=e32]: UYAP okuma yetkisi aktif
+    - generic [ref=e33]:
+      - banner [ref=e34]:
+        - generic [ref=e35]:
+          - generic [ref=e36]: Büro
+          - strong [ref=e37]: Örnek Hukuk Ortaklığı
+        - generic [ref=e38]:
+          - generic [ref=e39]: Dosya, müvekkil, mahkeme veya belge ara
+          - textbox "Dosya, müvekkil, mahkeme veya belge ara" [ref=e40]
+        - generic [ref=e41]:
+          - button "Bildirimler" [ref=e42] [cursor=pointer]: "7"
+          - button "DA" [ref=e43] [cursor=pointer]
+      - main [ref=e44]:
+        - generic [ref=e45]:
+          - generic [ref=e46]:
+            - heading "Davalar" [level=1] [ref=e47]
+            - paragraph [ref=e48]: Dosyaları tara, filtrele ve çalışma alanına geç.
+          - generic [ref=e49]: Ön yüz taslağı
+        - region "Ekran durumları" [ref=e50]:
+          - generic [ref=e51]: Yükleniyor
+          - generic [ref=e52]: Boş durum
+          - generic [ref=e53]: Yetki yok
+          - generic [ref=e54]: İnceleme gerekli
+          - generic [ref=e55]: Yeniden denenebilir hata
+          - generic [ref=e56]: Kısmi veri
+        - generic [ref=e57]:
+          - generic [ref=e58]:
+            - generic [ref=e59]:
+              - heading "Zorunlu kolonlar ve filtrelerle yoğun tablo taslağı." [level=2] [ref=e60]
+              - paragraph [ref=e61]: Statik arayüz. API, yetkiler ve işlemler sözleşmeler netleşince bağlanacak.
+            - button "Filtreler" [ref=e62] [cursor=pointer]
+          - table [ref=e64]:
+            - rowgroup [ref=e65]:
+              - row "Dosya Müvekkil Mahkeme Esas no Sorumlu Sonraki duruşma En yakın süre Risk UYAP" [ref=e66]:
+                - columnheader "Dosya" [ref=e67]
+                - columnheader "Müvekkil" [ref=e68]
+                - columnheader "Mahkeme" [ref=e69]
+                - columnheader "Esas no" [ref=e70]
+                - columnheader "Sorumlu" [ref=e71]
+                - columnheader "Sonraki duruşma" [ref=e72]
+                - columnheader "En yakın süre" [ref=e73]
+                - columnheader "Risk" [ref=e74]
+                - columnheader "UYAP" [ref=e75]
+            - rowgroup [ref=e76]:
+              - row "Kaya İnşaat / Alacak davası İstinaf taslağı kontrol edildi Kaya İnşaat A.Ş. Ankara 4. Asliye Ticaret 2025/184 E. Av. Deniz Aksoy Bugün 14:30 Bugün 17:00 high Onay bekliyor" [ref=e77]:
+                - cell "Kaya İnşaat / Alacak davası İstinaf taslağı kontrol edildi" [ref=e78]:
+                  - strong [ref=e79]: Kaya İnşaat / Alacak davası
+                  - generic [ref=e80]: İstinaf taslağı kontrol edildi
+                - cell "Kaya İnşaat A.Ş." [ref=e81]
+                - cell "Ankara 4. Asliye Ticaret" [ref=e82]
+                - cell "2025/184 E." [ref=e83]
+                - cell "Av. Deniz Aksoy" [ref=e84]
+                - cell "Bugün 14:30" [ref=e85]
+                - cell "Bugün 17:00" [ref=e86]
+                - cell "high" [ref=e87]:
+                  - generic [ref=e88]: high
+                - cell "Onay bekliyor" [ref=e89]
+              - row "Acar Lojistik / İş davası UETS süre önerisi oluştu Acar Lojistik Ltd. Bakırköy 6. İş Mah. 2024/921 E. Av. Selin Topal Bugün 11:15 T-3 medium Senkron" [ref=e90]:
+                - cell "Acar Lojistik / İş davası UETS süre önerisi oluştu" [ref=e91]:
+                  - strong [ref=e92]: Acar Lojistik / İş davası
+                  - generic [ref=e93]: UETS süre önerisi oluştu
+                - cell "Acar Lojistik Ltd." [ref=e94]
+                - cell "Bakırköy 6. İş Mah." [ref=e95]
+                - cell "2024/921 E." [ref=e96]
+                - cell "Av. Selin Topal" [ref=e97]
+                - cell "Bugün 11:15" [ref=e98]
+                - cell "T-3" [ref=e99]
+                - cell "medium" [ref=e100]:
+                  - generic [ref=e101]: medium
+                - cell "Senkron" [ref=e102]
+              - row "Yılmaz / Tahliye Delil listesi işaretlendi M. Yılmaz İstanbul 12. Sulh Hukuk 2026/42 E. Av. Deniz Aksoy Bugün 09:40 T-7 medium Eksik belge" [ref=e103]:
+                - cell "Yılmaz / Tahliye Delil listesi işaretlendi" [ref=e104]:
+                  - strong [ref=e105]: Yılmaz / Tahliye
+                  - generic [ref=e106]: Delil listesi işaretlendi
+                - cell "M. Yılmaz" [ref=e107]
+                - cell "İstanbul 12. Sulh Hukuk" [ref=e108]
+                - cell "2026/42 E." [ref=e109]
+                - cell "Av. Deniz Aksoy" [ref=e110]
+                - cell "Bugün 09:40" [ref=e111]
+                - cell "T-7" [ref=e112]
+                - cell "medium" [ref=e113]:
+                  - generic [ref=e114]: medium
+                - cell "Eksik belge" [ref=e115]
+  - button "Open Next.js Dev Tools" [ref=e121] [cursor=pointer]:
+    - img [ref=e122]
+  - alert [ref=e127]

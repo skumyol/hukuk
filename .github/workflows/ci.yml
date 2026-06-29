@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  lint-typecheck-test:
+    name: Lint + Typecheck + Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        working-directory: hukukai
+        run: bun install
+
+      - name: Lint (Biome)
+        working-directory: hukukai
+        run: bunx biome check .
+
+      - name: Typecheck
+        working-directory: hukukai
+        run: bun run typecheck
+
+      - name: Unit tests
+        working-directory: hukukai
+        run: bun test
+
+  rls-isolation:
+    name: RLS + Tenant Isolation Tests
+    runs-on: ubuntu-latest
+    needs: lint-typecheck-test
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: hukukai
+          POSTGRES_PASSWORD: hukukai_dev_pw
+          POSTGRES_DB: hukukai
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      pgbouncer:
+        image: edoburu/pgbouncer:v1.23.1-p0
+        env:
+          DB_USER: hukukai
+          DB_PASSWORD: hukukai_dev_pw
+          DB_HOST: postgres
+          DB_PORT: 5432
+          AUTH_TYPE: plain
+          POOL_MODE: transaction
+        ports:
+          - 6432:6432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -p 6432"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        working-directory: hukukai
+        run: bun install
+
+      - name: Enable extensions + create app role
+        run: |
+          psql "postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai" <<'SQL'
+          CREATE EXTENSION IF NOT EXISTS pgcrypto;
+          CREATE EXTENSION IF NOT EXISTS vector;
+          CREATE EXTENSION IF NOT EXISTS pg_trgm;
+          CREATE ROLE hukukai_app WITH LOGIN PASSWORD 'hukukai_dev_pw' NOSUPERUSER NOBYPASSRLS;
+          GRANT ALL PRIVILEGES ON DATABASE hukukai TO hukukai_app;
+          SQL
+
+      - name: Generate Drizzle migrations
+        working-directory: hukukai/apps/api
+        run: bun run db:generate
+        env:
+          DATABASE_URL: postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai
+
+      - name: Run migrations + RLS
+        working-directory: hukukai/apps/api
+        run: bun run db:migrate
+        env:
+          MIGRATION_DATABASE_URL: postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai
+
+      - name: RLS lint
+        working-directory: hukukai/apps/api
+        run: bun run db:lint
+        env:
+          DATABASE_URL: postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai
+
+      - name: Tenant isolation tests
+        working-directory: hukukai
+        run: bun test ./apps/api/src/db/tenant-isolation.test.ts
+        env:
+          DATABASE_URL: postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai
+          MIGRATION_DATABASE_URL: postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai
+
+      - name: PgBouncer spike tests
+        working-directory: hukukai
+        run: bun test ./apps/api/src/db/pgbouncer-spike.test.ts
+        env:
+          PGBOUNCER_URL: postgres://hukukai_app:hukukai_dev_pw@localhost:6432/hukukai
+
+  contract-parity:
+    name: Contract Parity Check
+    runs-on: ubuntu-latest
+    needs: lint-typecheck-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        working-directory: hukukai
+        run: bun install
+
+      - name: Contract tests
+        working-directory: hukukai
+        run: bun test packages/contracts

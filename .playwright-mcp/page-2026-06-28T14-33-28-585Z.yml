@@ -1,0 +1,193 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - complementary "Ana navigasyon" [ref=e3]:
+      - generic [ref=e4]:
+        - generic [ref=e5]: H
+        - generic [ref=e6]:
+          - strong [ref=e7]: HukukAI
+          - generic [ref=e8]: Dava operasyon masası
+      - navigation [ref=e9]:
+        - link "Operasyon Paneli" [ref=e10] [cursor=pointer]:
+          - /url: /
+          - text: Operasyon Paneli
+        - link "Davalar" [ref=e12] [cursor=pointer]:
+          - /url: /davalar
+          - text: Davalar
+        - link "Süreler" [ref=e14] [cursor=pointer]:
+          - /url: /sureler
+          - text: Süreler
+        - link "Duruşmalar" [ref=e16] [cursor=pointer]:
+          - /url: /durusmalar
+          - text: Duruşmalar
+        - link "Belgeler" [ref=e18] [cursor=pointer]:
+          - /url: /belgeler
+          - text: Belgeler
+        - link "UYAP İşleri" [ref=e20] [cursor=pointer]:
+          - /url: /uyap-isleri
+          - text: UYAP İşleri
+        - link "AI Çalışma Alanı" [ref=e22] [cursor=pointer]:
+          - /url: /ai
+          - text: AI Çalışma Alanı
+        - link "Raporlar" [ref=e24] [cursor=pointer]:
+          - /url: /raporlar
+          - text: Raporlar
+        - link "Ayarlar" [ref=e26] [cursor=pointer]:
+          - /url: /ayarlar
+          - text: Ayarlar
+      - generic "Native helper durumu" [ref=e28]:
+        - generic [ref=e30]:
+          - strong [ref=e31]: Helper bağlı
+          - generic [ref=e32]: UYAP okuma yetkisi aktif
+    - generic [ref=e33]:
+      - banner [ref=e34]:
+        - generic [ref=e35]:
+          - generic [ref=e36]: Büro
+          - strong [ref=e37]: Örnek Hukuk Ortaklığı
+        - generic [ref=e38]:
+          - generic [ref=e39]: Dosya, müvekkil, mahkeme veya belge ara
+          - textbox "Dosya, müvekkil, mahkeme veya belge ara" [ref=e40]
+        - generic [ref=e41]:
+          - button "Bildirimler" [ref=e42] [cursor=pointer]: "7"
+          - button "DA" [ref=e43] [cursor=pointer]
+      - main [ref=e44]:
+        - generic [ref=e45]:
+          - generic [ref=e46]:
+            - heading "Operasyon Paneli" [level=1] [ref=e47]
+            - paragraph [ref=e48]: Bugün risk yaratan dosya, süre, duruşma, belge ve UYAP işlerini tek masada izleyin.
+          - button "Yeni dava" [ref=e49] [cursor=pointer]
+        - region "Günlük özet" [ref=e50]:
+          - article [ref=e51]:
+            - generic [ref=e53]: Açık dava
+            - strong [ref=e54]: "84"
+            - paragraph [ref=e55]: 12 dosyada bu hafta işlem var
+          - article [ref=e56]:
+            - generic [ref=e58]: Bugünkü duruşma
+            - strong [ref=e59]: "5"
+            - paragraph [ref=e60]: 2 hazırlık eksikliği görünüyor
+          - article [ref=e61]:
+            - generic [ref=e63]: Riskli süre
+            - strong [ref=e64]: "7"
+            - paragraph [ref=e65]: 3 adet T-1 veya bugün
+          - article [ref=e66]:
+            - generic [ref=e68]: Onay bekleyen UYAP işi
+            - strong [ref=e69]: "3"
+            - paragraph [ref=e70]: 1 başarısız, yeniden denenebilir
+        - generic [ref=e71]:
+          - article [ref=e72]:
+            - generic [ref=e73]:
+              - generic [ref=e74]:
+                - heading "Öncelikli işler" [level=2] [ref=e75]
+                - paragraph [ref=e76]: Legal risk, süre yakınlığı ve onay bekleyen işlere göre sıralı.
+              - generic [ref=e77]: 3 kritik
+            - generic [ref=e78]:
+              - article [ref=e79]:
+                - generic [ref=e81]:
+                  - strong [ref=e82]: İstinaf süresi bugün bitiyor
+                  - generic [ref=e83]: Kaya İnşaat / Alacak davası
+                - paragraph [ref=e84]: Av. Deniz Aksoy
+                - generic [ref=e85]: Bugün 17:00
+                - generic [ref=e86]: UYAP · needs_review
+              - article [ref=e87]:
+                - generic [ref=e89]:
+                  - strong [ref=e90]: Ara karar gereği bilirkişi avansı
+                  - generic [ref=e91]: Eren Tekstil / Tazminat
+                - paragraph [ref=e92]: Stj. Mert Uçar
+                - generic [ref=e93]: Yarın 12:00
+                - generic [ref=e94]: manual · confirmed
+              - article [ref=e95]:
+                - generic [ref=e97]:
+                  - strong [ref=e98]: UETS tebligatı süre önerisi üretti
+                  - generic [ref=e99]: Acar Lojistik / İş davası
+                - paragraph [ref=e100]: Av. Selin Topal
+                - generic [ref=e101]: T-3
+                - generic [ref=e102]: UETS · needs_review
+              - article [ref=e103]:
+                - generic [ref=e105]:
+                  - strong [ref=e106]: Duruşma öncesi eksik delil listesi
+                  - generic [ref=e107]: Yılmaz / Tahliye
+                - paragraph [ref=e108]: Katip Elif Arı
+                - generic [ref=e109]: Perşembe
+                - generic [ref=e110]: AI · needs_review
+          - complementary [ref=e111]:
+            - generic [ref=e113]:
+              - heading "Yaklaşan süreler" [level=2] [ref=e114]
+              - paragraph [ref=e115]: Kaynak ve onay durumu açmadan görünür.
+            - generic [ref=e116]:
+              - generic [ref=e117]:
+                - strong [ref=e118]: Bugün
+                - generic [ref=e119]: 2 needs_review
+              - generic [ref=e120]:
+                - strong [ref=e121]: T-1
+                - generic [ref=e122]: 2 confirmed
+              - generic [ref=e123]:
+                - strong [ref=e124]: T-3
+                - generic [ref=e125]: 3 confirmed
+              - generic [ref=e126]:
+                - strong [ref=e127]: T-7
+                - generic [ref=e128]: 4 confirmed
+          - article [ref=e129]:
+            - generic [ref=e131]:
+              - heading "Bugünkü duruşmalar" [level=2] [ref=e132]
+              - paragraph [ref=e133]: Saat, mahkeme, dosya ve hazırlık durumu.
+            - generic [ref=e134]:
+              - generic [ref=e135]:
+                - generic [ref=e136]: 09:40
+                - generic [ref=e137]:
+                  - strong [ref=e138]: Yılmaz / Tahliye
+                  - generic [ref=e139]: İstanbul 12. Sulh Hukuk
+                - generic [ref=e140]: Eksik belge
+              - generic [ref=e141]:
+                - generic [ref=e142]: 11:15
+                - generic [ref=e143]:
+                  - strong [ref=e144]: Acar Lojistik / İş davası
+                  - generic [ref=e145]: Bakırköy 6. İş Mah.
+                - generic [ref=e146]: Hazır
+              - generic [ref=e147]:
+                - generic [ref=e148]: 14:30
+                - generic [ref=e149]:
+                  - strong [ref=e150]: Kaya İnşaat / Alacak davası
+                  - generic [ref=e151]: Ankara 4. Asliye Tic.
+                - generic [ref=e152]: Ara karar bekliyor
+          - article [ref=e153]:
+            - generic [ref=e155]:
+              - heading "UYAP bekleyen işler" [level=2] [ref=e156]
+              - paragraph [ref=e157]: Her işlem onay ve denetim sonucu ile birlikte gösterilir.
+            - generic [ref=e158]:
+              - generic [ref=e159]:
+                - generic [ref=e160]:
+                  - strong [ref=e161]: Belge gönderimi
+                  - generic [ref=e162]: İstinaf dilekçesi ve ekleri gönderilecek
+                - generic [ref=e163]: awaiting_user
+              - generic [ref=e164]:
+                - generic [ref=e165]:
+                  - strong [ref=e166]: Safahat sorgusu
+                  - generic [ref=e167]: Oturum zaman aşımı nedeniyle tamamlanmadı
+                - generic [ref=e168]: failed_retryable
+              - generic [ref=e169]:
+                - generic [ref=e170]:
+                  - strong [ref=e171]: Duruşma listesi
+                  - generic [ref=e172]: Bugünkü duruşmalar helper tarafından okunuyor
+                - generic [ref=e173]: running
+          - article [ref=e174]:
+            - generic [ref=e176]:
+              - heading "AI kontrol" [level=2] [ref=e177]
+              - paragraph [ref=e178]: Atıf, doğrulama ve veri duruşu görünmeden cevap kesinleşmez.
+            - generic [ref=e179]:
+              - generic [ref=e180]:
+                - generic [ref=e181]:
+                  - strong [ref=e182]: Atıfsız süre yorumu reddedildi
+                  - generic [ref=e183]: Acar Lojistik / İş davası · Kaynak belge bulunamadı
+                - generic [ref=e184]: rejected
+              - generic [ref=e185]:
+                - generic [ref=e186]:
+                  - strong [ref=e187]: Eksik ek önerisi avukat incelemesi bekliyor
+                  - generic [ref=e188]: Yılmaz / Tahliye · UDF s. 3, paragraf 2
+                - generic [ref=e189]: warning
+              - generic [ref=e190]:
+                - generic [ref=e191]:
+                  - strong [ref=e192]: Dilekçe taslağı kaynaklarla doğrulandı
+                  - generic [ref=e193]: Kaya İnşaat / Alacak davası · PDF s. 12-14
+                - generic [ref=e194]: verified
+  - button "Open Next.js Dev Tools" [ref=e200] [cursor=pointer]:
+    - img [ref=e201]
+  - alert [ref=e206]

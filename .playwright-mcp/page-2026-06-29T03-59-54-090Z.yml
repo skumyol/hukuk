@@ -1,0 +1,128 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - complementary "Ana navigasyon" [ref=e3]:
+      - generic [ref=e4]:
+        - generic [ref=e5]: H
+        - generic [ref=e6]:
+          - strong [ref=e7]: HukukAI
+          - generic [ref=e8]: Dava operasyon masası
+      - navigation [ref=e9]:
+        - link "Operasyon Paneli" [ref=e10] [cursor=pointer]:
+          - /url: /
+          - text: Operasyon Paneli
+        - link "Davalar" [ref=e12] [cursor=pointer]:
+          - /url: /davalar
+          - text: Davalar
+        - link "Süreler" [ref=e14] [cursor=pointer]:
+          - /url: /sureler
+          - text: Süreler
+        - link "Duruşmalar" [ref=e16] [cursor=pointer]:
+          - /url: /durusmalar
+          - text: Duruşmalar
+        - link "Belgeler" [ref=e18] [cursor=pointer]:
+          - /url: /belgeler
+          - text: Belgeler
+        - link "UYAP İşleri" [ref=e20] [cursor=pointer]:
+          - /url: /uyap-isleri
+          - text: UYAP İşleri
+        - link "AI Çalışma Alanı" [ref=e22] [cursor=pointer]:
+          - /url: /ai
+          - text: AI Çalışma Alanı
+        - link "Raporlar" [ref=e24] [cursor=pointer]:
+          - /url: /raporlar
+          - text: Raporlar
+        - link "Ayarlar" [ref=e26] [cursor=pointer]:
+          - /url: /ayarlar
+          - text: Ayarlar
+      - generic "Native helper durumu" [ref=e28]:
+        - generic [ref=e30]:
+          - strong [ref=e31]: Helper bağlı
+          - generic [ref=e32]: UYAP okuma yetkisi aktif
+    - generic [ref=e33]:
+      - banner [ref=e34]:
+        - generic [ref=e35]:
+          - generic [ref=e36]: Büro
+          - strong [ref=e37]: Örnek Hukuk Ortaklığı
+        - generic [ref=e38]:
+          - generic [ref=e39]: Dosya, müvekkil, mahkeme veya belge ara
+          - textbox "Dosya, müvekkil, mahkeme veya belge ara" [ref=e40]
+        - generic [ref=e41]:
+          - button "Bildirimler" [ref=e42] [cursor=pointer]: "7"
+          - button "DA" [ref=e43] [cursor=pointer]
+      - main [ref=e44]:
+        - generic [ref=e45]:
+          - generic [ref=e46]:
+            - heading "UYAP İşleri" [level=1] [ref=e47]
+            - paragraph [ref=e48]: UYAP-adjacent işleri güvenli biçimde incele ve onayla.
+          - generic [ref=e49]: Ön yüz taslağı
+        - region "Ekran durumları" [ref=e50]:
+          - generic [ref=e51]: Yükleniyor
+          - generic [ref=e52]: Boş durum
+          - generic [ref=e53]: Yetki yok
+          - generic [ref=e54]: İnceleme gerekli
+          - generic [ref=e55]: Yeniden denenebilir hata
+          - generic [ref=e56]: Kısmi veri
+        - region "Backend bağlama durumları" [ref=e57]:
+          - article [ref=e58]:
+            - generic [ref=e59]: Yükleniyor
+            - paragraph [ref=e60]: Skeleton satırları veri gelene kadar tablo ölçüsünü korur.
+          - article [ref=e61]:
+            - generic [ref=e62]: Boş durum
+            - paragraph [ref=e63]: Yetkili kullanıcı için oluşturma veya içe aktarma komutları görünür.
+          - article [ref=e64]:
+            - generic [ref=e65]: Yetki yok
+            - paragraph [ref=e66]: Kaynak gizlenir; gerekli izin açık biçimde söylenir.
+          - article [ref=e67]:
+            - generic [ref=e68]: API yok
+            - paragraph [ref=e69]: Retry komutu ve son başarılı veri zamanı ayrılır.
+          - article [ref=e70]:
+            - generic [ref=e71]: Helper yok
+            - paragraph [ref=e72]: UYAP dışı ekranlar çalışmaya devam eder.
+          - article [ref=e73]:
+            - generic [ref=e74]: Kısmi veri
+            - paragraph [ref=e75]: Eksik kaynaklar ayrı rozetle işaretlenir.
+        - generic [ref=e76]:
+          - generic [ref=e77]:
+            - generic [ref=e78]:
+              - heading "Kullanıcı bekleyen, çalışan, başarısız ve tamamlanan kuyruklar görünür." [level=2] [ref=e79]
+              - paragraph [ref=e80]: Statik arayüz. API, yetkiler ve işlemler sözleşmeler netleşince bağlanacak.
+            - button "Filtreler" [ref=e81] [cursor=pointer]
+          - generic [ref=e82]:
+            - generic [ref=e83]:
+              - article [ref=e84]:
+                - generic [ref=e86]:
+                  - strong [ref=e87]: Belge gönderimi
+                  - generic [ref=e88]: Kaya İnşaat / Alacak davası
+                - paragraph [ref=e89]: İstinaf dilekçesi ve ekleri gönderilecek
+                - generic [ref=e90]: awaiting_user
+              - article [ref=e91]:
+                - generic [ref=e93]:
+                  - strong [ref=e94]: Safahat sorgusu
+                  - generic [ref=e95]: Eren Tekstil / Tazminat
+                - paragraph [ref=e96]: Oturum zaman aşımı nedeniyle tamamlanmadı
+                - generic [ref=e97]: failed_retryable
+              - article [ref=e98]:
+                - generic [ref=e100]:
+                  - strong [ref=e101]: Duruşma listesi
+                  - generic [ref=e102]: Büro geneli
+                - paragraph [ref=e103]: Bugünkü duruşmalar helper tarafından okunuyor
+                - generic [ref=e104]: running
+            - complementary [ref=e105]:
+              - heading "UYAP gönderim onayı" [level=3] [ref=e106]
+              - generic [ref=e107]:
+                - generic [ref=e108]:
+                  - term [ref=e109]: İşlem
+                  - definition [ref=e110]: İstinaf dilekçesi ve ekleri gönderilecek
+                - generic [ref=e111]:
+                  - term [ref=e112]: Dosya
+                  - definition [ref=e113]: Kaya İnşaat / Alacak davası
+                - generic [ref=e114]:
+                  - term [ref=e115]: UYAP yazma etkisi
+                  - definition [ref=e116]: Var · kullanıcı oturumu ile yapılır
+                - generic [ref=e117]:
+                  - term [ref=e118]: Denetim sonucu
+                  - definition [ref=e119]: Onaylayan, zaman ve makbuz hash'i kaydedilir
+              - button "UYAP gönderimini onayla" [ref=e120] [cursor=pointer]
+  - button "Open Next.js Dev Tools" [ref=e126] [cursor=pointer]:
+    - img [ref=e127]
+  - alert [ref=e132]

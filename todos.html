@@ -42,7 +42,8 @@
   <p class="meta">
     Source of truth: <code>docs/architecture/system-architecture.md</code> §12 (build order) and the ADRs.
     This board mirrors that doc — when the doc changes, update this board.
-    Pilot = one litigation-active avukat; tenancy/auth/audit built in from commit one, icra &amp; billing deferred.
+    Current code = scaffold only; no real tenant data until launch blockers close.
+    Pilot = one litigation-active avukat; tenancy/auth/audit built in before business data, icra &amp; billing deferred.
   </p>
 
   <div class="legend">
@@ -54,16 +55,21 @@
   </div>
 
   <section>
-    <div class="slice-head"><h2>Slice −1 — Architecture &amp; Decisions</h2><span class="layers">all layers · design</span></div>
+    <div class="slice-head"><h2>Phase A — Architecture &amp; Decisions</h2><span class="layers">planning · design · sign-offs</span></div>
     <p class="goal">Decide the system before building it.</p>
     <ul>
       <li><span class="tag done">done</span> Web-first pivot; system-of-record = cloud API/DB <span class="ref">(ADR-001)</span></li>
       <li><span class="tag done">done</span> UYAP portal-assist boundaries: user-driven, no credential storage <span class="ref">(ADR-002)</span></li>
-      <li><span class="tag done">done</span> Bottom-to-top architecture baseline, decisions D1–D22 <span class="ref">(system-architecture.md)</span></li>
-      <li><span class="tag done">done</span> ADR-003 helper↔web bridge · ADR-004 RLS tenancy · ADR-005 AI/KVKK · ADR-006 residency · ADR-007 money/ledger</li>
-      <li><span class="tag done">done</span> Repo under git; docs wired via <code>docs/00-index.md</code></li>
+      <li><span class="tag done">done</span> Architecture baseline, decisions <strong>D1–D33</strong>; 7 ADRs; <strong>18 specs (SPEC-001–018)</strong> <span class="ref">(system-architecture.md, specs/README.md)</span></li>
+      <li><span class="tag done">done</span> ADR-003 bridge · ADR-004 RLS · ADR-005 AI/KVKK (DeepSeek default) · ADR-006 residency · ADR-007 money/ledger</li>
+      <li><span class="tag done">done</span> UYAP research: portal-assist = only path; kurumsal_ws = enterprise; UDF-Toolkit found <span class="ref">(upstream-references.md)</span></li>
+      <li><span class="tag done">done</span> Repo under git; docs wired via <code>docs/00-index.md</code>; launch-blockers tracked <span class="ref">(product/launch-blockers.md)</span></li>
+      <li><span class="tag done">done</span> Critical review recorded: code is scaffold-only; no production auth/RLS/AI/UYAP enforcement yet <span class="ref">(plan.md, specs/README.md)</span></li>
       <li><span class="tag blocked">sign-off</span> Data residency: does a pilot customer require data in Turkey? <span class="ref">(ADR-006)</span></li>
-      <li><span class="tag blocked">sign-off</span> AI: hosted endpoint(s) per data class (EU-hosted for masked private data); ship local-helper model in MVP?; NER quality bar <span class="ref">(ADR-005)</span></li>
+      <li><span class="tag blocked">sign-off</span> AI: DeepSeek per data class (China API public-only, EU/self-host private); ship local-helper in MVP?; NER bar <span class="ref">(ADR-005)</span></li>
+      <li><span class="tag blocked">legal</span> KVKK processing/transfer-basis taxonomy: explicit consent where required, but also standard contracts/safeguards and processor registry <span class="ref">(SPEC-001, ADR-005)</span></li>
+      <li><span class="tag blocked">legal</span> VERBİS registration applicability — confirm with counsel <span class="ref">(launch-blockers L1)</span></li>
+      <li><span class="tag blocked">lawyer</span> Waiting for avukat answers: süre/calculator rules and dilekçe template priorities <span class="ref">(product/*.md)</span></li>
     </ul>
   </section>
 
@@ -71,14 +77,18 @@
     <div class="slice-head"><h2>Slice 0 — Foundation</h2><span class="layers">L0–L2 · infra / data / identity</span></div>
     <p class="goal">Tenancy, auth, and audit exist before any business logic. This is the non-negotiable base.</p>
     <ul>
-      <li><span class="tag todo">todo</span> Hetzner VPS + Docker Compose (API, worker, Postgres, object store, Caddy/TLS) <span class="ref">(D1/D2, ADR-006)</span></li>
-      <li><span class="tag todo">todo</span> Self-managed Postgres + pgvector; <strong>RLS</strong> on every tenant table; one pilot tenant <span class="ref">(D3/D4, ADR-004)</span></li>
-      <li><span class="tag todo">todo</span> Persistence/ORM + migration tool chosen; PgBouncer pooling <span class="ref">(D3)</span></li>
-      <li><span class="tag todo">todo</span> Self-hosted OIDC auth (Ory/lib); JWT claims <code>tenant_id</code>, <code>roles</code> <span class="ref">(D8)</span></li>
-      <li><span class="tag todo">todo</span> RBAC skeleton (admin / avukat / kâtip / stajyer / muhasebe) <span class="ref">(D9)</span></li>
-      <li><span class="tag todo">todo</span> Append-only <code>audit_event</code> writer <span class="ref">(L1)</span></li>
-      <li><span class="tag todo">todo</span> CI (GitHub Actions): typecheck, lint, <strong>tenant-isolation test must pass</strong>, contract parity, build→deploy to VPS <span class="ref">(D21, ADR-004)</span></li>
+      <li><span class="tag wip">in progress</span> PgBouncer <code>SET LOCAL</code> tenant-pinning spike — tests exist for PgBouncer; missing-tenant-context uses the nullif pattern. Keep open until a green CI/dev-stack run is recorded <span class="ref">(T1, ADR-004, SPEC-007)</span></li>
+      <li><span class="tag done">done</span> Docker Compose dev env (Postgres+pgvector, PgBouncer, Kratos, Mailhog) <span class="ref">(D1/D2, ADR-006, SPEC-007)</span></li>
+      <li><span class="tag done">done</span> Self-managed Postgres + pgvector; tenant tables, <code>hukukai_app</code> role, RLS policies hardened (idempotent, nullif pattern, FORCE RLS) <span class="ref">(D3/D4, ADR-004)</span></li>
+      <li><span class="tag done">done</span> Persistence: Drizzle schema + raw RLS SQL; migrations idempotent (DROP POLICY IF EXISTS, CREATE IF NOT EXISTS), verified reruns <span class="ref">(D3, SPEC-001)</span></li>
+      <li><span class="tag done">done</span> Auth: <strong>Ory Kratos</strong> identity + JWT + refresh token flow implemented; <code>refresh_token</code> table with SHA-256 hash storage, revocable; SECURITY DEFINER functions for RLS-safe bootstrap <span class="ref">(D23, SPEC-006)</span></li>
+      <li><span class="tag done">done</span> RBAC skeleton (admin / avukat / kâtip / stajyer / muhasebe) with middleware support; business-route permission coverage starts in Slice 1 <span class="ref">(D9)</span></li>
+      <li><span class="tag done">done</span> Append-only <code>audit_event</code> writer; app role restricted to INSERT + SELECT only (REVOKE ALL, no TRUNCATE/UPDATE/DELETE) <span class="ref">(L1)</span></li>
+      <li><span class="tag done">done</span> Job queue + worker (<strong>Graphile Worker</strong>) with tenant-context-correct enqueue; <code>enqueueInTx</code> for outbox atomicity + <code>dispatchToGraphile</code> post-commit <span class="ref">(SPEC-008)</span></li>
       <li><span class="tag todo">todo</span> SOPS-encrypted secrets / Docker secrets; per-tenant data keys <span class="ref">(D10)</span></li>
+      <li><span class="tag todo">todo</span> Deploy/ops: Caddy/TLS, rate limiting, backups + <strong>tested restore</strong>, staging stack <span class="ref">(D28/D22, SPEC-007)</span></li>
+      <li><span class="tag wip">in progress</span> CI: workflow has typecheck, Biome 2.x lint, contract-parity, tenant-isolation, PgBouncer spike, and RLS-coverage gates; requires a recorded green run before marking done <span class="ref">(D21, SPEC-017)</span> — <strong>AI eval gate</strong> deferred to Slice 4</li>
+      <li><span class="tag todo">todo</span> Remove/dev-gate all mock production paths: mock dashboard API/web and helper <code>status:"ready"</code> stub <span class="ref">(launch-blockers T8)</span></li>
     </ul>
   </section>
 
@@ -92,7 +102,11 @@
       <li><span class="tag todo">todo</span> Deadlines carry <code>source</code> + <code>confirmation</code> (manual/uyap/uets/ai) <span class="ref">(L4)</span></li>
       <li><span class="tag todo">todo</span> Notes (legal_source vs operational); operational steers AI, never cited</li>
       <li><span class="tag todo">todo</span> Fee/Expense in <strong>bigint kuruş</strong> + ledger <span class="ref">(ADR-007)</span></li>
-      <li><span class="tag wip">in progress</span> Web dashboard shell wired to mock contracts <span class="ref">(L9)</span></li>
+      <li><span class="tag blocked">lawyer</span> Deadline (süre) engine + legal calculators (harç/masraf/faiz/vekalet) — deterministic; blocked on lawyer rule/tariff fixtures <span class="ref">(D31, SPEC-013)</span></li>
+      <li><span class="tag wip">in progress</span> Web dashboard shell wired to mock contracts + SPEC-018 screen map <span class="ref">(L9, SPEC-018)</span></li>
+      <li><span class="tag todo">todo</span> Notifications + calendar: deadline/hearing alerts (in-app/email/SMS), iCal feed <span class="ref">(D24/D25, SPEC-009)</span></li>
+      <li><span class="tag todo">todo</span> Real-time web updates via SSE → query invalidation <span class="ref">(D26, SPEC-010)</span></li>
+      <li><span class="tag todo">todo</span> Tenant onboarding / data import (CSV + batch UDF) <span class="ref">(D30, SPEC-011)</span></li>
     </ul>
   </section>
 
@@ -100,11 +114,15 @@
     <div class="slice-head"><h2>Slice 2 — Documents</h2><span class="layers">L6 · document intelligence</span></div>
     <p class="goal">Retrieval quality is set here, not in the LLM.</p>
     <ul>
-      <li><span class="tag blocked">recover first</span> Restore the lost <code>parser_legacy</code> UDF parser code <span class="ref">(deleted in reset)</span></li>
-      <li><span class="tag todo">todo</span> Pipeline: upload (S3 presigned) → extract (UDF/PDF/DOCX) → OCR fallback → normalize <span class="ref">(D15)</span></li>
-      <li><span class="tag todo">todo</span> Turkish-aware legal chunking (madde/bölüm; lemmatize/stopwords) <span class="ref">(L6)</span></li>
+      <li><span class="tag todo">todo</span> UDF parser + generator built on <strong>UDF-Toolkit</strong> (parse + DOCX→UDF; check license) <span class="ref">(SPEC-005 §5)</span></li>
+      <li><span class="tag todo">todo</span> Pipeline: presigned upload → extract (UDF/PDF/DOCX) → OCR fallback → normalize <span class="ref">(D15)</span></li>
+      <li><span class="tag todo">todo</span> OCR as adapter; MVP = <strong>DeepSeek-OCR</strong> (EU/self-host for private) + Turkish-VLM eval <span class="ref">(SPEC-005 §4a)</span></li>
+      <li><span class="tag todo">todo</span> Turkish legal chunking (madde/bölüm; lemmatize) + <strong>contextual retrieval</strong> blurb <span class="ref">(SPEC-005 §6)</span></li>
       <li><span class="tag todo">todo</span> Embeddings in pgvector (inside tenant RLS) + FTS index <span class="ref">(D5)</span></li>
       <li><span class="tag todo">todo</span> Document-processing jobs: idempotent stages, retry, <code>embedding_model_version</code></li>
+      <li><span class="tag todo">todo</span> OCR quality floor + needs-review / manual-correction path <span class="ref">(SPEC-005 §4b)</span></li>
+      <li><span class="tag todo">todo</span> PDF.js viewer with page-anchored citation deep-links <span class="ref">(D27, SPEC-010)</span></li>
+      <li><span class="tag todo">todo</span> Audio transcription (Whisper, self-host) → timestamped searchable chunks <span class="ref">(D32, SPEC-015)</span></li>
     </ul>
   </section>
 
@@ -115,6 +133,7 @@
       <li><span class="tag todo">todo</span> Yargı MCP integration (Yargıtay / Danıştay / AYM / emsal) <span class="ref">(D18)</span></li>
       <li><span class="tag todo">todo</span> mevzuat.gov.tr search; version + freshness stamping (stale-law guard)</li>
       <li><span class="tag todo">todo</span> Pin precedent into tenant index for reuse</li>
+      <li><span class="tag todo">todo</span> Agent tools + Yargı MCP boundary + ToolValidator (public/private routing) <span class="ref">(SPEC-012)</span></li>
     </ul>
   </section>
 
@@ -122,12 +141,15 @@
     <div class="slice-head"><h2>Slice 4 — AI Workspace</h2><span class="layers">L7 · RAG + verification</span></div>
     <p class="goal">Sourced, verified answers — not a chat toy.</p>
     <ul>
-      <li><span class="tag todo">todo</span> RAG: hybrid FTS+vector retrieval (RRF) over tenant docs + kararlar <span class="ref">(D16)</span></li>
-      <li><span class="tag todo">todo</span> <strong>PII masking gateway</strong> (NER + regex) before any external call <span class="ref">(ADR-005)</span></li>
-      <li><span class="tag todo">todo</span> Hosted LLM API behind provider adapter; mask private data, prefer EU-hosted endpoint <span class="ref">(D17, ADR-005)</span></li>
-      <li><span class="tag todo">todo</span> Programmatic citations + claim/number/date verification + answer contract</li>
-      <li><span class="tag todo">todo</span> <strong>Eval harness + golden Turkish-legal QA set</strong> (gates shipping) <span class="ref">(ADR-005)</span></li>
-      <li><span class="tag todo">todo</span> <code>AiRun</code> provenance: provider, model, region, masked, confidence</li>
+      <li><span class="tag todo">todo</span> Retrieval: query transform → hybrid (top ~50, RRF) → <strong>multilingual reranker → top-5</strong> <span class="ref">(SPEC-004 §5)</span></li>
+      <li><span class="tag todo">todo</span> <strong>PII masking gateway</strong> (NER + regex) before any external private-data call <span class="ref">(ADR-005)</span></li>
+      <li><span class="tag todo">todo</span> Processing/transfer-basis gate: provider, region, processor, policy version, consent when applicable <span class="ref">(SPEC-001, SPEC-004)</span></li>
+      <li><span class="tag todo">todo</span> Provider adapter (<strong>DeepSeek default</strong>); route by data class and legal basis; local-helper for sensitive <span class="ref">(D17, ADR-005)</span></li>
+      <li><span class="tag todo">todo</span> Agent + tools/MCP via TS AI SDK; ToolValidator; token budget <span class="ref">(SPEC-012)</span></li>
+      <li><span class="tag todo">todo</span> Programmatic citations + claim/number/date verification + answer contract <span class="ref">(SPEC-004 §8–9)</span></li>
+      <li><span class="tag todo">todo</span> <strong>Eval harness + golden Turkish-legal QA set</strong> — CI metric gate <span class="ref">(SPEC-017)</span></li>
+      <li><span class="tag blocked">lawyer</span> Dilekçe templates: variable fill + AI sections + DOCX/PDF/<strong>UDF</strong> export; system templates blocked on lawyer catalog review <span class="ref">(SPEC-014)</span></li>
+      <li><span class="tag todo">todo</span> <code>AiRun</code> provenance: provider, model, region, masked, data_class, confidence</li>
     </ul>
   </section>
 
@@ -136,7 +158,7 @@
     <p class="goal">The hardest, most fragile layer — user-driven and audited.</p>
     <ul>
       <li><span class="tag todo">todo</span> Native helper + loopback bridge with origin+token handshake <span class="ref">(ADR-003)</span></li>
-      <li><span class="tag todo">todo</span> Capability negotiation + version interop</li>
+      <li><span class="tag todo">todo</span> Capability negotiation + version interop; contract/spec/helper capability parity test</li>
       <li><span class="tag todo">todo</span> User-confirmed UYAP job queue; artifact upload; retry/replay; failure audit</li>
       <li><span class="tag todo">todo</span> UETS / e-Tebligat ingestion → <code>needs_review</code> deadlines &amp; documents <span class="ref">(L4/L5)</span></li>
       <li><span class="tag todo">todo</span> Helper signed release + auto-update channel</li>
@@ -149,7 +171,7 @@
     <ul>
       <li><span class="tag todo">todo</span> Reporting (deadline risk, staff workload, client portfolio)</li>
       <li><span class="tag todo">todo</span> KVKK: per-tenant export (portability) + crypto-shred delete + retention/legal-hold</li>
-      <li><span class="tag todo">todo</span> Observability: OpenTelemetry → CloudWatch; Sentry <span class="ref">(D20)</span></li>
+      <li><span class="tag todo">todo</span> Observability: OpenTelemetry + structured logs/Sentry; never log PII <span class="ref">(D20)</span></li>
       <li><span class="tag todo">todo</span> Backup/DR: scheduled pg_dump → off-VPS object storage + tested restore drill <span class="ref">(D22)</span></li>
     </ul>
   </section>
@@ -158,9 +180,10 @@
     <div class="slice-head"><h2>Deferred — Post-MVP</h2><span class="layers">compatible, additive</span></div>
     <ul>
       <li><span class="tag deferred">deferred</span> İcra takibi execution workflows (entities modeled, dormant) <span class="ref">(L4, ADR-007)</span></li>
-      <li><span class="tag deferred">deferred</span> Multi-agent AI orchestration; context/knowledge graph</li>
+      <li><span class="tag deferred">deferred</span> <strong>UYAP Kurumsal Web Servisi</strong> (official SOAP/VPN, &gt;4000 files, enterprise) <span class="ref">(SPEC-016)</span></li>
+      <li><span class="tag deferred">deferred</span> Multi-agent AI orchestration; context/knowledge graph <span class="ref">(D33)</span></li>
       <li><span class="tag deferred">deferred</span> Billing/package-limit automation; multi-region active-active</li>
-      <li><span class="tag deferred">deferred</span> Mobile-native apps; official UYAP API integration</li>
+      <li><span class="tag deferred">deferred</span> Mobile-native apps</li>
       <li><span class="tag deferred">deferred</span> TR-resident single-tenant deployment tier <span class="ref">(ADR-006)</span></li>
     </ul>
   </section>
