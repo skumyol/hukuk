@@ -4,10 +4,11 @@
 
 ```text
 plan.md                                  Product thesis, scope, MVP slices
+DESIGN.md                               Product interface principles and UI design tokens
 docs/
   00-index.md                            Doc map — start here
   architecture/
-    system-architecture.md               Canonical technical architecture (D1–D22)
+    system-architecture.md               Canonical technical architecture (D1–D33)
   decisions/
     ADR-001-web-first-native-helper.md
     ADR-002-uyap-portal-assist.md
@@ -24,11 +25,29 @@ docs/
     003-uyap-helper-bridge.md
     004-ai-workspace-contracts.md
     005-document-ingestion-pipeline.md
+    006-auth-identity.md
+    007-deployment-operations.md
+    008-job-queue-worker.md
+    009-notifications-calendar.md
+    010-document-viewer-realtime.md
+    012-agent-tools-mcp.md
+    013-deadline-legal-calculators.md
+    011-tenant-onboarding-import.md
+    014-document-templates.md
+    015-audio-transcription.md
+    016-uyap-kurumsal-web-servisi.md
+    017-eval-harness.md
+    018-avukat-dashboard-ui.md
   product/
+    avukat-dashboard-ui-plan.md          Screen-by-screen avukat dashboard UI plan
+    feature-parity.md                    Legacy/competitor feature map → spec status
+    launch-blockers.md                   KVKK + technical go-live gates (VERBİS, PgBouncer spike…)
+    dilekce-sablonlari.md                Dilekçe template catalog (avukat review)
+    avukat-gorusme-sure-hesaplama.md     Turkish lawyer intake form for SPEC-013
     competitive-brief.md
   engineering/
     repo-structure.md                    (this file)
-  _legacy/                               Superseded notes (NOT source of truth)
+    upstream-references.md               Official UYAP integration paths + open-source we reuse
 ```
 
 ## Code Tree (active scaffold)
@@ -46,8 +65,49 @@ hukukai/
     config/         Shared TypeScript configuration
 ```
 
-The architecture doc's layer numbers (L0–L10) and decision IDs (D1–D22) are the reference;
+The architecture doc's layer numbers (L0–L10) and decision IDs (D1–D33) are the reference;
 each code area above maps to one or more layers.
+
+There is exactly one product plan: root `plan.md`. Do not add app-local `plan.md` files under `hukukai/`; package READMEs can point back to the root plan and relevant specs.
+
+There is exactly one product design-principles file: root `DESIGN.md`. UI components and screens should reference it before introducing new colors, typography, spacing, status treatment, or layout patterns.
+
+## Spec-to-Code Skeleton
+
+The code scaffold mirrors the spec tree so work is not only tracked verbally:
+
+```text
+hukukai/packages/contracts/src/spec-map.ts       SPEC-001..018 registry; doc path + owner paths
+hukukai/packages/contracts/src/index.test.ts     fails if spec docs or owner paths drift
+
+hukukai/apps/web/app/screen-map.ts               SPEC-018 route/screen ownership skeleton
+
+hukukai/apps/api/src/db/                         SPEC-001 RLS/schema/migration home
+hukukai/apps/api/src/workers/                    SPEC-008 worker registry
+hukukai/apps/api/src/modules/
+  identity/                                      SPEC-006
+  matters/                                       SPEC-002
+  documents/                                     SPEC-005
+  uyap/                                          SPEC-003, SPEC-016
+  ai/                                            SPEC-004, SPEC-012, SPEC-017
+  kararlar/                                      SPEC-012 public legal tools
+  finance/                                       SPEC-001, SPEC-013
+  audit/                                         SPEC-001, SPEC-007
+  jobs/                                          SPEC-008
+  notifications/                                 SPEC-009
+  viewer/                                        SPEC-010
+  onboarding/                                    SPEC-011
+  templates/                                     SPEC-014
+  deadlines/                                     SPEC-013
+  transcription/                                 SPEC-015
+  operations/                                    SPEC-007
+
+hukukai/apps/native-helper/src/
+  bridge/                                        SPEC-003 pairing/security skeleton
+  capabilities/                                  SPEC-003 capability vocabulary
+```
+
+These files are descriptors and placeholders, not finished implementations. A module can move from `scaffold` to production only when the acceptance criteria in its spec are implemented and tested.
 
 ## Legacy Policy
 

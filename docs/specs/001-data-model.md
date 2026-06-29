@@ -41,14 +41,16 @@ create type deadline_source   as enum ('manual','uyap','uets','ai_suggested');
 create type deadline_confirm  as enum ('confirmed','needs_review');
 create type task_status       as enum ('todo','in_progress','blocked','done','cancelled');
 create type note_type         as enum ('legal_source','operational');
-create type doc_status        as enum ('uploaded','processing','ready','failed','quarantined');
+create type doc_status        as enum ('uploaded','processing','ready','needs_review','failed','quarantined');
 create type doc_source_kind   as enum ('upload','uyap','uets','generated');
-create type job_kind          as enum ('document_process','uyap_portal_assist','uyap_document_send','uyap_query','uets_ingest','ai_run','export','backup');
+create type job_kind          as enum ('document_process','uyap_portal_assist','uyap_document_send','uyap_query','uyap_kurumsal_ws','uets_ingest','ai_run','transcribe','export','backup');
 create type job_status        as enum ('draft','queued','awaiting_user','running','succeeded','failed','cancelled');
 create type ai_data_class     as enum ('public','private');
 create type ai_verification   as enum ('verified','warning','rejected','unverified');
 create type ledger_entry_type as enum ('fee','expense','collection','adjustment','reversal');
 create type consent_scope     as enum ('cloud_ai','cloud_ocr','data_processing','marketing');
+create type legal_basis       as enum ('explicit_consent','contract','legal_obligation','legitimate_interest','establish_exercise_defense_claims','public_data','other');
+create type transfer_basis    as enum ('none','explicit_consent','standard_contract','undertaking','bcr','adequacy','other_safeguard');
 ```
 
 ## 5. RLS pattern (the load-bearing rule — ADR-004)
@@ -63,17 +65,21 @@ set local app.current_tenant = '<tenant-uuid>';
 alter table <t> enable row level security;
 alter table <t> force row level security;
 
+drop policy if exists <t>_tenant_isolation on <t>;
 create policy <t>_tenant_isolation on <t>
-  using      (tenant_id = current_setting('app.current_tenant')::uuid)
-  with check (tenant_id = current_setting('app.current_tenant')::uuid);
+  using      (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  with check (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
 ```
 
 Rules:
 - `FORCE` so even the table owner is subject to the policy.
+- `DROP POLICY IF EXISTS` before `CREATE POLICY` so migrations are idempotent (re-runnable).
+- `nullif(current_setting('app.current_tenant', true), '')::uuid` — the `missing_ok=true` flag returns NULL (not an error) when the setting is absent; `nullif` handles the empty-string case. NULL tenant_id means RLS returns 0 rows, which is the correct behavior when no tenant context is set.
 - `using` guards reads/updates/deletes; `with check` guards inserts/updates (can't write another tenant's `tenant_id`).
 - A migration lint (§7) **fails CI** if any new tenant-owned table lacks `enable+force RLS` and a policy.
 - Global tables (`court_catalog`, `mevzuat_cache`) have **no** `tenant_id` and **no** RLS (public reference data).
 - Soft-deleted rows stay visible to the owning tenant (filtered in queries by `deleted_at is null`), not via RLS.
+- **Auth bootstrap exception:** two `SECURITY DEFINER` functions (`resolve_app_user_by_kratos`, `resolve_refresh_token`) bypass RLS for the narrow case of resolving a user's tenant_id before tenant context can be set (login, refresh). These are owned by the superuser role, executable by the app role, and audited. This is the only sanctioned RLS bypass — no `adminDb` superuser connection in the app runtime. (SPEC-006 §5.)
 
 ## 6. Tables
 
@@ -86,8 +92,12 @@ Rules:
 - timestamps. No RLS (root table; access controlled at app/admin layer).
 
 **`app_user`**
-- `id` PK · `tenant_id` FK→tenant · `email citext not null` · `display_name text not null` · `is_active boolean not null default true` · `last_login_at timestamptz`
-- `U (tenant_id, email)`. RLS on. (Auth credentials live in the auth system, not here — D8; this is the profile/membership row.)
+- `id` PK · `tenant_id` FK→tenant · `kratos_id text unique` *(link to Ory Kratos identity, SPEC-006)* · `email citext not null` · `display_name text not null` · `is_active boolean not null default true` · `last_login_at timestamptz`
+- `U (tenant_id, email)`. RLS on. (Auth credentials live in the auth system, not here — D8/D23; this is the profile/membership row.)
+
+**`refresh_token`** *(SPEC-006 §4 — revocable refresh tokens)*
+- `id` PK · `tenant_id` FK→tenant · `user_id` FK→app_user · `token_hash text not null` *(SHA-256 hash, never plaintext)* · `session_id text not null` *(Kratos session id)* · `expires_at timestamptz not null` · `revoked_at timestamptz` *(null = active)*
+- `U (token_hash)`, `IX (tenant_id, user_id)`. RLS on. Resolved via `resolve_refresh_token(p_token_hash)` SECURITY DEFINER function for auth refresh bootstrap (no tenant context needed for lookup).
 
 **`role_assignment`**
 - `id` PK · `tenant_id` FK→tenant · `user_id` FK→app_user · `role user_role not null`
@@ -150,7 +160,7 @@ Rules:
 ### 6.6 Documents & citations
 
 **`document`**
-- `id` PK · `tenant_id` · `matter_id` FK→matter · `source_kind doc_source_kind not null default 'upload'` · `original_filename text not null` · `mime_type text` · `byte_size bigint` · `content_sha256 char(64)` · `storage_key text not null` *(S3-compatible object key)* · `status doc_status not null default 'uploaded'` · `page_count int` · `uploaded_by_user_id` FK→app_user · `processing_job_id` FK→job
+- `id` PK · `tenant_id` · `matter_id` FK→matter · `source_kind doc_source_kind not null default 'upload'` · `original_filename text not null` · `mime_type text` · `byte_size bigint` · `content_sha256 char(64)` · `storage_key text not null` *(S3-compatible object key)* · `status doc_status not null default 'uploaded'` · `page_count int` · `ocr_confidence numeric(4,3)` *(aggregate; SPEC-005 §4b)* · `uploaded_by_user_id` FK→app_user · `processing_job_id` FK→job
 - `IX (tenant_id, matter_id)`, `IX (tenant_id, status)`, `U (tenant_id, content_sha256)` *(dedupe within tenant)*. RLS on.
 
 **`document_version`**
@@ -158,7 +168,7 @@ Rules:
 - `U (tenant_id, document_id, version)`. RLS on.
 
 **`document_chunk`** — unit of retrieval (FTS + vector)
-- `id` PK · `tenant_id` · `document_id` FK→document · `chunk_index int not null` · `page int` · `text text not null` · `token_count int` · `tsv tsvector` · `embedding vector(1024)` *(dim per chosen model; nullable until embedded)* · `embedding_model_version text`
+- `id` PK · `tenant_id` · `document_id` FK→document · `chunk_index int not null` · `page int` · `text text not null` · `token_count int` · `tsv tsvector` · `embedding vector(1024)` *(dim per chosen model; nullable until embedded)* · `embedding_model_version text` · `low_confidence boolean not null default false` *(SPEC-005 §4b)*
 - `U (tenant_id, document_id, chunk_index)`; `IX gin (tsv)`; vector index `ivfflat`/`hnsw` on `embedding` (created per tenant-scale; see §7). RLS on.
 
 **`citation_span`** — where an AI claim points
@@ -168,9 +178,9 @@ Rules:
 ### 6.7 AI records (provenance — ADR-005)
 
 **`ai_run`**
-- `id` PK · `tenant_id` · `matter_id` FK→matter *(nullable)* · `user_id` FK→app_user · `mode text not null` *(qa|draft|missing_doc_check|...)* · `data_class ai_data_class not null` · `provider text` · `model text` · `region text` · `masked boolean not null default false` · `consent_id` FK→consent_record *(nullable; required when data_class='private' & external)* · `prompt_tokens int` · `completion_tokens int` · `confidence numeric(4,3)` · `status text` *(answered|rejected)* · `answer text`
+- `id` PK · `tenant_id` · `matter_id` FK→matter *(nullable)* · `user_id` FK→app_user · `mode text not null` *(qa|draft|missing_doc_check|...)* · `data_class ai_data_class not null` · `provider text` · `model text` · `region text` · `masked boolean not null default false` · `processing_basis_id` FK→processing_basis_record *(nullable; required when data_class='private' & external)* · `consent_id` FK→consent_record *(nullable; set when explicit consent is the basis)* · `prompt_tokens int` · `completion_tokens int` · `confidence numeric(4,3)` · `status text` *(answered|rejected)* · `answer text`
 - `IX (tenant_id, matter_id)`, `IX (tenant_id, created_at)`. RLS on.
-- **Invariant:** if `data_class='private'` and provider is external, then `masked=true` **and** `consent_id is not null` (enforced in app + a CHECK where feasible).
+- **Invariant:** if `data_class='private'` and provider is external, then `masked=true` **and** `processing_basis_id is not null` (enforced in app + a CHECK/trigger where feasible). If the processing/transfer basis is explicit consent, `consent_id` is also required.
 
 **`ai_claim`** — sentence-level verification (hallucination guard)
 - `id` PK · `tenant_id` · `ai_run_id` FK→ai_run · `claim_text text not null` · `verification ai_verification not null default 'unverified'` · `reason text`
@@ -196,6 +206,15 @@ Rules:
 **`consent_record`** (KVKK açık rıza)
 - `id` PK · `tenant_id` · `subject_client_id` FK→client *(nullable; tenant-level consents allowed)* · `scope consent_scope not null` · `granted boolean not null` · `granted_by_user_id` FK→app_user · `granted_at timestamptz not null default now()` · `revoked_at timestamptz` · `text_ref text` *(which aydınlatma metni/version)*
 - `IX (tenant_id, scope)`. RLS on.
+
+**`processing_basis_record`** — legal basis for sensitive processing / transfer
+- `id` PK · `tenant_id` · `subject_client_id` FK→client *(nullable; tenant/provider-level records allowed)* · `purpose text not null` *(cloud_ai|cloud_ocr|email|sms|object_storage|hosting|...)* · `processor_id` FK→processor_registry *(nullable)* · `legal_basis legal_basis not null` · `transfer_basis transfer_basis not null default 'none'` · `data_region text` · `policy_version text not null` · `consent_id` FK→consent_record *(nullable; required only when legal_basis/transfer_basis is explicit_consent)* · `valid_from timestamptz not null default now()` · `valid_until timestamptz` · `revoked_at timestamptz` · `notes text`
+- `IX (tenant_id, purpose)`, `IX (tenant_id, subject_client_id)`. RLS on.
+- **Invariant:** explicit consent is not modeled as a blanket consent; it is purpose-specific, versioned, and revocable. If consent is withdrawn, future processing using that basis is refused, while prior audited actions remain immutable.
+
+**`processor_registry`** — processors/subprocessors and transfer posture
+- `id` PK · `tenant_id` *(nullable = global default processor entry)* · `name text not null` · `service_kind text not null` *(llm|ocr|email|sms|object_storage|hosting|auth|...)* · `role text not null` *(processor|subprocessor|controller)* · `country text` · `region text` · `dpa_ref text` · `transfer_basis transfer_basis not null default 'none'` · `is_active boolean not null default true`
+- RLS policy allows `tenant_id is null` (global read-only defaults) or `tenant_id = current_setting('app.current_tenant')::uuid` (tenant-specific overrides). Global entries are managed by us and are not editable by tenant users.
 
 **`retention_policy`**
 - `id` PK · `tenant_id` · `resource_type text not null` · `retain_days int` · `action text` *(archive|hard_delete)* · `is_active boolean not null default true`
@@ -223,9 +242,15 @@ Created in schema but inactive in MVP UI. Money obeys §3/ADR-007; balances are 
 
 **`court_catalog`** — courts/units lookup · **`mevzuat_cache`** — fetched legislation text with `fetched_at`, `version_label`, `source_url` (freshness stamping, Layer 8). Public, non-PII.
 
+### 6.13 Feature-owned tables (defined in their specs)
+
+Some feature specs add their own tenant-owned tables that follow §3/§5 conventions; they live in the owning spec to keep that surface self-contained:
+- `notification`, `notification_pref`, `calendar_token` → **SPEC-009**.
+Core-table *column* additions (not new tables) are folded back here (e.g. `app_user.kratos_id`, `document.ocr_confidence`, `document_chunk.low_confidence`).
+
 ## 7. Tooling & migrations
 
-- **Migration tool:** versioned, forward-only SQL migrations. **Recommended: Drizzle** (SQL-first, typed, plays well with raw RLS DDL). Prisma acceptable but RLS needs raw SQL escape hatches. *(Decision flagged in §9.)*
+- **Migration tool:** versioned, forward-only SQL migrations. **Drizzle** (SQL-first, typed, plays well with raw RLS DDL). `SET LOCAL` in transactions is native; pgvector raw SQL is first-class. *(Decision resolved in §9.)*
 - **RLS lint:** a CI check enumerates tenant-owned tables and **fails** if any lacks `rowsecurity=true`, `forcerowsecurity=true`, and a policy. (Query `pg_tables`/`pg_policies`.)
 - **Vector index:** start without an ANN index (exact scan fine at pilot volume); add `hnsw`/`ivfflat` on `document_chunk.embedding` when chunk counts grow. Per-tenant filtering happens via RLS before the vector scan.
 - **FTS:** Turkish config + `unaccent`; `document_chunk.tsv` maintained by trigger. (Turkish lemmatization is a Layer-6 concern, SPEC-005.)
@@ -241,12 +266,13 @@ Created in schema but inactive in MVP UI. Money obeys §3/ADR-007; balances are 
 6. **Deadline confirmation:** inserting a deadline with `source in (uyap,uets,ai_suggested)` yields `confirmation='needs_review'`; confirming requires a user.
 7. **Soft delete:** setting `deleted_at` hides rows from default queries; `legal_hold=true` blocks the hard-delete job.
 8. **Migrations:** a fresh DB built only from migrations matches this spec; re-running migrations is idempotent.
-9. **AI provenance invariant:** an `ai_run` with `data_class='private'` + external provider cannot persist with `masked=false` or null `consent_id`.
+9. **AI provenance invariant:** an `ai_run` with `data_class='private'` + external provider cannot persist with `masked=false` or null `processing_basis_id`; if the basis is explicit consent, `consent_id` is required and must not be revoked.
 
 ## 9. Open questions
 
-- **ORM choice:** Drizzle (recommended) vs Prisma — confirm before Slice 0 coding.
+- **ORM choice:** ✅ **Drizzle** — chosen for SQL-first RLS DDL, native `SET LOCAL` in transactions, pgvector raw SQL, and PgBouncer transaction-mode compatibility. Prisma's implicit-transaction Client Extension for RLS adds overhead and friction.
 - **Embedding dimension:** `vector(1024)` assumes an e5-large-class model; finalize with the AI model choice (ADR-005 sign-off) — changing dim is a migration + re-embed.
 - **Hash-chain on `audit_event`:** ship in MVP or defer? (Append-only grants are mandatory either way.)
 - **Multi-tenant membership:** can one `app_user` belong to multiple tenants (büro + personal)? Current model is one tenant per user row; revisit if needed.
 - **Encryption of `tckn_enc`/identifiers:** confirm the envelope-encryption column strategy with D10 (per-tenant data key).
+- **KVKK basis taxonomy:** final legal wording and allowed `legal_basis` / `transfer_basis` values require counsel review before production.

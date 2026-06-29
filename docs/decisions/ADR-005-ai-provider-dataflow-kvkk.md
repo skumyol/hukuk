@@ -17,14 +17,14 @@ The product's differentiator is **sourced, verified AI** over the lawyer's own d
 
 2. **PII-masking gateway (mandatory).** Before any external LLM call on private data, text passes a masking stage that replaces personal identifiers with stable, unique placeholders. Coverage must include structured PII (TCKN w/ checksum, vergi no, IBAN, phone, email, plaka, passport) **and named entities (person/organization/address) via NER** — not regex alone. Responses are de-masked locally. **If masking confidence is low or NER is unavailable, the external call is blocked** and the request is routed to local-helper inference or refused.
 
-3. **External inference = hosted OpenAI-compatible API endpoints behind a provider adapter.** For the VPS MVP this is a cost-effective hosted endpoint (e.g., DeepSeek and similar). **Provider choice is per data class, not global:**
+3. **External inference = the DeepSeek model family (default) behind a provider adapter**, used for **both chat/agent and OCR**. DeepSeek is chosen for cost + capability + open weights (self-hostable). **Crucially, "DeepSeek" ≠ only the China API:** the same models run self-hosted or via EU-hosted providers. **Provider choice is per data class, not global:**
    - *Public data (kararlar/mevzuat)* → any cost-effective endpoint.
    - *Private case data (masked)* → an endpoint with an **acceptable data posture, preferably EU-hosted.** **Caution:** some cheap first-party APIs (e.g., DeepSeek) are **hosted outside the EU (China)** — sending unmasked personal data there is a cross-border transfer to a non-adequate country and is not acceptable by default. Either mask first *and* keep it to an acceptable region, or use the local-helper path.
    - The adapter makes swapping endpoints (or adding a future EU/TR self-hosted model) a config change. On cloud migration, AWS Bedrock / Azure OpenAI (EU) become drop-in providers.
 
 4. **Local-helper inference for unmasked sensitive work.** Drafting that genuinely needs unmasked party data (e.g., a petition with real names) runs on a **local model via the native helper**, or is blocked. This path keeps data on the user's machine. *(Shipping the local-helper model in MVP vs. deferring is the one business sign-off — see Open.)*
 
-5. **Consent is explicit and recorded.** Cloud AI on private data requires a recorded tenant/user **opt-in**. Every `AiRun` records **provider, model, region, masked (bool), data_class, consent_ref, prompt token count** — so any inference is auditable after the fact.
+5. **Lawful basis is explicit and recorded.** Cloud AI on private data requires a recorded processing/transfer basis tied to the provider, region, purpose, policy version, and processor/subprocessor record. Açık rıza is supported and recorded when it is the chosen/required basis, but it is not hard-coded as the only possible basis; standard contracts/safeguards or other legally approved bases must also be representable. Every `AiRun` records **provider, model, region, masked (bool), data_class, processing_basis_ref, consent_ref when applicable, prompt token count** — so any inference is auditable after the fact.
 
 6. **Retrieval is tenant-scoped.** RAG retrieves only from the tenant's own document vectors (pgvector under RLS, ADR-004) plus public kararlar. No cross-tenant retrieval, ever.
 
@@ -47,7 +47,7 @@ The public/private split is the key unlock: it removes the KVKK constraint from 
 
 - The **masking gateway becomes a compliance-critical component** with its own tests and quality bar (NER model selection, Turkish coverage).
 - `AiRun`/`AiCitation`/`AiVerification` tables are first-class and audited.
-- A KVKK *aydınlatma*/consent flow gates cloud-AI-on-private-data; refusing consent degrades to local-helper or public-only AI.
+- A KVKK *aydınlatma* + processing/transfer-basis flow gates cloud-AI-on-private-data; if the required basis is missing, expired, or revoked, the product degrades to local-helper or public-only AI.
 - Provider/model/region choice is centralized behind an adapter so swapping hosted endpoints, or adding an EU/TR self-hosted model later, is a config change.
 
 ## Open questions (sign-off)
@@ -56,3 +56,4 @@ The public/private split is the key unlock: it removes the KVKK constraint from 
 - Which hosted endpoint(s) per data class (public vs masked-private) and the cost envelope; which are EU-hosted.
 - NER model for Turkish masking: hosted vs. local; quality benchmark threshold that gates the external path.
 - Whether an EU transfer + masking posture satisfies target anchor customers, or some require local-helper-only for all private inference.
+- Counsel sign-off on the allowed processing/transfer-basis taxonomy (explicit consent, standard contracts/safeguards, undertakings, etc.) and the exact aydınlatma/consent text versions.

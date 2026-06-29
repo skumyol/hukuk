@@ -27,7 +27,7 @@ A few decisions need **business sign-off** (data residency, AI provider) — the
 2. **The cloud API/DB is the system of record.** The native helper and the browser never own canonical case data.
 3. **Every UYAP-affecting action is user-initiated, confirmed, and audited.** No background credential use, ever.
 4. **AI output is a claim until verified.** Every AI answer carries citations + a verification status; unverifiable claims are rejected or flagged, never shown as fact.
-5. **PII leaves the tenant boundary only with consent and after masking.** Cross-border inference is a KVKK event and is treated as one.
+5. **PII leaves the tenant boundary only with a recorded lawful basis and after masking.** Açık rıza is supported where required, but processing/transfer basis, processor, provider region, and policy version are recorded for every external private-data path.
 6. **Money is exact.** Integer minor units (kuruş), never floating point.
 7. **Everything sensitive is reversible to an audit trail and a backup.** Compliance and recovery are built-in, not added later.
 8. **Modular monolith until scale proves otherwise.** Bounded contexts as modules; extract services only on evidence.
@@ -39,13 +39,13 @@ A few decisions need **business sign-off** (data residency, AI provider) — the
 | # | Layer | Decision |
 |---|-------|----------|
 | D1 | Hosting | **Hetzner VPS** (EU, near Turkey) for MVP via Docker Compose; **AWS/GCP migration later**; TR-resident single-tenant option for enterprises ⚠ |
-| D2 | Compute | Containers on the VPS (API + worker); **Postgres-backed job queue** (pg-boss/Graphile Worker) now, swappable to SQS on cloud migration. Not serverless at MVP |
+| D2 | Compute | Containers on the VPS (API + worker); **Postgres-backed job queue** (**Graphile Worker**) now, swappable to SQS on cloud migration via the `Queue` interface. Not serverless at MVP |
 | D3 | Database | **Self-managed PostgreSQL** (Docker, with pgvector) on the VPS; **multi-tenant via Row-Level Security**. Aurora/Cloud SQL is the post-migration target |
 | D4 | Tenancy | `tenant_id` on every row; RLS bound to `SET app.current_tenant`; **PgBouncer** pooling (→ RDS Proxy on cloud) |
 | D5 | Search/Vector | **Postgres FTS (Turkish) + pgvector** co-located in the same DB; OpenSearch only as scale path |
 | D6 | Blob storage | **S3-compatible object storage** (Hetzner Object Storage / MinIO), per-tenant prefix, presigned uploads, versioning; app-side envelope encryption |
 | D7 | Money | **bigint kuruş**; rates as `numeric`; ledger model for amounts |
-| D8 | Identity | **Self-hosted auth** (OIDC-shaped: Ory Kratos or a TS auth lib) issuing JWTs with `tenant_id`, `roles`; designed for future **e-Devlet/e-İmza** federation and a managed IdP post-migration |
+| D8 | Identity | Self-hosted, OIDC-shaped auth issuing JWTs with `tenant_id`, `roles`; federatable to e-Devlet/e-İmza. **Committed to Ory Kratos in D23** (see SPEC-006) |
 | D9 | AuthZ | **RBAC** (avukat / kâtip / stajyer / muhasebe / admin) + resource scopes; enforced in API middleware *and* RLS |
 | D10 | Secrets/Crypto | **SOPS-encrypted secrets / Docker secrets** + app-level envelope encryption with per-tenant data keys (→ Secrets Manager + KMS on cloud) |
 | D11 | API style | **Contract-first typed RPC** (shared TS contracts) web↔api; **OpenAPI** for helper + external |
@@ -54,12 +54,23 @@ A few decisions need **business sign-off** (data residency, AI provider) — the
 | D14 | UYAP | **Native helper** + loopback bridge with **origin+token handshake** (ADR-003); user-confirmed job queue; UETS as separate ingestion source |
 | D15 | Documents | Ingest pipeline: **UDF/PDF/DOCX → text → legal chunking → embeddings**; OCR via worker |
 | D16 | AI | **RAG + single orchestrator** (MVP); PII masking gateway; **citation + claim verification**; mandatory **eval harness** |
-| D17 | AI hosting | **Hosted OpenAI-compatible API endpoints** on masked/public data; **prefer EU-hosted providers**, mask before any external call; **local-helper model** for unmasked sensitive drafting ⚠ |
+| D17 | AI hosting | **DeepSeek default model family** (chat + OCR) behind a provider adapter; route by data class — China API only for **public** data, **EU-hosted/self-hosted** for **private**; mask before any external call; **local-helper** for unmasked sensitive ⚠ |
 | D18 | Kararlar | **Yargı MCP** (Yargıtay/Danıştay/AYM/emsal) + mevzuat.gov.tr; public data, version/freshness-stamped, cached per tenant |
 | D19 | Frontend | **Next.js App Router** (RSC) + design tokens + TanStack Query; SSR behind auth |
 | D20 | Observability | **OpenTelemetry**; lightweight self-hosted logs/metrics (Grafana/Loki or structured logs) + **Sentry**; immutable audit stream |
 | D21 | Delivery | **Docker Compose** on the VPS; GitHub Actions CI/CD (build → push → deploy); trunk-based. Terraform/IaC introduced at cloud migration |
 | D22 | Backup/DR | **pg_dump/pgBackRest → object storage (offsite)**; object-store versioning; **tested restore drill** (→ managed PITR on cloud) |
+| D23 | Identity (committed) | **Ory Kratos** (self-hosted, EU) for login/MFA/recovery/verification; our API mints tenant-scoped JWT sessions; e-Devlet/e-İmza via OIDC federation later. Spec: SPEC-006 |
+| D24 | Notifications | **In-app + email (transactional, EU) + SMS (Turkish gateway)**; deadline/hearing/job alerts + digests; per-user prefs. Spec: SPEC-009 |
+| D25 | Calendar | **Per-user iCal/ICS subscription feed** (read-only token URL) + `.ics` export for hearings/deadlines (Google/Outlook). Spec: SPEC-009 |
+| D26 | Real-time web | **SSE** from API for job-status/notification push → TanStack Query invalidation. (WS reserved for helper bridge/AI stream.) Spec: SPEC-010 |
+| D27 | Document viewer | **PDF.js** in-browser, page-anchored so AI citations deep-link to the source page. Spec: SPEC-010 |
+| D28 | Rate limiting | **Caddy** (coarse, per-IP) + **app-level per-tenant/per-user** token bucket; backs the `RATE_LIMITED` error. Spec: SPEC-007 |
+| D29 | Web responsiveness | The web app is **mobile-responsive** (phone-usable for deadlines/calendar/notifications); native mobile apps remain deferred |
+| D30 | Tenant onboarding / import | A guided importer: **CSV** (clients/matters) + **batch UDF** ingest + manual entry; a migration path off DavaProWeb/İcraPro/paper. Spec: SPEC-011 (planned) |
+| D31 | Legal computation | **Deterministic** deadline (süre) engine + legal calculators (harç, gider avansı, masraf, **faiz**, vekalet ücreti) over versioned, lawyer-validated rule/tariff tables — never an LLM. Spec: SPEC-013 |
+| D32 | Audio transcription | **Whisper** (self-hosted/local for KVKK) transcribes hearing recordings / voice notes → searchable, citable text into the document pipeline. Spec: SPEC-015 (planned) |
+| D33 | Context graph (roadmap) | Per-matter entity+relation graph for multi-hop reasoning; deferred post-MVP (heavier), kept additive |
 
 Expanded decisions live in `docs/decisions/`: **ADR-001** (web-first + native helper), **ADR-002** (UYAP portal-assist boundaries), **ADR-003** (helper bridge security), **ADR-004** (multi-tenancy = RLS), **ADR-005** (AI provider & data-flow/KVKK), **ADR-006** (data residency), **ADR-007** (money/ledger model).
 
@@ -70,7 +81,7 @@ Expanded decisions live in `docs/decisions/`: **ADR-001** (web-first + native he
 ## Layer 0 — Infrastructure & Hosting
 
 **D1 / D2 — Decision.**
-MVP runs on a single **Hetzner VPS** (EU datacenter — Germany/Finland — giving low latency to Turkey at low cost). Everything is deployed as **Docker containers via Docker Compose**: the API, the worker, PostgreSQL, S3-compatible object storage, and a **reverse proxy (Caddy or nginx)** terminating TLS. Async work uses a **Postgres-backed job queue** (pg-boss / Graphile Worker) rather than a managed queue. Environments: a `prod` VPS and a cheaper `staging` VPS (or compose project). The DB and worker are not exposed to the public internet; only the proxy is.
+MVP runs on a single **Hetzner VPS** (EU datacenter — Germany/Finland — giving low latency to Turkey at low cost). Everything is deployed as **Docker containers via Docker Compose**: the API, the worker, PostgreSQL, S3-compatible object storage, and a **reverse proxy (Caddy or nginx)** terminating TLS. Async work uses a **Postgres-backed job queue** (**Graphile Worker**, SPEC-008) rather than a managed queue. Environments: a `prod` VPS and a cheaper `staging` VPS (or compose project). The DB and worker are not exposed to the public internet; only the proxy is.
 
 A **managed-cloud migration (AWS or GCP) is a planned later step** once the product is validated. The architecture is written so that VPS-now and cloud-later differ by *infrastructure adapters*, not application code (see the "→ on cloud" notes in the Decision Index): Postgres→Aurora/Cloud SQL, pg-queue→SQS/PubSub, object storage stays S3-compatible, self-hosted auth→managed IdP, SOPS→Secrets Manager/KMS.
 
@@ -92,7 +103,7 @@ A **managed-cloud migration (AWS or GCP) is a planned later step** once the prod
 ## Layer 1 — Data Persistence
 
 **D3 / D4 — Decision.**
-A **self-managed PostgreSQL** instance (Docker on the VPS, with the **pgvector** extension) is the system of record. **Multi-tenancy is a single shared database with `tenant_id` on every tenant-owned table and PostgreSQL Row-Level Security (RLS)** enforcing isolation. Each request opens a pooled connection (via **PgBouncer**) and sets `SET LOCAL app.current_tenant = '<uuid>'`; RLS policies filter every query automatically. Schema changes go through **versioned migrations** (Drizzle or Prisma Migrate — pick one and never hand-edit prod). On cloud migration this instance becomes **Aurora / Cloud SQL** with **RDS Proxy** pooling — same schema, same RLS, same migrations.
+A **self-managed PostgreSQL** instance (Docker on the VPS, with the **pgvector** extension) is the system of record. **Multi-tenancy is a single shared database with `tenant_id` on every tenant-owned table and PostgreSQL Row-Level Security (RLS)** enforcing isolation. Each request opens a pooled connection (via **PgBouncer**) and sets `SET LOCAL app.current_tenant = '<uuid>'`; RLS policies filter every query automatically. Schema changes go through **versioned migrations** (**Drizzle Kit** — SQL-first, RLS-native; never hand-edit prod). On cloud migration this instance becomes **Aurora / Cloud SQL** with **RDS Proxy** pooling — same schema, same RLS, same migrations.
 
 **Why.** RLS makes isolation a property of the **database**, so an application bug (a forgotten tenant filter) cannot leak another firm's case data — the single most important guarantee for legal SaaS. RLS is a core Postgres feature that works identically on a self-hosted instance and a managed one, so the tenancy model survives the cloud migration untouched. Shared-DB + RLS is operationally cheap for an early-stage product while still strong.
 
@@ -103,7 +114,7 @@ A **self-managed PostgreSQL** instance (Docker on the VPS, with the **pgvector**
 
 **Consequences.**
 - Every table (except global reference data) carries `tenant_id` and an RLS policy. A migration lint rule should **fail any new table without RLS**.
-- All DB access flows through a context that sets the tenant; no "admin" path bypasses RLS except a narrow, audited superuser job runner.
+- All DB access flows through a context that sets the tenant; no "admin" path bypasses RLS except `SECURITY DEFINER` functions for auth bootstrap (`resolve_app_user_by_kratos`, `resolve_refresh_token` — SPEC-006 §5) — read-only, narrowly scoped, owned by the superuser role, executable by the app role.
 - Cross-tenant analytics (internal) run in a separate read path, never in the app connection.
 
 **D7 — Money & ledger.** Monetary amounts are **`bigint` in kuruş**; rates/percentages are `numeric`. Amounts that change over time (icra principal + faiz, masraf, tahsilat) use an **append-only ledger** table (entries, never mutate balances). Even though icra is secondary, the **type decision is made now** so dava-side fee tracking (vekalet ücreti, masraf avansı) is correct from day one. (**ADR-007**.)
@@ -116,7 +127,7 @@ A **self-managed PostgreSQL** instance (Docker on the VPS, with the **pgvector**
 
 ## Layer 2 — Identity, Tenancy & Security
 
-**D8 — Identity.** **Self-hosted authentication** on the VPS, OIDC-shaped: either **Ory Kratos** (self-hosted identity server) or a well-maintained TS auth library, issuing JWTs whose claims carry `tenant_id`, `user_id`, `roles`. Identity is treated as **federatable**: a future **e-Devlet / e-İmza / mobile-imza** login is added as an OIDC provider behind the same boundary, and the whole auth layer can be swapped for a **managed IdP** (Cognito / Auth0 / GCP Identity Platform) at cloud migration without touching app authorization code.
+**D8 — Identity.** **Self-hosted authentication** on the VPS, OIDC-shaped — **committed to Ory Kratos in D23 (§10b), specified in SPEC-006.** Kratos owns credentials/MFA/recovery; the API issues JWTs whose claims carry `tenant_id`, `user_id`, `roles`. Identity is **federatable**: a future **e-Devlet / e-İmza / mobile-imza** login is added as an OIDC provider behind the same boundary, and the layer can swap to a **managed IdP** (Cognito / Auth0 / GCP Identity Platform) at cloud migration without touching app authorization code. *(This row originally left Ory-vs-TS-lib open; D23 resolved it to Kratos.)*
 
 **Why.** A managed IdP isn't worth its cost/coupling at MVP on a VPS. A self-hosted OIDC-shaped auth keeps identity data on our EU VPS (KVKK-friendly) and stays cheap, while the OIDC shape preserves a clean path to both e-Devlet/e-İmza federation and a managed IdP later. We still do **not** hand-roll crypto/session primitives — we use a vetted library/server.
 
@@ -162,7 +173,7 @@ The backend is a **modular monolith**: a single deployable API composed of **bou
 **D13 — Decision.** The core is the **Matter (dava/iş)** aggregate. Icra entities exist in the model but are **inactive** until the icra phase.
 
 **Primary (built now — dava yönetimi):**
-- **Client (müvekkil)** — person/organization, KVKK data subject; consent records attach here.
+- **Client (müvekkil)** — person/organization, KVKK data subject; consent and processing/transfer-basis records attach here.
 - **Matter (dava/dosya)** — `kind: litigation | advisory | mediation | (enforcement)`; status lifecycle; owning avukat; assigned team.
 - **Party (taraf)** — davacı/davalı/vekil/üçüncü kişi, role-typed, linked to Matter.
 - **CourtFile (mahkeme dosyası)** — esas no, mahkeme, daire, yargı türü; the UYAP-side identity of a Matter.
@@ -202,7 +213,7 @@ The backend is a **modular monolith**: a single deployable API composed of **bou
 
 ## Layer 6 — Document Intelligence Pipeline
 
-**D15 — Decision.** Ingestion is a **worker pipeline**: `upload (presigned S3) → type detect → extract (UDF parser / PDF text / DOCX) → OCR fallback (scanned) → normalize → legal chunking (madde/bölüm aware) → embed (pgvector) → index (FTS)`. Each stage is idempotent and recorded on the document-processing job. **UDF (UYAP format) parsing is a first-class module** (recovered/rebuilt from the prior `parser_legacy`), because native `.udf` support is a real differentiator. OCR runs server-side in the worker (PaddleOCR/Tesseract); a hosted OCR API option is opt-in + consent-gated (same PII/region rules as Layer 7).
+**D15 — Decision.** Ingestion is a **worker pipeline**: `upload (presigned S3) → type detect → extract (UDF parser / PDF text / DOCX) → OCR fallback (scanned) → normalize → legal chunking (madde/bölüm aware) → embed (pgvector) → index (FTS)`. Each stage is idempotent and recorded on the document-processing job. **UDF (UYAP format) parsing is a first-class module** (recovered/rebuilt from the prior `parser_legacy`), because native `.udf` support is a real differentiator. OCR runs server-side in the worker (PaddleOCR/Tesseract); a hosted OCR API option is gated by the same private-data masking, provider-region, and processing/transfer-basis rules as Layer 7.
 
 **Why.** Retrieval quality is the foundation of the AI value prop, and it is set **here**, by extraction fidelity + Turkish-aware chunking, more than by the LLM. Co-locating embeddings in pgvector (Layer 1) keeps document vectors **inside the tenant's RLS boundary** and transactional with the document row.
 
@@ -214,15 +225,15 @@ The backend is a **modular monolith**: a single deployable API composed of **bou
 
 ## Layer 7 — AI Workspace (RAG + Verification)
 
-**D16 / D17 — Decision.** AI is **RAG over the tenant's own documents + kararlar**, run by a **single orchestrator** in the MVP (multi-agent deferred). The flow: `retrieve (hybrid FTS+vector, RRF) → PII masking gateway → LLM (hosted API or local) → programmatic citations → citation + claim verification → answer contract`. Inference uses **hosted OpenAI-compatible API endpoints** (e.g., DeepSeek and similar) behind a provider adapter. **PII masking is a mandatory gateway** before any external call. **Public data (kararlar/mevzuat)** may go to any cost-effective endpoint. **Private case data** must be masked first **and** routed to a **provider with an acceptable data posture** — prefer an **EU-hosted endpoint**; **unmasked sensitive drafting** is routed to a **local-helper model** or blocked. A **golden Turkish-legal eval set + retrieval/citation metrics** is part of the AI module from the start. (**ADR-005**.)
+**D16 / D17 — Decision.** AI is **RAG over the tenant's own documents + kararlar**, run by a **single orchestrator** in the MVP (multi-agent deferred). The flow: `retrieve (hybrid FTS+vector, RRF) → processing/transfer-basis check → PII masking gateway → LLM (hosted API or local) → programmatic citations → citation + claim verification → answer contract`. Inference uses **hosted OpenAI-compatible API endpoints** (e.g., DeepSeek and similar) behind a provider adapter. **PII masking is a mandatory gateway** before any external private-data call. **Public data (kararlar/mevzuat)** may go to any cost-effective endpoint. **Private case data** must have a recorded lawful processing/transfer basis, be masked first, **and** be routed to a **provider with an acceptable data posture** — prefer an **EU-hosted endpoint**; **unmasked sensitive drafting** is routed to a **local-helper model** or blocked. A **golden Turkish-legal eval set + retrieval/citation metrics** is part of the AI module from the start. (**ADR-005**.)
 
 > **KVKK caveat on provider choice:** some cheap endpoints (e.g., DeepSeek's first-party API) are **hosted outside the EU (China)**. Sending unmasked müvekkil personal data there is a cross-border transfer to a non-adequate country — not acceptable by default. The provider adapter therefore enforces the public/private + region rules above; "cheap" is chosen per data class, not globally.
 
-**Why.** RAG-with-verification is the defensible product: **sourced, checkable answers** rather than a chat toy. Hosted API endpoints give strong Turkish legal reasoning at near-zero infra cost for the VPS MVP, while the masking gateway + region rules keep private data KVKK-defensible. Without an eval harness, "verified answers" is an unprovable claim and quality silently regresses.
+**Why.** RAG-with-verification is the defensible product: **sourced, checkable answers** rather than a chat toy. Hosted API endpoints give strong Turkish legal reasoning at near-zero infra cost for the VPS MVP, while the masking gateway + lawful-basis + region rules keep private data KVKK-defensible. Without an eval harness, "verified answers" is an unprovable claim and quality silently regresses.
 
 **Rejected.** *Local-only LLM as default* — rejected: too weak for Turkish legal reasoning on commodity hardware and too heavy for the MVP VPS; kept only as the local-helper path for unmasked sensitive work. *Sending raw client data to any LLM* — rejected: masking is mandatory. *Cheapest endpoint regardless of region for private data* — rejected: non-EU hosting of unmasked PII is a KVKK violation. *Multi-agent at MVP* — deferred: orchestration complexity without proven single-agent quality.
 
-**Consequences.** Every `AiRun` records **provider, model, region/hosting, masked?, data_class, citations, verification status, confidence**. The answer contract rejects below a confidence threshold. The PII gateway's quality (NER for names/addresses, not just regex) becomes a **compliance-critical component**, not optional. The provider is an **adapter**, so swapping/adding endpoints (or a future EU/TR self-hosted model) is config, not a rewrite.
+**Consequences.** Every `AiRun` records **provider, model, region/hosting, masked?, data_class, processing_basis, consent when applicable, citations, verification status, confidence**. The answer contract rejects below a confidence threshold. The PII gateway's quality (NER for names/addresses, not just regex) becomes a **compliance-critical component**, not optional. The provider is an **adapter**, so swapping/adding endpoints (or a future EU/TR self-hosted model) is config, not a rewrite.
 
 ---
 
@@ -260,6 +271,34 @@ The backend is a **modular monolith**: a single deployable API composed of **bou
 
 ---
 
+## 10b. Product-surface & operational decisions (D23–D30)
+
+These close gaps a legal ERP cannot ship without. Each is committed here and detailed in a spec.
+
+**D23 — Identity (committed).** **Ory Kratos**, self-hosted on the EU VPS, owns credentials/MFA/recovery/verification. The API authenticates against Kratos and mints short-lived **tenant-scoped JWTs** (claims `tenant_id`, `user_id`, `roles`) that drive RLS and RBAC. e-Devlet/e-İmza/mobil-imza plug in later as OIDC providers without reworking authorization. *(Resolves the "auth too vague" finding; replaces "Ory or a TS lib" with a pick.)* → **SPEC-006**.
+
+**D24 — Notifications (launch-critical).** A missed deadline because no one was alerted is the worst failure mode. In-app notifications + **transactional email (EU provider)** + **SMS via a Turkish gateway** (İleti Merkezi/Netgsm-class), driven by alert rules (deadline T-minus windows, hearing reminders, UYAP/UETS job completion) and digests, with per-user preferences. → **SPEC-009**.
+
+**D25 — Calendar.** Per-user **iCal/ICS subscription feed** (tokenized read-only URL) and `.ics` export so hearings/deadlines appear in Google/Outlook — table stakes the incumbents have. → **SPEC-009**.
+
+**D26 — Real-time web updates.** **Server-Sent Events** from the API push job-status and notification changes to the browser, which invalidates the relevant TanStack Query caches. SSE (not WebSocket) because traffic is server→client, it survives Caddy/HTTP cleanly, and WS is already used for the helper bridge and AI streaming. → **SPEC-010**.
+
+**D27 — Document viewer.** **PDF.js** in-browser viewer with page anchoring, so an AI citation (`documentId`+page, SPEC-004) deep-links the user to the exact source page. → **SPEC-010**.
+
+**D28 — Rate limiting & abuse protection.** Coarse per-IP limits at **Caddy**, plus **app-level per-tenant/per-user** token buckets on sensitive/expensive routes (auth, AI, UYAP, uploads); backs the `RATE_LIMITED` error in SPEC-002. → **SPEC-007**.
+
+**D29 — Mobile-responsive web.** The web app is responsive and phone-usable for the high-frequency mobile cases (checking deadlines, calendar, notifications, approving a UYAP job). Native mobile apps stay deferred (§14).
+
+**D30 — Tenant onboarding & data import.** A guided importer — **CSV** for clients/matters, **batch `.udf`** ingest, and manual entry — so a büro can migrate off DavaProWeb/İcraPro/paper. Onboarding is GTM-critical for the pilot. → **SPEC-011 (planned)**.
+
+**D31 — Legal computation (deterministic; a top differentiator).** A **deterministic engine** computes legal **deadlines (süreler)** (HMK/CMK/İYUK/İİK working-day + adli-tatil + tebligat rules) and **legal money calculators** (harç, gider avansı, masraf, **faiz**, vekalet ücreti) over **versioned, lawyer-validated** rule/tariff tables. **No LLM ever computes a date or amount** — the AI invokes the engine as a tool and explains the result with its basis citation. Missed süre = malpractice, so this is exact, reproducible, and auditable. → **SPEC-013**.
+
+**D32 — Audio transcription.** **Whisper** (self-hosted/local for KVKK) turns duruşma recordings and voice notes into searchable, citable text that flows into the document pipeline (SPEC-005) and RAG. A differentiator few incumbents offer. → **SPEC-015 (planned)**.
+
+**D33 — Context graph (roadmap).** A per-matter entity+relation graph (parties, payments, events) enabling multi-hop reasoning ("who paid whom, when"). Heavier; deferred post-MVP but kept additive (recursive-CTE on the existing DB, no new infra).
+
+---
+
 ## 11. Bottom-to-top dependency map
 
 ```
@@ -286,13 +325,13 @@ L0  Infra (Hetzner VPS, Docker Compose, pg job queue)
 
 The pilot is one avukat — ideally a **litigation-active büro** (dava volume + documents stress the system; icra stays off). Even with one user, **tenancy/auth/audit are built in from commit one** (retrofitting them is a rewrite); package-limits, multi-region, and icra are deferred.
 
-1. **Slice 0 — Foundation (L0–L2):** Hetzner VPS + Docker Compose, self-managed Postgres + RLS + one tenant, self-hosted auth, RBAC skeleton, audit writer, CI with a **tenant-isolation test that must pass**. `git` + deploy pipeline live.
+1. **Slice 0 — Foundation (L0–L2):** Hetzner VPS + Docker Compose, self-managed Postgres + RLS + one tenant, PgBouncer/`SET LOCAL` spike (or defer PgBouncer), self-hosted auth, RBAC skeleton, audit writer, secrets, backups/restore, CI with **tenant-isolation, RLS-coverage, contract-parity, and helper-capability checks**. `git` + deploy pipeline live.
 2. **Slice 1 — Dava core (L3–L4):** Matter/Client/Party/CourtFile/Hearing/Deadline/Task CRUD; dashboard lists; notes; basic fee/expense (kuruş).
 3. **Slice 2 — Documents (L6):** upload→extract→**UDF**/PDF/DOCX→OCR→chunk→embed→search. Recover/rebuild the UDF parser.
 4. **Slice 3 — Kararlar (L8):** Yargı MCP + mevzuat search, pin precedent, freshness stamps. (No PII → fastest AI win.)
-5. **Slice 4 — AI workspace (L7):** RAG over docs+kararlar, PII gateway, citations + verification, **eval set**. Hosted LLM API behind a provider adapter (public/private + region rules).
-6. **Slice 5 — UYAP workbench (L5):** native helper, bridge handshake (ADR-003), user-confirmed jobs, UETS deadline ingestion, retry/replay.
-7. **Slice 6 — Polish:** reporting, export (KVKK portability), retention/delete flows, DR restore test.
+5. **Slice 4 — AI workspace (L7):** RAG over docs+kararlar, processing/transfer-basis gate, PII gateway, citations + verification, **eval set/CI gate**. Hosted LLM API behind a provider adapter (public/private + basis + region rules).
+6. **Slice 5 — UYAP workbench (L5):** native helper, bridge handshake (ADR-003), capability parity, user-confirmed jobs, UETS deadline ingestion, retry/replay, signed distribution.
+7. **Slice 6 — Polish:** reporting, export (KVKK portability), retention/delete flows, DR restore test, mock-path removal.
 
 İcra (L4 dormant entities) activates only after dava is validated.
 
@@ -304,6 +343,7 @@ The pilot is one avukat — ideally a **litigation-active büro** (dava volume +
 |---|---|---|
 | **Data residency (ADR-006)** | Hetzner EU (Germany/Finland), KVKK safeguards; TR-resident single-tenant for enterprise | Whether any pilot/anchor customer contractually requires data **in Turkey** → if yes, plan TR deployment early |
 | **AI provider (ADR-005)** | Hosted OpenAI-compatible endpoints behind an adapter; mask private data; prefer EU-hosted providers; local-helper for unmasked sensitive | Which endpoint(s) per data class; cross-border posture; budget |
+| **KVKK processing/transfer basis** | Record basis per provider/purpose; explicit consent when required; standard contracts/safeguards when applicable | Counsel sign-off on allowed basis taxonomy and text versions |
 | **"Turkey-hosted" marketing claim** | Re-frame to "EU-hosted (Hetzner), KVKK-aligned" | Sales/positioning wording |
 | **Identity** | Self-hosted OIDC-shaped auth now; managed IdP + e-Devlet/e-İmza later | When e-İmza login becomes a launch requirement |
 | **Local-helper AI model** | Optional, for unmasked sensitive drafting | Whether to ship it in MVP or defer |

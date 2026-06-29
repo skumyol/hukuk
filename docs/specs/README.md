@@ -2,6 +2,8 @@
 
 This folder holds the **buildable specifications**: the layer between architecture decisions and code. A developer should be able to implement a slice from its spec without re-deriving design choices.
 
+**Current code status:** the `hukukai/` package is a scaffold. Passing build/typecheck does not mean launch readiness; the production gates are the acceptance criteria in these specs plus `../product/launch-blockers.md`.
+
 ## The chain
 
 ```
@@ -31,9 +33,30 @@ plan.md  →  architecture/system-architecture.md  →  decisions/ADR-00X  →  
 | [003](003-uyap-helper-bridge.md) | UYAP helper bridge protocol | ADR-002, ADR-003, Layer 5 | draft |
 | [004](004-ai-workspace-contracts.md) | AI workspace contracts (masking, AiRun, answer contract) | ADR-005, Layer 7 | draft |
 | [005](005-document-ingestion-pipeline.md) | Document ingestion pipeline | D15, Layer 6 | draft |
+| [006](006-auth-identity.md) | Auth & identity (Ory Kratos, JWT, federation) | D8/D23, Layer 2 | draft |
+| [007](007-deployment-operations.md) | Deployment & operations (Compose, secrets, backups, CI) | D1/D10/D21/D22/D28 | draft |
+| [008](008-job-queue-worker.md) | Job queue & worker (retry, DLQ, stuck jobs) | D2/D12, Layer 3 | draft |
+| [009](009-notifications-calendar.md) | Notifications & calendar (email/SMS/in-app, iCal) | D24/D25 | draft |
+| [010](010-document-viewer-realtime.md) | Document viewer (PDF.js) & real-time SSE | D26/D27, Layer 9 | draft |
+| [011](011-tenant-onboarding-import.md) | Tenant onboarding & data import (CSV, batch UDF, dry-run) | D30 | draft |
+| [012](012-agent-tools-mcp.md) | Agent tools & MCP (toolset, ToolValidator, Yargı MCP, routing) | D16/D17/D18, ADR-005 | draft |
+| [013](013-deadline-legal-calculators.md) | Deadline (süre) engine & legal calculators (deterministic) | D31, Layer 4 | draft |
+| [014](014-document-templates.md) | Dilekçe / document templates (variable fill, AI-assisted, UDF export) | SPEC-012 `draft_document` | draft |
+| [015](015-audio-transcription.md) | Audio transcription (Whisper → searchable text) | D32, Layer 6 | planned |
+| [016](016-uyap-kurumsal-web-servisi.md) | UYAP Kurumsal Web Servisi (enterprise SOAP/VPN mode) | ADR-002, SPEC-003 §1b | planned |
+| [017](017-eval-harness.md) | AI evaluation harness (golden set, metrics, CI gate) | ADR-005, SPEC-004/012 | draft |
+| [018](018-avukat-dashboard-ui.md) | Avukat dashboard UI (routes, screen contracts, states) | DESIGN.md, D19/D26/D27/D29 | draft |
 
-**Build dependency order:** 001 → 002 (+005) → 003 → 004. 001 is the keystone; 002 and 005 can proceed in parallel once 001 lands; 003 needs 001/002; 004 needs 001/005.
+**Build dependency order**
+
+- **Before product logic:** 001 (data model/RLS), 006 (auth), 007 (deploy/ops), 008 (job queue). Tenant isolation, auth, audit, secrets, backups, and CI gates come first.
+- **Slice 1:** 002 (API/dava core) + 009 (notifications/calendar) + 010 (viewer/realtime) once 001/006 are executable.
+- **Avukat UI:** 018 can start as shell/screen scaffolding immediately, but production data states depend on 002/009/010/013/014.
+- **Documents:** 005 after storage/jobs are available.
+- **UYAP:** 003 only after auth, job, audit, helper pairing, and capability-parity tests exist.
+- **AI:** 004 + 017 only after 001/005 exist; masking, processing/transfer-basis gate, provider routing, citation verification, and eval must be executable before any "verified AI" claim.
+- **Legal content gates:** 013 and 014 are technical frameworks until the pending lawyer forms in `../product/` are answered and fixture-tested.
 
 ## Status values
 
-`draft` (being written) · `review` (ready for team read) · `accepted` (build against this) · `superseded` (moved to `../_legacy/`).
+`draft` (being written) · `review` (ready for team read) · `accepted` (build against this) · `superseded` (removed; repo history is the archive).

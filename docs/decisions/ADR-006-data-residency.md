@@ -11,7 +11,7 @@ The product serves Turkish law offices and markets itself as KVKK-aligned. Some 
 
 **Two-tier residency model.**
 
-1. **Default (Standard / pilot / SMB tenants): EU-hosted, KVKK-safeguarded.** Data lives on the **Hetzner EU VPS** (and, post-migration, an EU region of AWS/GCP) in the shared multi-tenant DB (ADR-004). KVKK posture: explicit data-processing terms, documented safeguards, consent capture for any cross-border processing (incl. AI per ADR-005), encryption at rest/in transit, and data-subject rights (export/delete) implemented. **Marketing language is corrected from "Turkey-hosted" to "EU-hosted (Hetzner), KVKK-aligned."**
+1. **Default (Standard / pilot / SMB tenants): EU-hosted, KVKK-safeguarded.** Data lives on the **Hetzner EU VPS** (and, post-migration, an EU region of AWS/GCP) in the shared multi-tenant DB (ADR-004). KVKK posture: explicit data-processing terms, documented safeguards, recorded processing/transfer basis for cross-border processing (including explicit consent where required, and standard contracts/safeguards where applicable), encryption at rest/in transit, and data-subject rights (export/delete) implemented. **Marketing language is corrected from "Turkey-hosted" to "EU-hosted (Hetzner), KVKK-aligned."**
 
 2. **Enterprise / residency-required tenants: TR-resident single-tenant deployment.** For customers whose contracts require in-country data, offer a **dedicated single-tenant deployment** on **Turkish infrastructure** (a Turkish IaaS/datacenter, or customer on-prem). This reuses the **database-per-tenant** path kept open in ADR-004 and the **single-node deployment topology** the VPS MVP already uses. Same application, isolated stack, data in Turkey.
 
@@ -39,4 +39,5 @@ This avoids two failure modes: (a) over-promising "data in Turkey" while running
 
 - Does any **pilot or near-term anchor customer** contractually require data in Turkey? If yes, the TR-resident stack moves earlier in the roadmap.
 - Which Turkish IaaS/datacenter for the enterprise tier (evaluate when first required).
-- Legal review of the exact KVKK cross-border basis used for the default tier (consent vs. safeguards) and VERBİS registration triggers.
+- Legal review of the exact KVKK cross-border basis used for the default tier (consent vs. safeguards).
+- **VERBİS registration is a launch blocker, not just an open question** — tracked in `docs/product/launch-blockers.md` (L1). Confirm applicability with counsel and register (if required) before any real tenant goes live.

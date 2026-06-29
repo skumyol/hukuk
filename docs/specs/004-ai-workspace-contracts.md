@@ -2,11 +2,11 @@
 
 **Status:** draft
 **Implements:** ADR-005 (AI provider, data flow & KVKK), `system-architecture.md` D16/D17 / Layers 7–8
-**Depends on:** SPEC-001 (`ai_run`, `ai_claim`, `citation_span`, `document_chunk`, `consent_record`), SPEC-005 (chunks/embeddings), SPEC-002 (envelope)
+**Depends on:** SPEC-001 (`ai_run`, `ai_claim`, `citation_span`, `document_chunk`, `processing_basis_record`, `consent_record`, `processor_registry`), SPEC-005 (chunks/embeddings), SPEC-002 (envelope)
 
 ## 1. Purpose
 
-Defines the contracts for the AI workspace: the request/response API, the retrieval step, the **PII masking gateway**, the **LLM provider adapter**, citation + claim verification, the **answer contract** (confidence/refusal), `ai_run` provenance, and streaming events. The goal is *sourced, verified, KVKK-safe* answers.
+Defines the contracts for the AI workspace: the request/response API, the retrieval step, the **PII masking gateway**, the **LLM provider adapter**, citation + claim verification, the **answer contract** (confidence/refusal), lawful processing/transfer basis checks, `ai_run` provenance, and streaming events. The goal is *sourced, verified, KVKK-safe* answers.
 
 ## 2. Scope
 
@@ -17,7 +17,8 @@ Defines the contracts for the AI workspace: the request/response API, the retrie
 
 ```
 request → retrieve (hybrid FTS+vector, RRF) → assemble context
-       → [data_class decision] → PII masking gateway (if private+external)
+       → [data_class decision] → processing/transfer-basis check
+       → PII masking gateway (if private+external)
        → LLM provider adapter (hosted API | local-helper)
        → programmatic citations → citation verify + claim verify
        → answer contract (accept | warn | reject) → persist ai_run → respond
@@ -47,10 +48,15 @@ type Verification = 'verified' | 'warning' | 'rejected' | 'unverified';
 
 ## 5. Retrieval
 
-- **Hybrid:** FTS (`tsvector`, Turkish) + vector (pgvector) over the **tenant's** `document_chunk` (RLS-scoped) **plus** public kararlar/mevzuat (SPEC-001 §6.12 / Layer 8). Fuse with **RRF** (k=60).
-- `matterId` filters private retrieval to that matter's documents; public sources are always allowed.
-- Cap context to `maxChunks` (default 5, ≤8) by RRF score.
-- Returns candidate chunks with `{chunkId, documentId, page, text, source: 'tenant'|'public'}`.
+Pipeline (2025 best-practice): **query transform → retrieve wide (hybrid) → rerank to few → context**.
+
+1. **Query transformation:** rewrite/expand the user query for Turkish morphology (lemma/synonyms) and, for multi-hop questions, decompose into sub-queries. (HyDE optional, eval-gated.)
+2. **Hybrid retrieve wide:** FTS (`tsvector`, Turkish) + vector (pgvector) over the **tenant's** `document_chunk` (RLS-scoped) **plus** public kararlar/mevzuat (SPEC-001 §6.12 / Layer 8), fused with **RRF** (k=60). Pull a **wide** candidate set (top ~50 per side).
+3. **Rerank:** a **multilingual cross-encoder reranker** (e.g. bge-reranker-v2-m3 / Jina / Cohere Rerank — Turkish-capable, **not** English ms-marco) scores query↔chunk and keeps the top **`maxChunks`** (default 5, ≤8). This is the single biggest retrieval-quality lever (~15–30% on RAGAS-style metrics) and is **on by default**, measured by the eval harness (§11b).
+4. `matterId` filters private retrieval to that matter's documents; public sources are always allowed.
+5. Returns reranked chunks `{chunkId, documentId, page, text, source: 'tenant'|'public', rerankScore}`.
+
+> The reranker is an **adapter** (like the LLM/OCR), self-hostable for KVKK; private chunks are reranked in-house, never sent to a public reranking API unmasked.
 
 ## 6. PII masking gateway (mandatory before external private calls — ADR-005)
 
@@ -68,6 +74,19 @@ Rules:
 - If `confidence` < threshold (config, default 0.85) **or** NER unavailable ⇒ **do not call external**; route to local-helper (`ai.localDrafting`) or refuse with `notice`.
 - Placeholders are unique, immutable tokens; the model's output is un-masked locally before display.
 
+## 6b. KVKK processing / transfer-basis gate
+
+Before any external private-data call, the router resolves a valid `processing_basis_record` from SPEC-001:
+
+- `purpose` matches the action (`cloud_ai`, `cloud_ocr`, reranking if external, etc.).
+- `processor_id` matches the selected provider/endpoint where applicable.
+- `legal_basis` and `transfer_basis` are valid for the data class, region, and provider.
+- `policy_version` / aydınlatma text version is recorded.
+- If the basis is explicit consent, the linked `consent_record` must be granted and not revoked.
+- If the record is expired/revoked/missing, the request routes to local-helper or is refused.
+
+This is broader than "always ask for açık rıza": explicit consent is supported, but standard contracts/safeguards and other lawful bases must be representable and auditable. Final allowed values require legal sign-off.
+
 ## 7. LLM provider adapter
 
 ```ts
@@ -79,7 +98,7 @@ interface LlmProvider {
 ```
 Routing (enforced centrally):
 - `data_class='public'` → any cost-effective provider.
-- `data_class='private'` + masked → provider with `hosting ∈ {eu, local}` (a `non_eu` provider — e.g. DeepSeek first-party — is **rejected** for private data, even masked, unless explicitly allow-listed by policy).
+- `data_class='private'` + masked → provider with `hosting ∈ {eu, local}` and a valid `processing_basis_record` (a `non_eu` provider — e.g. DeepSeek first-party — is **rejected** for private data, even masked, unless explicitly allow-listed by policy and legal sign-off).
 - Unmasked sensitive drafting → `hosting='local'` only, or blocked.
 - The model **never emits citation strings**; it returns claims + chunk references; the system formats citations (next section).
 
@@ -100,7 +119,7 @@ Routing (enforced centrally):
 
 ## 10. Persistence & provenance
 
-Every call writes an `ai_run` (SPEC-001 §6.7) with `data_class, provider, model, region/hosting, masked, consent_id, prompt/completion tokens, confidence, status, answer`, plus `ai_claim` and `citation_span` rows, plus an `audit_event`. **Invariant:** `data_class='private'` + external provider ⇒ `masked=true` AND `consent_id` set, else the call is refused.
+Every call writes an `ai_run` (SPEC-001 §6.7) with `data_class, provider, model, region/hosting, masked, processing_basis_id, consent_id when applicable, prompt/completion tokens, confidence, status, answer`, plus `ai_claim` and `citation_span` rows, plus an `audit_event`. **Invariant:** `data_class='private'` + external provider ⇒ `masked=true` AND `processing_basis_id` set; if explicit consent is the basis, `consent_id` is also set, else the call is refused.
 
 ## 11. Streaming events (optional UI)
 
@@ -114,6 +133,21 @@ type AiStream =
   | { type:'error'; code:string; message:string };
 ```
 
+## 11b. Evaluation harness (mandatory gate — ADR-005)
+
+AI features **do not ship** without passing baseline metrics. The eval harness is part of this spec, not an afterthought.
+
+- **Location:** `docs/specs/eval/` (golden set + metric definitions) and `apps/api`'s test suite (runner). Fixtures (anonymized) under `eval/fixtures/`.
+- **Golden set:** a versioned set of `{ question, matterContext?, expected: { mustCiteDocIds?, mustContain?[], mustNotContain?[], acceptableAnswers?[], shouldRefuse?: boolean } }` cases covering QA, drafting, missing-doc checks, and **refusal** cases (insufficient sources). Grows from real anonymized pilot queries.
+- **Metrics (per run):**
+  - *Retrieval recall@k* — fraction of cases where a required source chunk is in the top-k.
+  - *Citation correctness* — fraction of returned citations that validate (doc/page/snippet match).
+  - *Hallucination rate* — fraction of answered claims unsupported by cited sources (target → 0).
+  - *Refusal calibration* — on `shouldRefuse` cases, fraction correctly rejected; and false-refusal rate on answerable cases.
+  - *Number/date accuracy* — exact-match rate for numeric claims.
+- **CI gate:** the run produces a JSON report; the build **fails** if any metric drops below its configured threshold (thresholds live in `eval/thresholds.json`). Thresholds start lenient and ratchet up.
+- **Provenance:** eval runs record the provider/model/embedding version used, so a model/endpoint swap is re-measured before rollout.
+
 ## 12. Acceptance criteria (testable)
 
 1. A private-data request to a `non_eu` provider is rejected by the router (even when masked) unless policy-allow-listed.
@@ -122,12 +156,14 @@ type AiStream =
 4. A claim with a number absent from cited sources is flagged/stripped.
 5. `confidence ≤ 0.5` yields `status:'rejected'` with no `answer`.
 6. Every call persists an `ai_run` with full provenance and an `audit_event`.
-7. A private external `ai_run` cannot persist with `masked=false` or null `consent_id`.
+7. A private external `ai_run` cannot persist with `masked=false` or null `processing_basis_id`; if explicit consent is the basis, it cannot persist with null/revoked `consent_id`.
 8. `operational` notes never appear in `citations`.
+9. With reranking on, top-`maxChunks` differ from raw RRF order and improve eval recall@k vs RRF-only (measured, §11b); private chunks are reranked in-house (no unmasked external reranking call).
 
 ## 13. Open questions
 
 - NER model for Turkish masking (hosted vs local) + the confidence threshold value — ties to ADR-005 sign-off.
 - Embedding model + dimension (must match SPEC-001 `vector(n)`).
-- Whether `missing_doc_check` is a distinct retrieval strategy or a prompt mode — define when Slice 4 starts.
-- Eval harness location and the golden-set format (recommend `docs/specs/eval/` + a fixtures dir).
+- Legal sign-off on allowed processing/transfer-basis values per provider/region and the exact aydınlatma/consent text versions.
+- `missing_doc_check`: distinct retrieval strategy or prompt mode? Provisional: a prompt mode that, given a matter's document set + a checklist (per matter type), reports expected-but-absent documents with citations to what *is* present. Finalize when Slice 4 starts.
+- Initial metric thresholds for the eval gate (§11b) — set with the first golden set.

@@ -55,7 +55,11 @@ Each method below lists `perm:` the scope it requires.
 ```ts
 type UUID = string;            // uuid v4
 type ISODateTime = string;     // RFC3339
-type Money = { amountKurus: number; currency: 'TRY' };  // never float
+type Money = { amountKurus: number; currency: 'TRY' };
+// amountKurus is an INTEGER number of kuruş on the wire. DB + domain store it as bigint (ADR-007);
+// the wire uses a JS number because kuruş values are well within 2^53 (≈ ₺90 trillion). Never fractional,
+// never a float TL amount. Servers MUST validate Number.isSafeInteger(amountKurus). If a value could ever
+// exceed 2^53 (it cannot for TRY case work), switch this field to a decimal string.
 type Page<T> = { items: T[]; nextCursor: string | null; total?: number };
 type ListParams = { cursor?: string; limit?: number /*≤100, default 25*/; q?: string; sort?: string };
 ```
