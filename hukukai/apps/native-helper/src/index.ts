@@ -1,19 +1,12 @@
-import type { NativeHelperCapability } from "@hukukai/contracts";
-
-const capabilities: NativeHelperCapability[] = [
-  "uyap.portalAssist",
-  "signature.handoff",
-  "localFiles.pickAndHash",
-  "ocr.localExtract",
-  "ai.localDrafting",
-];
+import { helperCapabilities, helperCapabilityStatus } from "./capabilities";
 
 console.log(
   JSON.stringify(
     {
       service: "hukukai-native-helper",
-      status: "ready",
-      capabilities,
+      status: helperCapabilityStatus.status,
+      capabilities: helperCapabilities,
+      reason: helperCapabilityStatus.reason,
     },
     null,
     2,

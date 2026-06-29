@@ -9,6 +9,8 @@ A native/Electron process on the user's machine that performs local, OS-level, a
 ## Responsibilities (capabilities)
 
 - `uyap.portalAssist` — UYAP portal-assist jobs in the user's authenticated session.
+- `uyap.documentSend` — prepared document-send flow; always user-confirmed.
+- `uets.ingest` — UETS/e-Tebligat scan/fetch; creates `needs_review` suggestions.
 - `signature.handoff` — e-İmza / mobil imza handoff.
 - `localFiles.pickAndHash` — local file selection + hashing.
 - `ocr.localExtract` — local OCR when needed.
@@ -23,7 +25,7 @@ A native/Electron process on the user's machine that performs local, OS-level, a
 
 ## Current state
 
-Scaffold: prints `{ service, status, capabilities }`. No bridge server, no UYAP logic yet.
+Scaffold: prints `{ service, status, capabilities }`. No bridge server, no UYAP logic yet. The current static `status:"ready"` output is not production readiness; SPEC-003 requires a real pairing/Origin/sessionKey self-check before any helper build may report ready.
 
 ## Next (per roadmap Slice 5)
 
