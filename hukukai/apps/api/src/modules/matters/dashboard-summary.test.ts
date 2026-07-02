@@ -35,6 +35,7 @@ describe("dashboard.summary composition", () => {
           requires_user_confirmation: true,
           attempts: 0,
           error: null,
+          dead_letter: false,
           created_at: now,
           updated_at: now,
         },

@@ -178,7 +178,7 @@ export async function markNotificationRead(
       throw notFound("notification");
     }
 
-    return { id: row.id, readAt: row.readAt?.toISOString() };
+    return { id: row.id, readAt: (row.readAt ?? new Date()).toISOString() };
   });
 }
 
@@ -328,7 +328,7 @@ export async function revokeCalendarToken(
       resourceId: row.id,
     });
 
-    return { id: row.id, revokedAt: row.revokedAt?.toISOString() };
+    return { id: row.id, revokedAt: (row.revokedAt ?? new Date()).toISOString() };
   });
 }
 

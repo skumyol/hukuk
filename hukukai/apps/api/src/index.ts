@@ -15,6 +15,7 @@ import { exchangeKratosSessionForJwt, logout, refreshAccessToken } from "./modul
 import { AuthError, type AuthedRequest, authMiddleware } from "./modules/identity/auth-middleware";
 import { getJwks } from "./modules/identity/jwt";
 import { hasPermission, type PermissionScope } from "./modules/identity/rbac";
+import { cancelJobAction, confirmJobAction, getJob, listJobs } from "./modules/jobs/crud";
 import {
   addCourtFile,
   addDeadline,
@@ -651,6 +652,69 @@ export const routes: RouteDef[] = [
       if (!id)
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
       return Response.json(success(await revokeCalendarToken(actor, String(id))));
+    },
+  },
+  // Jobs (SPEC-008)
+  {
+    method: "GET",
+    pattern: /^\/api\/job\.list$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const params = paramsObject(req);
+      return Response.json(
+        success(
+          await listJobs(actor, {
+            status: params.status,
+            kind: params.kind,
+            matterId: params.matterId,
+            limit: params.limit ? Number.parseInt(params.limit, 10) : undefined,
+            cursor: params.cursor,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/job\.get$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const { id } = paramsObject(req);
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await getJob(actor, id)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/job\.cancel$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { id?: string }
+        | undefined;
+      const id = body?.id;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await cancelJobAction(actor, id)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/job\.confirm$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { id?: string }
+        | undefined;
+      const id = body?.id;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await confirmJobAction(actor, id)));
     },
   },
 ];

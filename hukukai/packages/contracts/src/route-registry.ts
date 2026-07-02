@@ -339,6 +339,34 @@ export const routeRegistry: RouteContract[] = [
     permission: "notification:write",
     requestSchema: schemas.calendarTokenRevokeRequestSchema,
   },
+  // Jobs (SPEC-008)
+  {
+    method: "job.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/job\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.jobListRequestSchema,
+  },
+  {
+    method: "job.get",
+    httpMethod: "GET",
+    pattern: /^\/api\/job\.get$/,
+    permission: "matter:read",
+  },
+  {
+    method: "job.cancel",
+    httpMethod: "POST",
+    pattern: /^\/api\/job\.cancel$/,
+    permission: "matter:write",
+    requestSchema: schemas.jobCancelRequestSchema,
+  },
+  {
+    method: "job.confirm",
+    httpMethod: "POST",
+    pattern: /^\/api\/job\.confirm$/,
+    permission: "matter:write",
+    requestSchema: schemas.jobConfirmRequestSchema,
+  },
 ];
 
 // Calendar feed — token-based, not in the normal route table

@@ -279,3 +279,33 @@ export const calendarTokenRevokeRequestSchema = z.object({
 
 // SPEC-002 §7.10 — Dashboard
 export const dashboardSummaryRequestSchema = z.object({}).optional();
+
+// SPEC-008 — Jobs
+export const jobListRequestSchema = listParamsSchema.extend({
+  status: z
+    .enum(["draft", "queued", "awaiting_user", "running", "succeeded", "failed", "cancelled"])
+    .optional(),
+  kind: z
+    .enum([
+      "document_process",
+      "uyap_portal_assist",
+      "uyap_document_send",
+      "uyap_query",
+      "uyap_kurumsal_ws",
+      "uets_ingest",
+      "ai_run",
+      "transcribe",
+      "export",
+      "backup",
+    ])
+    .optional(),
+  matterId: uuidSchema.optional(),
+});
+
+export const jobCancelRequestSchema = z.object({
+  id: uuidSchema,
+});
+
+export const jobConfirmRequestSchema = z.object({
+  id: uuidSchema,
+});

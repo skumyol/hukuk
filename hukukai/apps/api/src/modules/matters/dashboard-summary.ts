@@ -28,6 +28,7 @@ type JobRow = {
   requires_user_confirmation: boolean;
   attempts: number;
   error: string | null;
+  dead_letter: boolean;
   created_at: Date;
   updated_at: Date;
 };
@@ -93,6 +94,7 @@ function toJob(row: JobRow): Job {
     status: row.status,
     requiresUserConfirmation: row.requires_user_confirmation,
     attempts: row.attempts,
+    deadLetter: row.dead_letter ?? false,
     error: row.error ?? undefined,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
@@ -195,6 +197,7 @@ async function buildDashboardSummary(tx: Tx): Promise<DashboardResponse> {
       requires_user_confirmation,
       attempts,
       error,
+      dead_letter,
       created_at,
       updated_at
     from job

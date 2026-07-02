@@ -9,6 +9,8 @@ import type {
   DeadlineSource,
   Hearing,
   Job,
+  JobKind,
+  JobStatus,
   JudicialBranch,
   JwtClaims,
   LedgerAccount,
@@ -425,6 +427,36 @@ export type CalendarEvent = {
 
 export type CalendarFeedResponse = {
   ics: string;
+};
+
+// --- Jobs (SPEC-008) ---
+
+export type JobListRequest = ListParams & {
+  status?: JobStatus;
+  kind?: JobKind;
+  matterId?: string;
+};
+
+export type JobListResponse = Page<Job>;
+
+export type JobGetResponse = Job;
+
+export type JobCancelRequest = {
+  id: string;
+};
+
+export type JobCancelResponse = {
+  id: string;
+  cancelledAt: string;
+};
+
+export type JobConfirmRequest = {
+  id: string;
+};
+
+export type JobConfirmResponse = {
+  id: string;
+  confirmedAt: string;
 };
 
 export type DashboardMetric = {
