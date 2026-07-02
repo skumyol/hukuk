@@ -33,5 +33,7 @@ export { job, uyapArtifact } from "./jobs";
 export { client, matter, matterAssignment } from "./matters";
 // Notes (§6.5)
 export { note } from "./notes";
+// Notifications & calendar (SPEC-009)
+export { calendarToken, notification, notificationPref } from "./notifications";
 // Parties & court file (§6.3)
 export { courtFile, party } from "./parties";

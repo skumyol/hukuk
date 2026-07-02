@@ -20,6 +20,8 @@ export type PermissionScope =
   | "uyap_job:confirm"
   | "finance:read"
   | "finance:write"
+  | "notification:read"
+  | "notification:write"
   | "document:read"
   | "document:write"
   | "document:export"
@@ -43,6 +45,8 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "uyap_job:confirm",
     "finance:read",
     "finance:write",
+    "notification:read",
+    "notification:write",
     "document:read",
     "document:write",
     "document:export",
@@ -60,6 +64,8 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "note:write",
     "uyap_job:confirm",
     "finance:read",
+    "notification:read",
+    "notification:write",
     "document:read",
     "document:write",
     "document:export",
@@ -73,6 +79,7 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "task:write",
     "note:read",
     "note:write",
+    "notification:read",
     "document:read",
     "document:write",
   ],
@@ -83,9 +90,10 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "task:write",
     "note:read",
     "note:write",
+    "notification:read",
     "document:read",
   ],
-  muhasebe: ["matter:read", "finance:read", "finance:write", "document:read"],
+  muhasebe: ["matter:read", "finance:read", "finance:write", "notification:read", "document:read"],
 };
 
 export function hasPermission(claims: JwtClaims, scope: PermissionScope): boolean {

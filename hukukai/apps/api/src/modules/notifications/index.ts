@@ -5,5 +5,5 @@ export const notificationsModule: ApiModuleDescriptor = {
   specs: ["SPEC-009"],
   summary:
     "In-app/email/SMS notifications, preferences, deadline/hearing alerts, digests, and iCal feeds.",
-  status: "scaffold",
+  status: "active",
 };

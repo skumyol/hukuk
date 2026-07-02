@@ -65,6 +65,17 @@ import {
   updateTask,
 } from "./modules/matters/crud";
 import { getDashboardSummary } from "./modules/matters/dashboard-summary";
+import {
+  createCalendarToken,
+  getCalendarFeed,
+  getNotificationPrefs,
+  listNotifications,
+  markNotificationRead,
+  parseNotificationList,
+  parseNotificationPrefUpdate,
+  revokeCalendarToken,
+  updateNotificationPref,
+} from "./modules/notifications/crud";
 import { ErrorCodes, error, handleError, success } from "./modules/shared/error-envelope";
 import { workerRegistry } from "./workers";
 
@@ -567,12 +578,98 @@ const routes: RouteDef[] = [
       return Response.json(success(await getLedgerBalance(actor, accountId)));
     },
   },
+  // Notifications (SPEC-009)
+  {
+    method: "GET",
+    pattern: /^\/api\/notification\.list$/,
+    permission: "notification:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(
+        success(await listNotifications(actor, parseNotificationList(paramsObject(req)))),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/notification\.markRead$/,
+    permission: "notification:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const id = (body as Record<string, unknown>).id;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await markNotificationRead(actor, String(id))));
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/notification\.pref\.get$/,
+    permission: "notification:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const { kind } = paramsObject(req);
+      return Response.json(success(await getNotificationPrefs(actor, kind)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/notification\.pref\.update$/,
+    permission: "notification:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      return Response.json(
+        success(await updateNotificationPref(actor, parseNotificationPrefUpdate(body))),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/calendar\.token\.create$/,
+    permission: "notification:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(success(await createCalendarToken(actor)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/calendar\.token\.revoke$/,
+    permission: "notification:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const id = (body as Record<string, unknown>).id;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await revokeCalendarToken(actor, String(id))));
+    },
+  },
 ];
 
 async function handleRequest(req: AuthedRequest): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname;
   const method = req.method;
+
+  // Calendar feed — token-based auth, bypasses JWT auth (SPEC-009 §7)
+  if (method === "GET" && /^\/calendar\/[^/]+\.ics$/.test(path)) {
+    const token = path.replace("/calendar/", "").replace(".ics", "");
+    try {
+      const feed = await getCalendarFeed(token);
+      return new Response(feed.ics, {
+        headers: {
+          "Content-Type": "text/calendar; charset=utf-8",
+          "Cache-Control": "private, max-age=300",
+        },
+      });
+    } catch (err) {
+      const { status, body } = handleError(err);
+      return Response.json(body, { status });
+    }
+  }
 
   // Find matching route
   const route = routes.find((r) => r.method === method && r.pattern.test(path));
