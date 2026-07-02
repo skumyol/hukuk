@@ -11,22 +11,36 @@ import type {
   DeadlineAddResponse,
   DeadlineListRequest,
   DeadlineListResponse,
+  DeadlineUpdateRequest,
+  DeadlineUpdateResponse,
   HearingAddRequest,
   HearingAddResponse,
   HearingListRequest,
   HearingListResponse,
+  HearingUpdateRequest,
+  HearingUpdateResponse,
   MatterCreateRequest,
   MatterCreateResponse,
+  MatterGetResponse,
   MatterListRequest,
   MatterListResponse,
+  MatterUpdateRequest,
+  MatterUpdateResponse,
+  NoteAddRequest,
+  NoteAddResponse,
+  NoteListRequest,
+  NoteListResponse,
   PartyAddRequest,
   PartyAddResponse,
   PartyListRequest,
   PartyListResponse,
+  RemoveResponse,
   TaskCreateRequest,
   TaskCreateResponse,
   TaskListRequest,
   TaskListResponse,
+  TaskUpdateRequest,
+  TaskUpdateResponse,
 } from "@hukukai/contracts";
 import type {
   Client,
@@ -40,6 +54,8 @@ import type {
   Matter,
   MatterKind,
   MatterStatus,
+  Note,
+  NoteType,
   Party,
   PartyRole,
   Task,
@@ -76,6 +92,7 @@ const JUDICIAL_BRANCHES = new Set<JudicialBranch>([
 const DEADLINE_SOURCES = new Set<DeadlineSource>(["manual", "uyap", "uets", "ai_suggested"]);
 const DEADLINE_CONFIRMATIONS = new Set<DeadlineConfirmation>(["confirmed", "needs_review"]);
 const TASK_STATUSES = new Set<TaskStatus>(["todo", "in_progress", "blocked", "done", "cancelled"]);
+const NOTE_TYPES = new Set<NoteType>(["legal_source", "operational"]);
 const MAX_LIMIT = 100;
 const DEFAULT_LIMIT = 25;
 
@@ -91,6 +108,7 @@ type CourtFileRow = typeof schema.courtFile.$inferSelect;
 type HearingRow = typeof schema.hearing.$inferSelect;
 type DeadlineRow = typeof schema.deadline.$inferSelect;
 type TaskRow = typeof schema.task.$inferSelect;
+type NoteRow = typeof schema.note.$inferSelect;
 
 function validation(message: string, fields?: string[]): ApiErrorException {
   return new ApiErrorException(ErrorCodes.VALIDATION_ERROR, message, { fields }, 422);
@@ -265,6 +283,19 @@ function toTask(row: TaskRow): Task {
     assigneeUserId: row.assigneeUserId ?? undefined,
     dueAt: row.dueAt?.toISOString(),
     priority: row.priority,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function toNote(row: NoteRow): Note {
+  return {
+    id: row.id,
+    tenantId: row.tenantId,
+    matterId: row.matterId,
+    authorUserId: row.authorUserId,
+    type: row.type,
+    body: row.body,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -1032,6 +1063,551 @@ export async function listTasks(
       .limit(input.limit + 1);
 
     const items = rows.slice(0, input.limit).map(toTask);
+    const nextCursor =
+      rows.length > input.limit ? (rows[input.limit - 1]?.updatedAt.toISOString() ?? null) : null;
+
+    return { items, nextCursor };
+  });
+}
+
+// --- Single-entity fetch ---
+
+export async function getMatter(actor: ActorContext, matterId: string): Promise<MatterGetResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(schema.matter)
+      .where(and(eq(schema.matter.id, matterId), isNull(schema.matter.deletedAt)))
+      .limit(1);
+
+    if (!row) throw notFound("matter");
+    return toMatter(row);
+  });
+}
+
+// --- Matter update/remove ---
+
+export function parseMatterUpdate(input: unknown): MatterUpdateRequest {
+  const body = input as Record<string, unknown>;
+  const result: MatterUpdateRequest = {};
+
+  const title = cleanString(body.title);
+  if (title) result.title = title;
+
+  const status = cleanString(body.status);
+  if (status) {
+    if (!MATTER_STATUSES.has(status as MatterStatus))
+      throw validation("status is invalid", ["status"]);
+    result.status = status as MatterStatus;
+  }
+
+  if (body.ownerUserId !== undefined) {
+    result.ownerUserId = body.ownerUserId === null ? null : (cleanString(body.ownerUserId) ?? null);
+  }
+
+  if (body.referenceCode !== undefined) {
+    result.referenceCode =
+      body.referenceCode === null ? null : (cleanString(body.referenceCode) ?? null);
+  }
+
+  return result;
+}
+
+export async function updateMatter(
+  actor: ActorContext,
+  matterId: string,
+  input: MatterUpdateRequest,
+): Promise<MatterUpdateResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    await ensureMatterExists(tx, matterId);
+
+    const [row] = await tx
+      .update(schema.matter)
+      .set({ ...input, updatedAt: new Date() })
+      .where(eq(schema.matter.id, matterId))
+      .returning({ updatedAt: schema.matter.updatedAt });
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "matter.update",
+      resourceType: "matter",
+      resourceId: matterId,
+      metadata: input as Record<string, unknown>,
+    });
+
+    return { updatedAt: row.updatedAt.toISOString() };
+  });
+}
+
+export async function removeMatter(actor: ActorContext, matterId: string): Promise<RemoveResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    await ensureMatterExists(tx, matterId);
+
+    const [row] = await tx
+      .select({ legalHold: schema.matter.legalHold })
+      .from(schema.matter)
+      .where(eq(schema.matter.id, matterId))
+      .limit(1);
+
+    if (row?.legalHold) {
+      throw new ApiErrorException(
+        ErrorCodes.CONFLICT,
+        "matter is under legal hold",
+        undefined,
+        409,
+      );
+    }
+
+    await tx
+      .update(schema.matter)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.matter.id, matterId));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "matter.remove",
+      resourceType: "matter",
+      resourceId: matterId,
+    });
+
+    return { deleted: true };
+  });
+}
+
+// --- Deadline update/remove ---
+
+export function parseDeadlineUpdate(input: unknown): DeadlineUpdateRequest {
+  const body = input as Record<string, unknown>;
+  const result: DeadlineUpdateRequest = {};
+
+  const label = cleanString(body.label);
+  if (label) result.label = label;
+
+  if (body.dueAt !== undefined) {
+    result.dueAt = requiredIsoDateTime(body.dueAt, "dueAt");
+  }
+
+  if (body.basis !== undefined) {
+    result.basis = body.basis === null ? null : (cleanString(body.basis) ?? null);
+  }
+
+  if (body.completedAt !== undefined) {
+    if (body.completedAt === null) {
+      result.completedAt = null;
+    } else {
+      result.completedAt = requiredIsoDateTime(body.completedAt, "completedAt");
+    }
+  }
+
+  return result;
+}
+
+export async function updateDeadline(
+  actor: ActorContext,
+  deadlineId: string,
+  input: DeadlineUpdateRequest,
+): Promise<DeadlineUpdateResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [row] = await tx
+      .update(schema.deadline)
+      .set({
+        ...input,
+        dueAt: input.dueAt ? new Date(input.dueAt) : undefined,
+        completedAt:
+          input.completedAt === null
+            ? null
+            : input.completedAt
+              ? new Date(input.completedAt)
+              : undefined,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(schema.deadline.id, deadlineId), isNull(schema.deadline.deletedAt)))
+      .returning({ updatedAt: schema.deadline.updatedAt });
+
+    if (!row) throw notFound("deadline");
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "deadline.update",
+      resourceType: "deadline",
+      resourceId: deadlineId,
+      metadata: input as Record<string, unknown>,
+    });
+
+    return { updatedAt: row.updatedAt.toISOString() };
+  });
+}
+
+export async function removeDeadline(
+  actor: ActorContext,
+  deadlineId: string,
+): Promise<RemoveResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [existing] = await tx
+      .select({ legalHold: schema.deadline.legalHold })
+      .from(schema.deadline)
+      .where(and(eq(schema.deadline.id, deadlineId), isNull(schema.deadline.deletedAt)))
+      .limit(1);
+
+    if (!existing) throw notFound("deadline");
+    if (existing.legalHold) {
+      throw new ApiErrorException(
+        ErrorCodes.CONFLICT,
+        "deadline is under legal hold",
+        undefined,
+        409,
+      );
+    }
+
+    await tx
+      .update(schema.deadline)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.deadline.id, deadlineId));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "deadline.remove",
+      resourceType: "deadline",
+      resourceId: deadlineId,
+    });
+
+    return { deleted: true };
+  });
+}
+
+// --- Hearing update/remove ---
+
+export function parseHearingUpdate(input: unknown): HearingUpdateRequest {
+  const body = input as Record<string, unknown>;
+  const result: HearingUpdateRequest = {};
+
+  if (body.location !== undefined) {
+    result.location = body.location === null ? null : (cleanString(body.location) ?? null);
+  }
+  if (body.kind !== undefined) {
+    result.kind = body.kind === null ? null : (cleanString(body.kind) ?? null);
+  }
+  if (body.outcome !== undefined) {
+    result.outcome = body.outcome === null ? null : (cleanString(body.outcome) ?? null);
+  }
+
+  return result;
+}
+
+export async function updateHearing(
+  actor: ActorContext,
+  hearingId: string,
+  input: HearingUpdateRequest,
+): Promise<HearingUpdateResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [row] = await tx
+      .update(schema.hearing)
+      .set({ ...input, updatedAt: new Date() })
+      .where(and(eq(schema.hearing.id, hearingId), isNull(schema.hearing.deletedAt)))
+      .returning({ updatedAt: schema.hearing.updatedAt });
+
+    if (!row) throw notFound("hearing");
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "hearing.update",
+      resourceType: "hearing",
+      resourceId: hearingId,
+      metadata: input as Record<string, unknown>,
+    });
+
+    return { updatedAt: row.updatedAt.toISOString() };
+  });
+}
+
+export async function removeHearing(
+  actor: ActorContext,
+  hearingId: string,
+): Promise<RemoveResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [existing] = await tx
+      .select({ legalHold: schema.hearing.legalHold })
+      .from(schema.hearing)
+      .where(and(eq(schema.hearing.id, hearingId), isNull(schema.hearing.deletedAt)))
+      .limit(1);
+
+    if (!existing) throw notFound("hearing");
+    if (existing.legalHold) {
+      throw new ApiErrorException(
+        ErrorCodes.CONFLICT,
+        "hearing is under legal hold",
+        undefined,
+        409,
+      );
+    }
+
+    await tx
+      .update(schema.hearing)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.hearing.id, hearingId));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "hearing.remove",
+      resourceType: "hearing",
+      resourceId: hearingId,
+    });
+
+    return { deleted: true };
+  });
+}
+
+// --- Task update/remove ---
+
+export function parseTaskUpdate(input: unknown): TaskUpdateRequest {
+  const body = input as Record<string, unknown>;
+  const result: TaskUpdateRequest = {};
+
+  const title = cleanString(body.title);
+  if (title) result.title = title;
+
+  const status = cleanString(body.status);
+  if (status) {
+    if (!TASK_STATUSES.has(status as TaskStatus)) throw validation("status is invalid", ["status"]);
+    result.status = status as TaskStatus;
+  }
+
+  if (body.assigneeUserId !== undefined) {
+    result.assigneeUserId =
+      body.assigneeUserId === null ? null : (cleanString(body.assigneeUserId) ?? null);
+  }
+
+  if (body.dueAt !== undefined) {
+    result.dueAt = body.dueAt === null ? null : (optionalDate(body.dueAt, "dueAt") ?? null);
+  }
+
+  if (body.priority !== undefined) {
+    const priority = optionalInteger(body.priority, "priority");
+    if (priority !== undefined && (priority < -10 || priority > 10)) {
+      throw validation("priority must be between -10 and 10", ["priority"]);
+    }
+    result.priority = priority;
+  }
+
+  return result;
+}
+
+export async function updateTask(
+  actor: ActorContext,
+  taskId: string,
+  input: TaskUpdateRequest,
+): Promise<TaskUpdateResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [row] = await tx
+      .update(schema.task)
+      .set({
+        ...input,
+        dueAt: input.dueAt === null ? null : input.dueAt ? new Date(input.dueAt) : undefined,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(schema.task.id, taskId), isNull(schema.task.deletedAt)))
+      .returning({ updatedAt: schema.task.updatedAt });
+
+    if (!row) throw notFound("task");
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "task.update",
+      resourceType: "task",
+      resourceId: taskId,
+      metadata: input as Record<string, unknown>,
+    });
+
+    return { updatedAt: row.updatedAt.toISOString() };
+  });
+}
+
+export async function removeTask(actor: ActorContext, taskId: string): Promise<RemoveResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [existing] = await tx
+      .select({ legalHold: schema.task.legalHold })
+      .from(schema.task)
+      .where(and(eq(schema.task.id, taskId), isNull(schema.task.deletedAt)))
+      .limit(1);
+
+    if (!existing) throw notFound("task");
+    if (existing.legalHold) {
+      throw new ApiErrorException(ErrorCodes.CONFLICT, "task is under legal hold", undefined, 409);
+    }
+
+    await tx
+      .update(schema.task)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.task.id, taskId));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "task.remove",
+      resourceType: "task",
+      resourceId: taskId,
+    });
+
+    return { deleted: true };
+  });
+}
+
+// --- Party remove ---
+
+export async function removeParty(actor: ActorContext, partyId: string): Promise<RemoveResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [existing] = await tx
+      .select({ legalHold: schema.party.legalHold })
+      .from(schema.party)
+      .where(and(eq(schema.party.id, partyId), isNull(schema.party.deletedAt)))
+      .limit(1);
+
+    if (!existing) throw notFound("party");
+    if (existing.legalHold) {
+      throw new ApiErrorException(ErrorCodes.CONFLICT, "party is under legal hold", undefined, 409);
+    }
+
+    await tx
+      .update(schema.party)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.party.id, partyId));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "party.remove",
+      resourceType: "party",
+      resourceId: partyId,
+    });
+
+    return { deleted: true };
+  });
+}
+
+// --- CourtFile remove ---
+
+export async function removeCourtFile(
+  actor: ActorContext,
+  courtFileId: string,
+): Promise<RemoveResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [existing] = await tx
+      .select({ legalHold: schema.courtFile.legalHold })
+      .from(schema.courtFile)
+      .where(and(eq(schema.courtFile.id, courtFileId), isNull(schema.courtFile.deletedAt)))
+      .limit(1);
+
+    if (!existing) throw notFound("courtFile");
+    if (existing.legalHold) {
+      throw new ApiErrorException(
+        ErrorCodes.CONFLICT,
+        "courtFile is under legal hold",
+        undefined,
+        409,
+      );
+    }
+
+    await tx
+      .update(schema.courtFile)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.courtFile.id, courtFileId));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "courtFile.remove",
+      resourceType: "courtFile",
+      resourceId: courtFileId,
+    });
+
+    return { deleted: true };
+  });
+}
+
+// --- Notes (SPEC-001 §6.5) ---
+
+export function parseNoteAdd(input: unknown): NoteAddRequest {
+  const body = input as Record<string, unknown>;
+  const type = cleanString(body.type) ?? "legal_source";
+  if (!NOTE_TYPES.has(type as NoteType)) {
+    throw validation("type must be legal_source or operational", ["type"]);
+  }
+
+  return {
+    matterId: requiredString(body.matterId, "matterId"),
+    type: type as NoteType,
+    body: requiredString(body.body, "body"),
+  };
+}
+
+export function parseNoteList(
+  input: unknown,
+): Required<Pick<NoteListRequest, "limit">> &
+  Pick<NoteListRequest, "cursor" | "q" | "matterId" | "type"> {
+  const body = (input ?? {}) as Record<string, unknown>;
+  const type = cleanString(body.type);
+  if (type && !NOTE_TYPES.has(type as NoteType)) {
+    throw validation("type is invalid", ["type"]);
+  }
+
+  return {
+    limit: listLimit(body.limit),
+    cursor: cleanString(body.cursor),
+    q: cleanString(body.q),
+    matterId: cleanString(body.matterId),
+    type: type as NoteType | undefined,
+  };
+}
+
+export async function addNote(
+  actor: ActorContext,
+  input: NoteAddRequest,
+): Promise<NoteAddResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    await ensureMatterExists(tx, input.matterId);
+
+    const [row] = await tx
+      .insert(schema.note)
+      .values({
+        tenantId: actor.tenantId,
+        matterId: input.matterId,
+        authorUserId: actor.userId,
+        type: input.type,
+        body: input.body,
+      })
+      .returning({ id: schema.note.id, createdAt: schema.note.createdAt });
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "note.add",
+      resourceType: "note",
+      resourceId: row.id,
+      metadata: { matterId: input.matterId, type: input.type },
+    });
+
+    return { id: row.id, createdAt: row.createdAt.toISOString() };
+  });
+}
+
+export async function listNotes(
+  actor: ActorContext,
+  input: ReturnType<typeof parseNoteList>,
+): Promise<NoteListResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const cursor = cursorDate(input.cursor);
+    const filters = [
+      isNull(schema.note.deletedAt),
+      cursor ? lt(schema.note.updatedAt, cursor) : undefined,
+      input.q ? ilike(schema.note.body, `%${input.q}%`) : undefined,
+      input.matterId ? eq(schema.note.matterId, input.matterId) : undefined,
+      input.type ? eq(schema.note.type, input.type) : undefined,
+    ].filter(Boolean);
+
+    const rows = await tx
+      .select()
+      .from(schema.note)
+      .where(and(...filters))
+      .orderBy(desc(schema.note.updatedAt))
+      .limit(input.limit + 1);
+
+    const items = rows.slice(0, input.limit).map(toNote);
     const nextCursor =
       rows.length > input.limit ? (rows[input.limit - 1]?.updatedAt.toISOString() ?? null) : null;
 

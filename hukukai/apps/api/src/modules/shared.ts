@@ -4,7 +4,7 @@ export type ApiModuleDescriptor = {
   name: string;
   specs: SpecId[];
   summary: string;
-  status: "scaffold" | "blocked_legal" | "deferred";
+  status: "active" | "scaffold" | "blocked_legal" | "deferred";
 };
 
 export function notImplemented(moduleName: string): never {

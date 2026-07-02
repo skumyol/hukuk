@@ -1,5 +1,16 @@
 import { mockDashboard } from "@hukukai/contracts";
 import { apiModuleRegistry } from "./modules";
+import {
+  addLedgerEntry,
+  createLedgerAccount,
+  getLedgerBalance,
+  listLedgerAccounts,
+  listLedgerEntries,
+  parseLedgerAccountCreate,
+  parseLedgerAccountList,
+  parseLedgerEntryAdd,
+  parseLedgerEntryList,
+} from "./modules/finance/crud";
 import { exchangeKratosSessionForJwt, logout, refreshAccessToken } from "./modules/identity/auth";
 import { AuthError, type AuthedRequest, authMiddleware } from "./modules/identity/auth-middleware";
 import { getJwks } from "./modules/identity/jwt";
@@ -8,15 +19,18 @@ import {
   addCourtFile,
   addDeadline,
   addHearing,
+  addNote,
   addParty,
   createClient,
   createMatter,
   createTask,
+  getMatter,
   listClients,
   listCourtFiles,
   listDeadlines,
   listHearings,
   listMatters,
+  listNotes,
   listParties,
   listTasks,
   parseClientCreate,
@@ -25,14 +39,30 @@ import {
   parseCourtFileList,
   parseDeadlineAdd,
   parseDeadlineList,
+  parseDeadlineUpdate,
   parseHearingAdd,
   parseHearingList,
+  parseHearingUpdate,
   parseMatterCreate,
   parseMatterList,
+  parseMatterUpdate,
+  parseNoteAdd,
+  parseNoteList,
   parsePartyAdd,
   parsePartyList,
   parseTaskCreate,
   parseTaskList,
+  parseTaskUpdate,
+  removeCourtFile,
+  removeDeadline,
+  removeHearing,
+  removeMatter,
+  removeParty,
+  removeTask,
+  updateDeadline,
+  updateHearing,
+  updateMatter,
+  updateTask,
 } from "./modules/matters/crud";
 import { getDashboardSummary } from "./modules/matters/dashboard-summary";
 import { ErrorCodes, error, handleError, success } from "./modules/shared/error-envelope";
@@ -304,6 +334,237 @@ const routes: RouteDef[] = [
     handler: async (req) => {
       const actor = actorFromRequest(req);
       return Response.json(success(await listTasks(actor, parseTaskList(paramsObject(req)))));
+    },
+  },
+  // Matter get/update/remove
+  {
+    method: "GET",
+    pattern: /^\/api\/matter\.get$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const { id } = paramsObject(req);
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await getMatter(actor, id)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/matter\.update$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id, ...rest } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await updateMatter(actor, String(id), parseMatterUpdate(rest))));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/matter\.remove$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await removeMatter(actor, String(id))));
+    },
+  },
+  // Deadline update/remove
+  {
+    method: "POST",
+    pattern: /^\/api\/deadline\.update$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id, ...rest } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(
+        success(await updateDeadline(actor, String(id), parseDeadlineUpdate(rest))),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/deadline\.remove$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await removeDeadline(actor, String(id))));
+    },
+  },
+  // Hearing update/remove
+  {
+    method: "POST",
+    pattern: /^\/api\/hearing\.update$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id, ...rest } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(
+        success(await updateHearing(actor, String(id), parseHearingUpdate(rest))),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/hearing\.remove$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await removeHearing(actor, String(id))));
+    },
+  },
+  // Task update/remove
+  {
+    method: "POST",
+    pattern: /^\/api\/task\.update$/,
+    permission: "task:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id, ...rest } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await updateTask(actor, String(id), parseTaskUpdate(rest))));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/task\.remove$/,
+    permission: "task:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await removeTask(actor, String(id))));
+    },
+  },
+  // Party remove
+  {
+    method: "POST",
+    pattern: /^\/api\/party\.remove$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await removeParty(actor, String(id))));
+    },
+  },
+  // CourtFile remove
+  {
+    method: "POST",
+    pattern: /^\/api\/courtFile\.remove$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await removeCourtFile(actor, String(id))));
+    },
+  },
+  // Notes (SPEC-001 §6.5)
+  {
+    method: "POST",
+    pattern: /^\/api\/note\.add$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      return Response.json(success(await addNote(actor, parseNoteAdd(body))));
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/note\.list$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(success(await listNotes(actor, parseNoteList(paramsObject(req)))));
+    },
+  },
+  // Finance & ledger (SPEC-001 §6.11, ADR-007)
+  {
+    method: "POST",
+    pattern: /^\/api\/ledger\.account\.create$/,
+    permission: "finance:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      return Response.json(
+        success(await createLedgerAccount(actor, parseLedgerAccountCreate(body))),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/ledger\.account\.list$/,
+    permission: "finance:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(
+        success(await listLedgerAccounts(actor, parseLedgerAccountList(paramsObject(req)))),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/ledger\.entry\.add$/,
+    permission: "finance:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      return Response.json(success(await addLedgerEntry(actor, parseLedgerEntryAdd(body))));
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/ledger\.entry\.list$/,
+    permission: "finance:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(
+        success(await listLedgerEntries(actor, parseLedgerEntryList(paramsObject(req)))),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/ledger\.balance$/,
+    permission: "finance:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const { accountId } = paramsObject(req);
+      if (!accountId)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "accountId required"), {
+          status: 422,
+        });
+      return Response.json(success(await getLedgerBalance(actor, accountId)));
     },
   },
 ];
