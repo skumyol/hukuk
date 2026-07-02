@@ -17,8 +17,8 @@ A **modular monolith**: one deployable composed of bounded-context modules (`ide
 
 ## Current state
 
-Slice 0 scaffold is in progress. The API now has Drizzle schema files, raw RLS policy SQL, Kratos/JWT/RBAC scaffolding, refresh-token storage, SECURITY DEFINER auth bootstrap functions, an audit writer, Graphile Worker scaffolding, queue outbox helpers, and mock dashboard RPC wiring. It is not production-safe yet: PgBouncer/tenant-isolation gates need a recorded green run, secrets/deploy/restore work remains open, and mock production paths still need removal/dev-gating. Do not deploy this API with real tenant data.
+Slice 0 scaffold is in progress. The API now has Drizzle schema files, raw RLS policy SQL, Kratos/JWT/RBAC scaffolding, refresh-token storage, SECURITY DEFINER auth bootstrap functions, an audit writer, Graphile Worker scaffolding, queue outbox helpers, and mock dashboard RPC wiring. Docker-backed local verification is green for typecheck, Biome, contract tests, RLS lint, tenant isolation, and PgBouncer. It is not production-safe yet: secrets/deploy/restore work remains open, and mock production paths still need removal/dev-gating. Do not deploy this API with real tenant data.
 
 ## Next (per roadmap Slice 0–1)
 
-Finish Slice 0 blockers first: make CI prove PgBouncer/RLS invariants, add secrets handling, production deploy/ops, restore drill, and remove/dev-gate mock paths. Then start dava-core CRUD modules.
+Finish Slice 0 blockers first: add secrets handling, production deploy/ops, restore drill, and remove/dev-gate mock paths. Then start dava-core CRUD modules.

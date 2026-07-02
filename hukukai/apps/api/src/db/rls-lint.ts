@@ -1,8 +1,7 @@
 import postgres from "postgres";
 
 const connectionString =
-  process.env.DATABASE_URL ??
-  "postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai";
+  process.env.DATABASE_URL ?? "postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai";
 
 // Tables that are tenant-owned and must have RLS (SPEC-001 §6.1–§6.11)
 const TENANT_OWNED_TABLES = [

@@ -1,6 +1,6 @@
-import { eq, desc, sql } from "drizzle-orm";
-import { schema } from "../../db";
+import { desc, eq, sql } from "drizzle-orm";
 import type { Tx } from "../../db";
+import { schema } from "../../db";
 
 // SPEC-001 §6.9 — Audit writer
 // Every mutating API method calls writeAuditEvent in the same transaction.
@@ -52,16 +52,16 @@ async function computeHashes(
   return { prevHash, rowHash };
 }
 
-export async function writeAuditEvent(
-  tx: Tx,
-  input: AuditEventInput,
-): Promise<void> {
+export async function writeAuditEvent(tx: Tx, input: AuditEventInput): Promise<void> {
   // Get tenant_id from the current transaction context
   // Since we're inside withTenantContext, app.current_tenant is set
   const tenantResult = await tx.execute(
-    sql`select current_setting('app.current_tenant')::uuid as tenant_id`,
+    sql`select nullif(current_setting('app.current_tenant', true), '')::uuid as tenant_id`,
   );
   const tenantId = (tenantResult as unknown as Array<{ tenant_id: string }>)[0].tenant_id;
+  if (!tenantId) {
+    throw new Error("tenant context is required to write audit_event");
+  }
 
   const { prevHash, rowHash } = await computeHashes(tx, tenantId, input);
 
@@ -71,7 +71,7 @@ export async function writeAuditEvent(
     action: input.action,
     resourceType: input.resourceType,
     resourceId: input.resourceId,
-    metadata: JSON.stringify(input.metadata ?? {}),
+    metadata: input.metadata ?? {},
     prevHash,
     rowHash,
   });

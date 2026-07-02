@@ -22,11 +22,7 @@ export function success<T>(data: T): ApiSuccess<T> {
   return { ok: true, data };
 }
 
-export function error(
-  code: string,
-  message: string,
-  details?: Record<string, unknown>,
-): ApiError {
+export function error(code: string, message: string, details?: Record<string, unknown>): ApiError {
   return { ok: false, error: { code, message, details } };
 }
 

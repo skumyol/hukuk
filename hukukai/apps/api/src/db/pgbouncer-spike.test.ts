@@ -2,8 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import postgres from "postgres";
 
 const PGB_URL =
-  process.env.PGBOUNCER_URL ??
-  "postgres://hukukai_app:hukukai_dev_pw@localhost:6432/hukukai";
+  process.env.PGBOUNCER_URL ?? "postgres://hukukai_app:hukukai_dev_pw@localhost:6432/hukukai_app";
 
 const TENANT_A = "00000000-0000-0000-0000-000000000001";
 

@@ -141,6 +141,7 @@ export async function exchangeKratosSessionForJwt(
 // Validates the token hash via SECURITY DEFINER function, checks expiry + revocation, rotates JWT.
 export async function refreshAccessToken(refreshToken: string): Promise<{
   accessToken: string;
+  refreshToken: string;
   claims: JwtClaims;
 }> {
   const tokenHash = hashToken(refreshToken);
@@ -167,14 +168,40 @@ export async function refreshAccessToken(refreshToken: string): Promise<{
     throw new Error("Refresh token has expired");
   }
 
-  // Re-resolve roles in case they changed (SPEC-006 §4: short TTL ensures propagation)
+  const newRefreshToken = generateRefreshToken();
+  const newTokenHash = hashToken(newRefreshToken);
+  const refreshTtlSeconds = 7 * 24 * 60 * 60; // 7 days
+
   const roles = await withTenantContext(tokenRow.tenant_id, async (tx) => {
+    await tx
+      .update(schema.refreshToken)
+      .set({ revokedAt: new Date() })
+      .where(eq(schema.refreshToken.tokenHash, tokenHash));
+
+    await tx.insert(schema.refreshToken).values({
+      tenantId: tokenRow.tenant_id,
+      userId: tokenRow.user_id,
+      tokenHash: newTokenHash,
+      sessionId: tokenRow.session_id,
+      expiresAt: new Date(Date.now() + refreshTtlSeconds * 1000),
+    });
+
     const assignments = await tx
       .select()
       .from(schema.roleAssignment)
       .where(eq(schema.roleAssignment.userId, tokenRow.user_id));
 
-    return assignments.map((a) => a.role);
+    const nextRoles = assignments.map((a) => a.role);
+
+    await writeAuditEvent(tx, {
+      actorUserId: tokenRow.user_id,
+      action: "auth.refresh",
+      resourceType: "app_user",
+      resourceId: tokenRow.user_id,
+      metadata: { sessionId: tokenRow.session_id },
+    });
+
+    return nextRoles;
   });
 
   const accessToken = await signSessionJwt({
@@ -186,6 +213,7 @@ export async function refreshAccessToken(refreshToken: string): Promise<{
 
   return {
     accessToken,
+    refreshToken: newRefreshToken,
     claims: {
       sub: tokenRow.user_id,
       tenant_id: tokenRow.tenant_id,

@@ -2,8 +2,7 @@ import { run } from "graphile-worker";
 import { buildTaskList } from "./queue";
 
 const connectionString =
-  process.env.DATABASE_URL ??
-  "postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai";
+  process.env.DATABASE_URL ?? "postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai";
 
 async function main() {
   console.log("[worker] starting Graphile Worker…");

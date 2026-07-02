@@ -1,6 +1,6 @@
 import { mockDashboard } from "@hukukai/contracts";
 import { apiModuleRegistry } from "./modules";
-import { exchangeKratosSessionForJwt, refreshAccessToken } from "./modules/identity/auth";
+import { exchangeKratosSessionForJwt, logout, refreshAccessToken } from "./modules/identity/auth";
 import { AuthError, type AuthedRequest, authMiddleware } from "./modules/identity/auth-middleware";
 import { getJwks } from "./modules/identity/jwt";
 import { hasPermission, type PermissionScope } from "./modules/identity/rbac";
@@ -82,6 +82,26 @@ const routes: RouteDef[] = [
       }
       const result = await refreshAccessToken(body.refreshToken);
       return Response.json(success(result));
+    },
+  },
+  // Auth: logout revokes the current refresh token and writes audit_event (authenticated)
+  {
+    method: "POST",
+    pattern: /^\/api\/auth\.logout$/,
+    handler: async (req) => {
+      if (!req.auth) {
+        return Response.json(error(ErrorCodes.UNAUTHENTICATED, "Authentication required"), {
+          status: 401,
+        });
+      }
+      const body = await req.json().catch(() => ({}));
+      await logout(
+        req.auth.claims.sub,
+        req.auth.claims.tenant_id,
+        req.auth.claims.sid,
+        body.refreshToken,
+      );
+      return Response.json(success({ revoked: true }));
     },
   },
   // Dashboard (auth required)

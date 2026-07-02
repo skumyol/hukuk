@@ -1,4 +1,4 @@
-import { SignJWT, jwtVerify, importPKCS8, importSPKI, exportJWK } from "jose";
+import { exportJWK, importPKCS8, importSPKI, jwtVerify, SignJWT } from "jose";
 
 const ALG = "EdDSA";
 const KID = process.env.JWT_KID ?? "hukukai-dev-key-1";
@@ -86,7 +86,8 @@ export async function verifySessionJwt(token: string): Promise<JwtClaims> {
 
 export async function getJwks() {
   if (!jwks) await getKeys();
-  return jwks!;
+  if (!jwks) throw new Error("JWKS unavailable");
+  return jwks;
 }
 
 // Refresh token generation (opaque, stored server-side, httpOnly cookie)

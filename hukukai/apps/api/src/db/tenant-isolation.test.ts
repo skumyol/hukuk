@@ -2,12 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import postgres from "postgres";
 
 const TEST_DB_URL =
-  process.env.DATABASE_URL ??
-  "postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai";
+  process.env.DATABASE_URL ?? "postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai";
 
 const ADMIN_DB_URL =
-  process.env.MIGRATION_DATABASE_URL ??
-  "postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai";
+  process.env.MIGRATION_DATABASE_URL ?? "postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai";
 
 // Use a raw client for isolation tests — we need fine-grained transaction control
 function makeClient() {
@@ -133,15 +131,24 @@ describe("SPEC-001 §8.1 — Tenant isolation (RLS)", () => {
 describe("SPEC-001 §8.2 — No context leak across transactions", () => {
   test("sequential transactions with different tenants show no bleed", async () => {
     // Run tx as tenant A
-    const resultA = await queryAsTenant(TENANT_A, "SELECT current_setting('app.current_tenant') as ctx");
+    const resultA = await queryAsTenant(
+      TENANT_A,
+      "SELECT current_setting('app.current_tenant') as ctx",
+    );
     expect(resultA[0].ctx).toBe(TENANT_A);
 
     // Immediately run tx as tenant B on the same pool
-    const resultB = await queryAsTenant(TENANT_B, "SELECT current_setting('app.current_tenant') as ctx");
+    const resultB = await queryAsTenant(
+      TENANT_B,
+      "SELECT current_setting('app.current_tenant') as ctx",
+    );
     expect(resultB[0].ctx).toBe(TENANT_B);
 
     // Run tx as tenant A again — should not have leaked B's context
-    const resultA2 = await queryAsTenant(TENANT_A, "SELECT current_setting('app.current_tenant') as ctx");
+    const resultA2 = await queryAsTenant(
+      TENANT_A,
+      "SELECT current_setting('app.current_tenant') as ctx",
+    );
     expect(resultA2[0].ctx).toBe(TENANT_A);
   });
 });
@@ -171,7 +178,10 @@ describe("SPEC-001 §8.5 — Audit immutability", () => {
       });
       // If this succeeded, it means B could see A's audit event — that's a leak
       // Check if the row was actually updated
-      const checkResult = await queryAsTenant(TENANT_A, `SELECT action FROM audit_event WHERE id = '${eventId}'`);
+      const checkResult = await queryAsTenant(
+        TENANT_A,
+        `SELECT action FROM audit_event WHERE id = '${eventId}'`,
+      );
       expect(checkResult[0].action).toBe("test.action"); // Should not be tampered
     } catch {
       // Expected: RLS blocks the update because tenant B can't see tenant A's rows
