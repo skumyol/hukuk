@@ -1,6 +1,8 @@
 import Link from "next/link";
-import type * as React from "react";
+import * as React from "react";
+import { hasWebSession, logoutWebSession } from "./auth-session";
 import { navItems } from "./dashboard-data";
+import { mockDataEnabled } from "./mock-mode";
 
 export function AppShell({
   activeRoute,
@@ -9,6 +11,8 @@ export function AppShell({
   activeRoute: string;
   children: React.ReactNode;
 }) {
+  const sessionActivePromise = hasWebSession();
+
   return (
     <div className="app-shell">
       <aside className="side-nav" aria-label="Ana navigasyon">
@@ -35,10 +39,17 @@ export function AppShell({
           ))}
         </nav>
         <div className="helper-card" role="status" aria-label="Native helper durumu">
-          <span className="status-light status-light--success" aria-hidden="true" />
+          <span
+            className={`status-light ${mockDataEnabled ? "status-light--success" : "status-light--warning"}`}
+            aria-hidden="true"
+          />
           <div>
-            <strong>Helper bağlı</strong>
-            <span>UYAP okuma yetkisi aktif</span>
+            <strong>{mockDataEnabled ? "Helper bağlı" : "Helper scaffold"}</strong>
+            <span>
+              {mockDataEnabled
+                ? "UYAP okuma yetkisi aktif"
+                : "Loopback bağlantısı henüz production-ready değil"}
+            </span>
           </div>
         </div>
       </aside>
@@ -57,14 +68,34 @@ export function AppShell({
             <button className="icon-button" type="button" aria-label="Bildirimler">
               7
             </button>
-            <button className="user-menu" type="button">
-              DA
-            </button>
+            <React.Suspense fallback={<span className="user-menu">...</span>}>
+              <SessionAction sessionActivePromise={sessionActivePromise} />
+            </React.Suspense>
           </div>
         </header>
         {children}
       </div>
     </div>
+  );
+}
+
+async function SessionAction({ sessionActivePromise }: { sessionActivePromise: Promise<boolean> }) {
+  const sessionActive = await sessionActivePromise;
+
+  if (!sessionActive) {
+    return (
+      <Link className="user-menu" href="/login">
+        Gir
+      </Link>
+    );
+  }
+
+  return (
+    <form action={logoutWebSession}>
+      <button className="user-menu" type="submit">
+        Çık
+      </button>
+    </form>
   );
 }
 

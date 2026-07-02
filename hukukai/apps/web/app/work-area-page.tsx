@@ -9,6 +9,7 @@ import {
   workQueue,
 } from "./dashboard-data";
 import { DeadlineTable } from "./matter-workspace";
+import { MockDataUnavailable, mockDataEnabled } from "./mock-mode";
 import { EmptyPermissionFailureStates, ScreenStateGrid, SkeletonRows } from "./state-surfaces";
 
 type ScaffoldRoute = keyof typeof scaffoldScreens;
@@ -24,6 +25,23 @@ const stateLabels: Record<string, string> = {
 
 export function WorkAreaPage({ route }: { route: ScaffoldRoute }) {
   const screen = scaffoldScreens[route];
+
+  if (!mockDataEnabled) {
+    return (
+      <AppShell activeRoute={route}>
+        <main className="page-frame">
+          <section className="page-heading">
+            <div>
+              <h1>{screen.title}</h1>
+              <p>{screen.purpose}</p>
+            </div>
+            <StatusBadge tone="warning">API adaptörü bekleniyor</StatusBadge>
+          </section>
+          <MockDataUnavailable surface={screen.title} />
+        </main>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell activeRoute={route}>

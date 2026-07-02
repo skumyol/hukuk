@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppShell, DocketRail, SourceBadge, StatusBadge } from "./app-shell";
 import { aiReviews, deadlineRows, documentRows, hearings, matterRows } from "./dashboard-data";
+import { MockDataUnavailable, mockDataEnabled } from "./mock-mode";
 
 const tabs = [
   ["Özet", "/davalar/kaya-insaat"],
@@ -15,6 +16,23 @@ const tabs = [
 ] as const;
 
 export function MatterWorkspace({ activeTab = "Özet" }: { activeTab?: string }) {
+  if (!mockDataEnabled) {
+    return (
+      <AppShell activeRoute="/davalar">
+        <main className="page-frame page-frame--wide">
+          <section className="page-heading">
+            <div>
+              <h1>Dava çalışma alanı</h1>
+              <p>Gerçek matter API adaptörü bağlanmadan örnek dosya verisi gösterilmez.</p>
+            </div>
+            <StatusBadge tone="warning">API adaptörü bekleniyor</StatusBadge>
+          </section>
+          <MockDataUnavailable surface="Dava çalışma alanı" />
+        </main>
+      </AppShell>
+    );
+  }
+
   const matter = matterRows[0];
 
   return (
