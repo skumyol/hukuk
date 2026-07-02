@@ -21,14 +21,14 @@ Items that **must** be resolved before onboarding a real tenant with real müvek
 
 | # | Item | Why it blocks | Status |
 |---|---|---|---|
-| T1 | **PgBouncer transaction-mode + `SET LOCAL app.current_tenant` pinning** verified by a spike | The #1 infra assumption: if pinning is wrong, tenant context bleeds across requests = cross-tenant data leak (ADR-004). **Slice 0 local spike is green through the `hukukai_app` PgBouncer alias; keep this as a CI gate.** | ☑ |
-| T2 | **Tenant-isolation negative tests** green in CI | The RLS backstop must be proven (ADR-004). **Slice 0 local Docker run is green; keep this as a CI gate.** | ☑ |
+| T1 | **PgBouncer transaction-mode + `SET LOCAL app.current_tenant` pinning** verified by a spike | The #1 infra assumption: if pinning is wrong, tenant context bleeds across requests = cross-tenant data leak (ADR-004). Test exists and runs in the DB-backed CI job; keep it green as pooler config evolves. | ◐ |
+| T2 | **Tenant-isolation negative tests** green in CI | The RLS backstop must be proven (ADR-004). Test exists and runs in the DB-backed CI job; verify in CI before treating Slice 0 as complete. | ◐ |
 | T3 | **AI eval gate** wired in CI (SPEC-017) | "Verified answers" unprovable otherwise. | ☐ |
 | T4 | **Tested backup restore** into a scratch env (SPEC-007 D22) | Single-node MVP; backups are the only safety net. | ☐ |
 | T5 | **Secrets**: no plaintext in repo/images; SOPS/age working | Compliance + security. | ☐ |
 | T6 | **Helper code-signing** (EV Authenticode + macOS notarization) | Unsigned helper = AV warnings, no trust (SPEC-007 §9). | ☐ |
 | T7 | **Helper handshake + capability-negotiation tests** | Loopback helper is a local attack surface; origin/token/sessionKey, DNS-rebinding rejection, replay rejection, and capability drift tests must pass before UYAP/UETS work. | ☐ |
-| T8 | **No mock-data production paths** | Current API/web/helper are scaffold-only; any route that serves mock data or reports `"ready"` without real enforcement must be removed or development-gated before pilot. | ☐ |
+| T8 | **No mock-data production paths** | API/web scaffold data is development-gated behind `ENABLE_MOCK_DATA=true`; helper reports `stub`, not `ready`. Keep this invariant before pilot. | ☑ |
 
 ## Operational
 

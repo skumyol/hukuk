@@ -2,7 +2,7 @@
 
 **Positioning:** EU-hosted (Hetzner), web-first practice ERP for Turkish law offices, with a native helper for UYAP portal-assist, e-signature handoff, local files, OCR, and optional local AI.
 
-**Current readiness:** Slice 0 (Foundation) is **in progress**, not complete. The repo has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. A Docker-backed local run verifies typecheck, Biome, contract tests, RLS lint, tenant isolation, and PgBouncer tenant pinning through the `hukukai_app` alias. Remaining blockers before real tenant data: secrets management is not implemented, prod deploy/ops and restore drill are not in place, mock production paths still need removal/dev-gating, and legal/lawyer sign-offs remain open in `docs/product/launch-blockers.md`.
+**Current readiness:** Slice 0 (Foundation) is **in progress**, not complete. The repo has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. Fast unit/contract tests are split from DB-backed RLS/PgBouncer tests, and CI has a dedicated infra job for those checks. Remaining blockers before real tenant data: secrets management is not implemented, prod deploy/ops and restore drill are not in place, and legal/lawyer sign-offs remain open in `docs/product/launch-blockers.md`. Mock dashboard/web scaffold data is development-gated behind `ENABLE_MOCK_DATA=true`.
 
 ---
 
@@ -70,7 +70,7 @@ Initial skeleton entities:
 
 ## 4. MVP Slices
 
-0. **Foundation:** in progress — Postgres/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolds exist with refresh tokens, auth bootstrap functions, queue helpers, and idempotent RLS SQL. Local Docker verification is green for typecheck, Biome, contracts, RLS lint, tenant isolation, and PgBouncer; secrets, prod deploy/ops, restore drill, legal sign-offs, and mock path removal remain open.
+0. **Foundation:** in progress — Postgres/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolds exist with refresh tokens, auth bootstrap functions, queue helpers, and idempotent RLS SQL. Fast tests and DB-backed tests are separated; the DB gates require Docker/Postgres/PgBouncer. Secrets, prod deploy/ops, restore drill, and legal sign-offs remain open.
 1. **Dava ERP core:** clients, matters, parties, court files, hearings, deadlines, tasks, notes, basic finance ledger.
 2. **Avukat dashboard UI:** operations panel, matter workspace, deadlines, hearings, documents, UYAP jobs, AI workspace, reports, and settings per `docs/product/avukat-dashboard-ui-plan.md` and SPEC-018.
 3. **Documents:** UDF/PDF/DOCX import, OCR extraction, normalized text, citation spans, viewer.
@@ -92,8 +92,10 @@ Initial skeleton entities:
 ## 6. Immediate Engineering Priorities
 
 - Keep one active scaffold under `hukukai/`; do not treat the mock dashboard/helper as production readiness.
-- Finish the remaining Slice 0 blockers before Slice 1: implement secrets handling, add prod deploy/ops + restore drill, and remove/dev-gate mock production paths.
-- Keep PgBouncer transaction-mode `SET LOCAL app.current_tenant` in CI; the local Docker spike is green through the app-role alias.
+- Finish the development blockers before Slice 1: keep CI split green, keep mock data gated, and wire auth/session/RBAC/audit into the first real business routes.
+- Track pilot/go-live gates separately: secrets handling, prod deploy/ops, restore drill, KVKK/legal sign-offs, staging, and no unguarded mock paths before real tenant data.
+- Keep PgBouncer transaction-mode `SET LOCAL app.current_tenant` in the DB-backed CI job.
+- Continue the Slice 1 vertical path: `dashboard.summary` is DB-backed under tenant RLS and wired to the web dashboard through a server-side adapter; minimal `/login`, logout cookie flow, and route protection exist; Client/Matter/Party/CourtFile/Hearing/Deadline/Task add-or-create + list APIs exist with audit writes; `/davalar`, `/sureler`, and `/durusmalar` now consume their core list/create-or-add APIs. Next add adapters/forms for the matter workspace, parties, court files, and tasks, then complete update/remove lifecycle endpoints.
 - Implement auth/session/RBAC/audit before storing real matter data.
 - Replace mock contracts with Zod/typed RPC schemas and contract-parity tests.
 - Build the web UI against root `DESIGN.md`, `docs/product/avukat-dashboard-ui-plan.md`, and SPEC-018; `/` is the authenticated operation panel, not a landing page or chat-first screen.

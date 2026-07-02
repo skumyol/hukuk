@@ -64,7 +64,7 @@
       <li><span class="tag done">done</span> ADR-003 bridge · ADR-004 RLS · ADR-005 AI/KVKK (DeepSeek default) · ADR-006 residency · ADR-007 money/ledger</li>
       <li><span class="tag done">done</span> UYAP research: portal-assist = only path; kurumsal_ws = enterprise; UDF-Toolkit found <span class="ref">(upstream-references.md)</span></li>
       <li><span class="tag done">done</span> Repo under git; docs wired via <code>docs/00-index.md</code>; launch-blockers tracked <span class="ref">(product/launch-blockers.md)</span></li>
-      <li><span class="tag done">done</span> Critical review recorded: production AI/UYAP/deploy/legal gates remain open; Slice 0 auth/RLS foundation is now locally verified <span class="ref">(plan.md, specs/README.md)</span></li>
+      <li><span class="tag done">done</span> Critical review recorded: production AI/UYAP/deploy/legal gates remain open; Slice 0 remains scaffold maturity until CI and pilot gates are green <span class="ref">(plan.md, specs/README.md)</span></li>
       <li><span class="tag blocked">sign-off</span> Data residency: does a pilot customer require data in Turkey? <span class="ref">(ADR-006)</span></li>
       <li><span class="tag blocked">sign-off</span> AI: DeepSeek per data class (China API public-only, EU/self-host private); ship local-helper in MVP?; NER bar <span class="ref">(ADR-005)</span></li>
       <li><span class="tag blocked">legal</span> KVKK processing/transfer-basis taxonomy: explicit consent where required, but also standard contracts/safeguards and processor registry <span class="ref">(SPEC-001, ADR-005)</span></li>
@@ -87,8 +87,8 @@
       <li><span class="tag done">done</span> Job queue + worker (<strong>Graphile Worker</strong>) with tenant-context-correct enqueue; <code>enqueueInTx</code> for outbox atomicity + <code>dispatchToGraphile</code> post-commit <span class="ref">(SPEC-008)</span></li>
       <li><span class="tag todo">todo</span> SOPS-encrypted secrets / Docker secrets; per-tenant data keys <span class="ref">(D10)</span></li>
       <li><span class="tag todo">todo</span> Deploy/ops: Caddy/TLS, rate limiting, backups + <strong>tested restore</strong>, staging stack <span class="ref">(D28/D22, SPEC-007)</span></li>
-      <li><span class="tag done">done</span> CI gates defined and locally verified: typecheck, Biome 2.x lint, contract-parity, tenant-isolation, PgBouncer spike, and RLS-coverage all pass; AI eval gate deferred to Slice 4 <span class="ref">(D21, SPEC-017)</span></li>
-      <li><span class="tag todo">todo</span> Remove/dev-gate all mock production paths: mock dashboard API/web and helper <code>status:"ready"</code> stub <span class="ref">(launch-blockers T8)</span></li>
+      <li><span class="tag wip">in progress</span> CI gates split: fast unit/contract tests run without infra; DB/RLS/PgBouncer tests run only in the infra-backed job. Verify the GitHub run before marking complete. <span class="ref">(D21, SPEC-007)</span></li>
+      <li><span class="tag done">done</span> Dev-gate mock production paths: mock dashboard API/web require <code>ENABLE_MOCK_DATA=true</code>; helper reports <code>status:"stub"</code>, not ready <span class="ref">(launch-blockers T8)</span></li>
     </ul>
   </section>
 
@@ -98,12 +98,17 @@
     <ul>
       <li><span class="tag todo">todo</span> Contract-first RPC types in <code>packages/contracts</code> <span class="ref">(D11)</span></li>
       <li><span class="tag todo">todo</span> Modular-monolith API + worker split; outbox→Postgres job queue <span class="ref">(D12)</span></li>
-      <li><span class="tag todo">todo</span> CRUD: Client, Matter, Party, CourtFile, Hearing, Deadline, Task <span class="ref">(D13/L4)</span></li>
-      <li><span class="tag todo">todo</span> Deadlines carry <code>source</code> + <code>confirmation</code> (manual/uyap/uets/ai) <span class="ref">(L4)</span></li>
+      <li><span class="tag done">done</span> Real <code>dashboard.summary</code> API reads open matters, today's hearings, at-risk deadlines, UYAP jobs, recent matters, and recent jobs under tenant RLS <span class="ref">(SPEC-002 §7.10)</span></li>
+      <li><span class="tag done">done</span> Thin CRUD foundation: Client/Matter create+list plus Party/CourtFile/Hearing/Deadline/Task add-or-create + list endpoints are implemented with RLS and audit writes <span class="ref">(D13/L4)</span></li>
+      <li><span class="tag todo">todo</span> Complete mutation lifecycle: update/remove endpoints for core Dava entities with soft-delete/legal-hold behavior <span class="ref">(SPEC-001, SPEC-002)</span></li>
+      <li><span class="tag done">done</span> Deadlines carry <code>source</code> + <code>confirmation</code>; manual entries are confirmed, UYAP/UETS/AI entries start as needs-review <span class="ref">(L4)</span></li>
       <li><span class="tag todo">todo</span> Notes (legal_source vs operational); operational steers AI, never cited</li>
       <li><span class="tag todo">todo</span> Fee/Expense in <strong>bigint kuruş</strong> + ledger <span class="ref">(ADR-007)</span></li>
       <li><span class="tag blocked">lawyer</span> Deadline (süre) engine + legal calculators (harç/masraf/faiz/vekalet) — deterministic; blocked on lawyer rule/tariff fixtures <span class="ref">(D31, SPEC-013)</span></li>
-      <li><span class="tag wip">in progress</span> Web dashboard shell wired to mock contracts + SPEC-018 screen map <span class="ref">(L9, SPEC-018)</span></li>
+      <li><span class="tag done">done</span> Minimal web login/logout: <code>/login</code> exchanges a Kratos session token for API JWT cookies; app shell can clear the session <span class="ref">(SPEC-006)</span></li>
+      <li><span class="tag done">done</span> Web route protection redirects app routes to <code>/login</code> unless a session cookie, dev access token, or explicit mock mode is present <span class="ref">(SPEC-006, SPEC-018)</span></li>
+      <li><span class="tag done">done</span> Web dashboard consumes <code>dashboard.summary</code> through a server-side API adapter using <code>hukukai_access_token</code> or <code>HUKUKAI_DEV_ACCESS_TOKEN</code> <span class="ref">(L9, SPEC-018)</span></li>
+      <li><span class="tag wip">in progress</span> Web core flows consume live APIs: <code>/davalar</code> uses Client/Matter list+create, <code>/sureler</code> uses Deadline list+add, and <code>/durusmalar</code> uses Hearing list+add; Party/CourtFile/Task and matter workspace adapters remain <span class="ref">(SPEC-018)</span></li>
       <li><span class="tag todo">todo</span> Notifications + calendar: deadline/hearing alerts (in-app/email/SMS), iCal feed <span class="ref">(D24/D25, SPEC-009)</span></li>
       <li><span class="tag todo">todo</span> Real-time web updates via SSE → query invalidation <span class="ref">(D26, SPEC-010)</span></li>
       <li><span class="tag todo">todo</span> Tenant onboarding / data import (CSV + batch UDF) <span class="ref">(D30, SPEC-011)</span></li>
