@@ -11,10 +11,15 @@ import type {
   Job,
   JudicialBranch,
   JwtClaims,
+  LedgerAccount,
+  LedgerEntry,
+  LedgerEntryType,
   LoginResult,
   Matter,
   MatterKind,
   MatterStatus,
+  Note,
+  NoteType,
   Party,
   PartyRole,
   Task,
@@ -239,6 +244,119 @@ export type TaskListRequest = ListParams & {
 };
 
 export type TaskListResponse = Page<Task>;
+
+// --- Single-entity fetch ---
+
+export type MatterGetResponse = Matter;
+
+// --- Update/remove lifecycle (SPEC-001, SPEC-002) ---
+
+export type RemoveResponse = { deleted: true };
+
+export type MatterUpdateRequest = {
+  title?: string;
+  status?: MatterStatus;
+  ownerUserId?: string | null;
+  referenceCode?: string | null;
+};
+
+export type MatterUpdateResponse = { updatedAt: string };
+
+export type DeadlineUpdateRequest = {
+  label?: string;
+  dueAt?: string;
+  basis?: string | null;
+  completedAt?: string | null;
+};
+
+export type DeadlineUpdateResponse = { updatedAt: string };
+
+export type HearingUpdateRequest = {
+  location?: string | null;
+  kind?: string | null;
+  outcome?: string | null;
+};
+
+export type HearingUpdateResponse = { updatedAt: string };
+
+export type TaskUpdateRequest = {
+  title?: string;
+  status?: TaskStatus;
+  assigneeUserId?: string | null;
+  dueAt?: string | null;
+  priority?: number;
+};
+
+export type TaskUpdateResponse = { updatedAt: string };
+
+// --- Notes (SPEC-001 §6.5) ---
+
+export type NoteAddRequest = {
+  matterId: string;
+  type: NoteType;
+  body: string;
+};
+
+export type NoteAddResponse = {
+  id: string;
+  createdAt: string;
+};
+
+export type NoteListRequest = ListParams & {
+  matterId?: string;
+  type?: NoteType;
+};
+
+export type NoteListResponse = Page<Note>;
+
+// --- Finance & ledger (SPEC-001 §6.11, ADR-007) ---
+
+export type LedgerAccountCreateRequest = {
+  matterId?: string;
+  clientId?: string;
+  name: string;
+};
+
+export type LedgerAccountCreateResponse = {
+  id: string;
+  createdAt: string;
+};
+
+export type LedgerAccountListRequest = ListParams & {
+  matterId?: string;
+  clientId?: string;
+};
+
+export type LedgerAccountListResponse = Page<LedgerAccount>;
+
+export type LedgerEntryAddRequest = {
+  accountId: string;
+  entryType: LedgerEntryType;
+  amountKurus: number;
+  memo?: string;
+  valueDate?: string;
+  sourceRef?: string;
+};
+
+export type LedgerEntryAddResponse = {
+  id: string;
+  createdAt: string;
+};
+
+export type LedgerEntryListRequest = ListParams & {
+  accountId?: string;
+  matterId?: string;
+  entryType?: LedgerEntryType;
+};
+
+export type LedgerEntryListResponse = Page<LedgerEntry>;
+
+export type LedgerBalanceResponse = {
+  accountId: string;
+  balanceKurus: number;
+  currency: string;
+  entryCount: number;
+};
 
 export type DashboardMetric = {
   label: string;

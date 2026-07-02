@@ -213,6 +213,34 @@ export type Note = {
   updatedAt: ISODateTime;
 };
 
+// SPEC-001 §6.11 — Finance & ledger (ADR-007: money is integer kuruş, append-only ledger)
+
+export type LedgerAccount = {
+  id: UUID;
+  tenantId: UUID;
+  matterId?: UUID;
+  clientId?: UUID;
+  name: string;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+};
+
+export type LedgerEntry = {
+  id: UUID;
+  tenantId: UUID;
+  accountId: UUID;
+  entryType: LedgerEntryType;
+  amountKurus: number;
+  currency: string;
+  occurredAt: ISODateTime;
+  valueDate?: string;
+  sourceRef?: string;
+  memo?: string;
+  createdByUserId?: UUID;
+  reversalOfId?: UUID;
+  createdAt: ISODateTime;
+};
+
 export type Document = {
   id: UUID;
   tenantId: UUID;
