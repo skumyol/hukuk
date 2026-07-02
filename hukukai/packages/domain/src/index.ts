@@ -11,25 +11,39 @@ export type PackageCode = "starter" | "growth" | "enterprise";
 export type UserRole = "admin" | "avukat" | "katip" | "stajyer" | "muhasebe";
 export type MatterKind = "litigation" | "advisory" | "mediation" | "enforcement";
 export type MatterStatus = "open" | "waiting" | "closed" | "archived";
-export type ClientKind = "person" | "company";
-export type PartyRole = "plaintiff" | "defendant" | "creditor" | "debtor" | "intervener" | "third_party";
+export type ClientKind = "person" | "organization";
+export type PartyRole =
+  | "davaci"
+  | "davali"
+  | "vekil"
+  | "muvekkil"
+  | "ucuncu_kisi"
+  | "tanik"
+  | "bilirkisi";
 export type JudicialBranch =
-  | "civil"
-  | "criminal"
-  | "administrative"
-  | "tax"
-  | "labor"
-  | "commercial"
-  | "family"
-  | "enforcement";
+  | "hukuk"
+  | "ceza"
+  | "idare"
+  | "vergi"
+  | "icra"
+  | "anayasa"
+  | "bolge_adliye"
+  | "yargitay"
+  | "danistay";
 export type DeadlineSource = "manual" | "uyap" | "uets" | "ai_suggested";
 export type DeadlineConfirmation = "confirmed" | "needs_review";
-export type TaskStatus = "todo" | "in_progress" | "done" | "cancelled";
-export type NoteType = "legal_source" | "user_note" | "ai_generated" | "system";
-export type DocStatus = "uploaded" | "processing" | "ready" | "error" | "quarantined";
-export type DocSourceKind = "upload" | "uyap" | "email" | "scan";
-export type AiVerification = "verified" | "unverified" | "contradicted";
-export type AiDataClass = "public" | "internal" | "confidential" | "restricted";
+export type TaskStatus = "todo" | "in_progress" | "blocked" | "done" | "cancelled";
+export type NoteType = "legal_source" | "operational";
+export type DocStatus =
+  | "uploaded"
+  | "processing"
+  | "ready"
+  | "needs_review"
+  | "failed"
+  | "quarantined";
+export type DocSourceKind = "upload" | "uyap" | "uets" | "generated";
+export type AiVerification = "verified" | "warning" | "rejected" | "unverified";
+export type AiDataClass = "public" | "private";
 export type JobKind =
   | "document_process"
   | "uyap_portal_assist"
@@ -41,11 +55,32 @@ export type JobKind =
   | "transcribe"
   | "export"
   | "backup";
-export type JobStatus = "draft" | "queued" | "awaiting_user" | "running" | "succeeded" | "failed" | "cancelled";
-export type ConsentScope = "ai_processing" | "data_transfer" | "marketing" | "profiling";
-export type LegalBasis = "consent" | "contract" | "legal_obligation" | "vital_interest" | "public_task" | "legitimate_interest";
-export type TransferBasis = "adequacy" | "scc" | "bcr" | "derogation" | "none";
-export type LedgerEntryType = "debit" | "credit" | "fee" | "payment" | "adjustment" | "reversal";
+export type JobStatus =
+  | "draft"
+  | "queued"
+  | "awaiting_user"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+export type ConsentScope = "cloud_ai" | "cloud_ocr" | "data_processing" | "marketing";
+export type LegalBasis =
+  | "explicit_consent"
+  | "contract"
+  | "legal_obligation"
+  | "legitimate_interest"
+  | "establish_exercise_defense_claims"
+  | "public_data"
+  | "other";
+export type TransferBasis =
+  | "none"
+  | "explicit_consent"
+  | "standard_contract"
+  | "undertaking"
+  | "bcr"
+  | "adequacy"
+  | "other_safeguard";
+export type LedgerEntryType = "fee" | "expense" | "collection" | "adjustment" | "reversal";
 
 export type Tenant = {
   id: UUID;

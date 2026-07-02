@@ -34,7 +34,16 @@ export type RefreshRequest = {
 
 export type RefreshResponse = {
   accessToken: string;
+  refreshToken: string;
   claims: JwtClaims;
+};
+
+export type LogoutRequest = {
+  refreshToken?: string;
+};
+
+export type LogoutResponse = {
+  revoked: true;
 };
 
 // Re-export auth types for convenience

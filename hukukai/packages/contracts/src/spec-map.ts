@@ -18,11 +18,7 @@ export type SpecId =
   | "SPEC-017"
   | "SPEC-018";
 
-export type ImplementationStatus =
-  | "scaffold"
-  | "blocked_legal"
-  | "blocked_signoff"
-  | "deferred";
+export type ImplementationStatus = "scaffold" | "blocked_legal" | "blocked_signoff" | "deferred";
 
 export type SpecCodeMap = {
   spec: SpecId;
