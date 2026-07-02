@@ -20,6 +20,8 @@ import type {
   MatterStatus,
   Note,
   NoteType,
+  Notification,
+  NotificationPref,
   Party,
   PartyRole,
   Task,
@@ -356,6 +358,73 @@ export type LedgerBalanceResponse = {
   balanceKurus: number;
   currency: string;
   entryCount: number;
+};
+
+// --- Notifications & calendar (SPEC-009) ---
+
+export type NotificationListRequest = ListParams & {
+  unreadOnly?: boolean;
+};
+
+export type NotificationListResponse = Page<Notification>;
+
+export type NotificationMarkReadRequest = {
+  id: string;
+};
+
+export type NotificationMarkReadResponse = {
+  id: string;
+  readAt: string;
+};
+
+export type NotificationPrefGetRequest = {
+  kind?: string;
+};
+
+export type NotificationPrefGetResponse = {
+  items: NotificationPref[];
+};
+
+export type NotificationPrefUpdateRequest = {
+  kind: string;
+  inApp?: boolean;
+  email?: boolean;
+  sms?: boolean;
+  digest?: "off" | "daily" | "weekly";
+};
+
+export type NotificationPrefUpdateResponse = {
+  id: string;
+  updatedAt: string;
+};
+
+export type CalendarTokenCreateResponse = {
+  id: string;
+  token: string;
+  createdAt: string;
+};
+
+export type CalendarTokenRevokeRequest = {
+  id: string;
+};
+
+export type CalendarTokenRevokeResponse = {
+  id: string;
+  revokedAt: string;
+};
+
+export type CalendarEvent = {
+  uid: string;
+  title: string;
+  description?: string;
+  startAt: string;
+  endAt?: string;
+  location?: string;
+  url?: string;
+};
+
+export type CalendarFeedResponse = {
+  ics: string;
 };
 
 export type DashboardMetric = {

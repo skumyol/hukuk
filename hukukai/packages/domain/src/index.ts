@@ -241,6 +241,51 @@ export type LedgerEntry = {
   createdAt: ISODateTime;
 };
 
+// SPEC-009 — Notifications & calendar
+
+export type NotificationKind =
+  | "deadline_due"
+  | "hearing_soon"
+  | "job_done"
+  | "uyap_needs_confirm"
+  | "document_processed";
+
+export type Notification = {
+  id: UUID;
+  tenantId: UUID;
+  userId: UUID;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  resourceType?: string;
+  resourceId?: UUID;
+  channels?: string[];
+  readAt?: ISODateTime;
+  createdAt: ISODateTime;
+};
+
+export type NotificationPref = {
+  id: UUID;
+  tenantId: UUID;
+  userId: UUID;
+  kind: string;
+  inApp: boolean;
+  email: boolean;
+  sms: boolean;
+  digest: "off" | "daily" | "weekly";
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+};
+
+export type CalendarToken = {
+  id: UUID;
+  tenantId: UUID;
+  userId: UUID;
+  token: string;
+  createdAt: ISODateTime;
+  revokedAt?: ISODateTime;
+};
+
 export type Document = {
   id: UUID;
   tenantId: UUID;
