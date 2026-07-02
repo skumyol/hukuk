@@ -1,7 +1,14 @@
 import Link from "next/link";
+import type * as React from "react";
 import { navItems } from "./dashboard-data";
 
-export function AppShell({ activeRoute, children }: { activeRoute: string; children: any }) {
+export function AppShell({
+  activeRoute,
+  children,
+}: {
+  activeRoute: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="app-shell">
       <aside className="side-nav" aria-label="Ana navigasyon">
@@ -27,8 +34,8 @@ export function AppShell({ activeRoute, children }: { activeRoute: string; child
             </Link>
           ))}
         </nav>
-        <div className="helper-card" aria-label="Native helper durumu">
-          <span className="status-light status-light--success" />
+        <div className="helper-card" role="status" aria-label="Native helper durumu">
+          <span className="status-light status-light--success" aria-hidden="true" />
           <div>
             <strong>Helper bağlı</strong>
             <span>UYAP okuma yetkisi aktif</span>
@@ -66,16 +73,25 @@ export function StatusBadge({
   children,
 }: {
   tone?: "neutral" | "success" | "warning" | "danger" | "info";
-  children: any;
+  children: React.ReactNode;
 }) {
   return <span className={`badge badge--${tone}`}>{children}</span>;
 }
 
-export function DocketRail({ tone = "neutral" }: { tone?: "neutral" | "success" | "warning" | "danger" }) {
+export function DocketRail({
+  tone = "neutral",
+}: {
+  tone?: "neutral" | "success" | "warning" | "danger";
+}) {
   return <span className={`docket-rail docket-rail--${tone}`} aria-hidden="true" />;
 }
 
-export function SourceBadge({ source }: { source: "manual" | "UYAP" | "UETS" | "AI" | "upload" | "generated" }) {
-  const tone = source === "manual" || source === "upload" ? "neutral" : source === "AI" ? "warning" : "info";
+export function SourceBadge({
+  source,
+}: {
+  source: "manual" | "UYAP" | "UETS" | "AI" | "upload" | "generated";
+}) {
+  const tone =
+    source === "manual" || source === "upload" ? "neutral" : source === "AI" ? "warning" : "info";
   return <StatusBadge tone={tone}>{source}</StatusBadge>;
 }

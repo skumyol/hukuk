@@ -96,9 +96,19 @@ export const navItems = [
 
 export const metrics: DashboardMetric[] = [
   { label: "Açık dava", value: "84", detail: "12 dosyada bu hafta işlem var", tone: "info" },
-  { label: "Bugünkü duruşma", value: "5", detail: "2 hazırlık eksikliği görünüyor", tone: "warning" },
+  {
+    label: "Bugünkü duruşma",
+    value: "5",
+    detail: "2 hazırlık eksikliği görünüyor",
+    tone: "warning",
+  },
   { label: "Riskli süre", value: "7", detail: "3 adet T-1 veya bugün", tone: "danger" },
-  { label: "Onay bekleyen UYAP işi", value: "3", detail: "1 başarısız, yeniden denenebilir", tone: "warning" },
+  {
+    label: "Onay bekleyen UYAP işi",
+    value: "3",
+    detail: "1 başarısız, yeniden denenebilir",
+    tone: "warning",
+  },
 ];
 
 export const workQueue: WorkItem[] = [
@@ -375,11 +385,13 @@ export const scaffoldScreens = {
   "/raporlar": {
     title: "Raporlar",
     purpose: "Büro düzeyinde operasyonel görünümü incele.",
-    primaryState: "Süre, duruşma, iş yükü, UYAP, AI ve finans raporları ana hatlarıyla yerleştirildi.",
+    primaryState:
+      "Süre, duruşma, iş yükü, UYAP, AI ve finans raporları ana hatlarıyla yerleştirildi.",
   },
   "/ayarlar": {
     title: "Ayarlar",
-    purpose: "Kullanıcıları, büro profilini, helper eşleşmesini, bildirimleri, AI ve denetim ayarlarını yönet.",
+    purpose:
+      "Kullanıcıları, büro profilini, helper eşleşmesini, bildirimleri, AI ve denetim ayarlarını yönet.",
     primaryState: "Rol kısıtlı ayarlar ve onay durumları hazırlandı.",
   },
 } as const;

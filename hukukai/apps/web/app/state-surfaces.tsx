@@ -14,7 +14,9 @@ export function ScreenStateGrid() {
     <section className="state-grid" aria-label="Backend bağlama durumları">
       {states.map(([title, body]) => (
         <article className="state-card" key={title}>
-          <StatusBadge tone={title === "Yetki yok" || title === "API yok" ? "danger" : "info"}>{title}</StatusBadge>
+          <StatusBadge tone={title === "Yetki yok" || title === "API yok" ? "danger" : "info"}>
+            {title}
+          </StatusBadge>
           <p>{body}</p>
         </article>
       ))}
@@ -23,10 +25,12 @@ export function ScreenStateGrid() {
 }
 
 export function SkeletonRows({ rows = 4 }: { rows?: number }) {
+  const skeletonRows = Array.from({ length: rows }, (_, row) => `skeleton-row-${row + 1}`);
+
   return (
-    <div className="skeleton-stack" aria-label="Yükleniyor">
-      {Array.from({ length: rows }).map((_, index) => (
-        <span className="skeleton-row" key={index} />
+    <div className="skeleton-stack" role="status" aria-label="Yükleniyor">
+      {skeletonRows.map((rowKey) => (
+        <span className="skeleton-row" key={rowKey} />
       ))}
     </div>
   );

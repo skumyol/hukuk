@@ -8,7 +8,9 @@ export default function DashboardPage() {
         <section className="page-heading">
           <div>
             <h1>Operasyon Paneli</h1>
-            <p>Bugün risk yaratan dosya, süre, duruşma, belge ve UYAP işlerini tek masada izleyin.</p>
+            <p>
+              Bugün risk yaratan dosya, süre, duruşma, belge ve UYAP işlerini tek masada izleyin.
+            </p>
           </div>
           <button className="primary-button" type="button">
             Yeni dava
@@ -18,7 +20,15 @@ export default function DashboardPage() {
         <section className="metric-grid" aria-label="Günlük özet">
           {metrics.map((metric) => (
             <article className="metric-panel" key={metric.label}>
-              <DocketRail tone={metric.tone === "danger" ? "danger" : metric.tone === "warning" ? "warning" : "neutral"} />
+              <DocketRail
+                tone={
+                  metric.tone === "danger"
+                    ? "danger"
+                    : metric.tone === "warning"
+                      ? "warning"
+                      : "neutral"
+                }
+              />
               <span>{metric.label}</span>
               <strong>{metric.value}</strong>
               <p>{metric.detail}</p>
@@ -38,7 +48,15 @@ export default function DashboardPage() {
             <div className="queue-list">
               {workQueue.map((item) => (
                 <article className="queue-row" key={item.id}>
-                  <DocketRail tone={item.risk === "overdue" ? "danger" : item.confirmation === "needs_review" ? "warning" : "success"} />
+                  <DocketRail
+                    tone={
+                      item.risk === "overdue"
+                        ? "danger"
+                        : item.confirmation === "needs_review"
+                          ? "warning"
+                          : "success"
+                    }
+                  />
                   <div>
                     <strong>{item.title}</strong>
                     <span>{item.matter}</span>
@@ -85,7 +103,9 @@ export default function DashboardPage() {
                     <strong>{hearing.matter}</strong>
                     <span>{hearing.court}</span>
                   </div>
-                  <StatusBadge tone={hearing.prep === "Hazır" ? "success" : "warning"}>{hearing.prep}</StatusBadge>
+                  <StatusBadge tone={hearing.prep === "Hazır" ? "success" : "warning"}>
+                    {hearing.prep}
+                  </StatusBadge>
                 </div>
               ))}
             </div>
@@ -129,7 +149,15 @@ export default function DashboardPage() {
                       {review.matter} · {review.citation}
                     </span>
                   </div>
-                  <StatusBadge tone={review.state === "verified" ? "success" : review.state === "rejected" ? "danger" : "warning"}>
+                  <StatusBadge
+                    tone={
+                      review.state === "verified"
+                        ? "success"
+                        : review.state === "rejected"
+                          ? "danger"
+                          : "warning"
+                    }
+                  >
                     {review.state}
                   </StatusBadge>
                 </div>

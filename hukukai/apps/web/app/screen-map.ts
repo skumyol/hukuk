@@ -53,7 +53,8 @@ export const webScreenMap: WebScreenDescriptor[] = [
   {
     route: "/davalar/[matterId]",
     label: "Dava Çalışma Alanı",
-    purpose: "One-matter workspace with tabs, status, risk, UYAP, documents, deadlines, and AI context.",
+    purpose:
+      "One-matter workspace with tabs, status, risk, UYAP, documents, deadlines, and AI context.",
     specs: ["SPEC-002", "SPEC-003", "SPEC-004", "SPEC-009", "SPEC-010", "SPEC-013", "SPEC-018"],
     requiredStates: allRequiredStates,
     status: "scaffold",
@@ -65,7 +66,8 @@ export const webScreenMap: WebScreenDescriptor[] = [
     specs: ["SPEC-002", "SPEC-009", "SPEC-013", "SPEC-018"],
     requiredStates: allRequiredStates,
     status: "blocked_legal",
-    blockedBy: "Awaiting lawyer-approved fixtures for docs/product/avukat-gorusme-sure-hesaplama.md",
+    blockedBy:
+      "Awaiting lawyer-approved fixtures for docs/product/avukat-gorusme-sure-hesaplama.md",
   },
   {
     route: "/durusmalar",
@@ -110,7 +112,8 @@ export const webScreenMap: WebScreenDescriptor[] = [
   {
     route: "/ayarlar",
     label: "Ayarlar",
-    purpose: "Büro, users, permissions, helper pairing, notification, AI, data residency, and audit settings.",
+    purpose:
+      "Büro, users, permissions, helper pairing, notification, AI, data residency, and audit settings.",
     specs: ["SPEC-001", "SPEC-003", "SPEC-006", "SPEC-007", "SPEC-018"],
     requiredStates: allRequiredStates,
     status: "scaffold",

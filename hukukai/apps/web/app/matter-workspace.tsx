@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AppShell, DocketRail, SourceBadge, StatusBadge } from "./app-shell";
-import { aiReviews, deadlineRows, documentRows, hearings, matterRows, uyapJobs } from "./dashboard-data";
+import { aiReviews, deadlineRows, documentRows, hearings, matterRows } from "./dashboard-data";
 
 const tabs = [
   ["Özet", "/davalar/kaya-insaat"],
@@ -37,7 +37,12 @@ export function MatterWorkspace({ activeTab = "Özet" }: { activeTab?: string })
 
         <nav className="tab-strip" aria-label="Dava çalışma alanı sekmeleri">
           {tabs.map(([label, href]) => (
-            <Link className="tab-item" data-active={activeTab === label || undefined} href={href} key={label}>
+            <Link
+              className="tab-item"
+              data-active={activeTab === label || undefined}
+              href={href}
+              key={label}
+            >
               {label}
             </Link>
           ))}
@@ -82,7 +87,15 @@ export function MatterWorkspace({ activeTab = "Özet" }: { activeTab?: string })
                       <strong>{review.title}</strong>
                       <span>{review.citation}</span>
                     </div>
-                    <StatusBadge tone={review.state === "verified" ? "success" : review.state === "rejected" ? "danger" : "warning"}>
+                    <StatusBadge
+                      tone={
+                        review.state === "verified"
+                          ? "success"
+                          : review.state === "rejected"
+                            ? "danger"
+                            : "warning"
+                      }
+                    >
                       {review.state}
                     </StatusBadge>
                   </div>
@@ -123,7 +136,9 @@ function DocumentWorkbench() {
         {documentRows.map((doc) => (
           <article className="document-row" key={doc.title}>
             <strong>{doc.title}</strong>
-            <span>{doc.type} · OCR {doc.ocr}</span>
+            <span>
+              {doc.type} · OCR {doc.ocr}
+            </span>
             <SourceBadge source={doc.source} />
           </article>
         ))}
@@ -132,8 +147,8 @@ function DocumentWorkbench() {
         <div className="viewer-page">
           <span className="mono">PDF s. 12</span>
           <p>
-            Davalı tarafın ödeme itirazı ve teslim tutanakları bu sayfada karşılaştırılır. Atıf çipleri
-            backend bağlandığında sayfa ve metin aralığına gider.
+            Davalı tarafın ödeme itirazı ve teslim tutanakları bu sayfada karşılaştırılır. Atıf
+            çipleri backend bağlandığında sayfa ve metin aralığına gider.
           </p>
           <button className="citation-chip" type="button">
             PDF s. 12, paragraf 3
@@ -227,9 +242,13 @@ function HearingWorkbench() {
             <span className="time-pill">{hearing.time}</span>
             <div>
               <strong>{hearing.matter}</strong>
-              <span>{hearing.court} · {hearing.owner}</span>
+              <span>
+                {hearing.court} · {hearing.owner}
+              </span>
             </div>
-            <StatusBadge tone={hearing.prep === "Hazır" ? "success" : "warning"}>{hearing.prep}</StatusBadge>
+            <StatusBadge tone={hearing.prep === "Hazır" ? "success" : "warning"}>
+              {hearing.prep}
+            </StatusBadge>
           </div>
         ))}
       </div>
@@ -238,15 +257,30 @@ function HearingWorkbench() {
 }
 
 function TaskWorkbench() {
-  return <PlaceholderPanel title="Görevler" body="Atama, durum, son tarih ve kaynak belge bağlantıları için hazır görev listesi." />;
+  return (
+    <PlaceholderPanel
+      title="Görevler"
+      body="Atama, durum, son tarih ve kaynak belge bağlantıları için hazır görev listesi."
+    />
+  );
 }
 
 function NotesWorkbench() {
-  return <PlaceholderPanel title="Notlar" body="Operasyonel notlar ve hukuki kaynak notları farklı türlerle gösterilecek." />;
+  return (
+    <PlaceholderPanel
+      title="Notlar"
+      body="Operasyonel notlar ve hukuki kaynak notları farklı türlerle gösterilecek."
+    />
+  );
 }
 
 function FinanceWorkbench() {
-  return <PlaceholderPanel title="Finans" body="Masraf, gider avansı ve vekalet ücreti kayıtları kuruş bazlı ledger modeline bağlanacak." />;
+  return (
+    <PlaceholderPanel
+      title="Finans"
+      body="Masraf, gider avansı ve vekalet ücreti kayıtları kuruş bazlı ledger modeline bağlanacak."
+    />
+  );
 }
 
 function AiWorkbench() {
@@ -266,9 +300,15 @@ function AiWorkbench() {
           edilmeden kesin bilgi olarak gösterilmez.
         </p>
         <div className="citation-row">
-          <button className="citation-chip" type="button">PDF s. 12</button>
-          <button className="citation-chip" type="button">UDF s. 2</button>
-          <button className="citation-chip citation-chip--warning" type="button">Düşük güven OCR</button>
+          <button className="citation-chip" type="button">
+            PDF s. 12
+          </button>
+          <button className="citation-chip" type="button">
+            UDF s. 2
+          </button>
+          <button className="citation-chip citation-chip--warning" type="button">
+            Düşük güven OCR
+          </button>
         </div>
       </div>
     </section>
@@ -289,7 +329,15 @@ function PlaceholderPanel({ title, body }: { title: string; body: string }) {
   );
 }
 
-function Fact({ label, value, tone }: { label: string; value: string; tone: "success" | "warning" | "danger" | "info" }) {
+function Fact({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone: "success" | "warning" | "danger" | "info";
+}) {
   return (
     <article className="fact-card">
       <span>{label}</span>

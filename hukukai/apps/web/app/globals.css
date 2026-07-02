@@ -391,17 +391,17 @@ button:disabled {
   overflow: hidden;
 }
 
-.panel--flush .panel-header {
-  padding: 16px;
-  border-bottom: 1px solid var(--color-border);
-}
-
 .panel-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 14px;
+}
+
+.panel--flush .panel-header {
+  padding: 16px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .panel-header h2 {
@@ -779,7 +779,8 @@ button:disabled {
   min-height: 440px;
   background:
     linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(90deg, transparent 0 8%, rgba(18, 50, 74, 0.05) 8% 8.4%, transparent 8.4%) border-box;
+    linear-gradient(90deg, transparent 0 8%, rgba(18, 50, 74, 0.05) 8% 8.4%, transparent 8.4%)
+    border-box;
 }
 
 .viewer-page {

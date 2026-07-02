@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { AppShell, DocketRail, SourceBadge, StatusBadge } from "./app-shell";
 import {
-  deadlineRows,
   documentRows,
   matterRows,
   scaffoldScreens,
@@ -80,7 +79,7 @@ function MattersSurface({ title }: { title: string }) {
   return (
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
-      <div className="filter-bar" aria-label="Dava filtreleri">
+      <div className="filter-bar" role="toolbar" aria-label="Dava filtreleri">
         {["Durum", "Avukat", "Mahkeme", "Risk", "Süre durumu", "UYAP"].map((filter) => (
           <button className="filter-chip" key={filter} type="button">
             {filter}
@@ -97,9 +96,14 @@ function DeadlinesSurface({ title }: { title: string }) {
   return (
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
-      <div className="mode-switch" aria-label="Süre görünümü">
+      <div className="mode-switch" role="tablist" aria-label="Süre görünümü">
         {["Tablo", "Takvim", "Risk grupları"].map((mode, index) => (
-          <button className="mode-button" data-active={index === 0 || undefined} key={mode} type="button">
+          <button
+            className="mode-button"
+            data-active={index === 0 || undefined}
+            key={mode}
+            type="button"
+          >
             {mode}
           </button>
         ))}
@@ -121,9 +125,14 @@ function HearingsSurface({ title }: { title: string }) {
   return (
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
-      <div className="mode-switch" aria-label="Duruşma görünümü">
+      <div className="mode-switch" role="tablist" aria-label="Duruşma görünümü">
         {["Bugün", "Hafta", "Takvim", "Tablo"].map((mode, index) => (
-          <button className="mode-button" data-active={index === 0 || undefined} key={mode} type="button">
+          <button
+            className="mode-button"
+            data-active={index === 0 || undefined}
+            key={mode}
+            type="button"
+          >
             {mode}
           </button>
         ))}
@@ -134,9 +143,7 @@ function HearingsSurface({ title }: { title: string }) {
             <span className="time-pill">{["09:40", "11:15", "14:30"][index]}</span>
             <div>
               <strong>{item.matter}</strong>
-              <span>
-                {item.owner} · hazırlık durumu ve ilgili belgeler
-              </span>
+              <span>{item.owner} · hazırlık durumu ve ilgili belgeler</span>
             </div>
             <button className="table-action" type="button">
               Ara karar ekle
@@ -175,7 +182,10 @@ function DocumentsSurface({ title }: { title: string }) {
         <aside className="panel document-meta">
           <h2>Metaveri</h2>
           <StatusBadge tone="warning">OCR düşük güven</StatusBadge>
-          <p>İşleniyor, hazır, inceleme gerekli ve başarısız durumları belge listesinde görünür kalır.</p>
+          <p>
+            İşleniyor, hazır, inceleme gerekli ve başarısız durumları belge listesinde görünür
+            kalır.
+          </p>
         </aside>
       </div>
     </section>
@@ -236,17 +246,27 @@ function AiSurface({ title }: { title: string }) {
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
       <div className="ai-workspace">
-        <div className="mode-switch mode-switch--vertical" aria-label="AI modları">
-          {["Soru-cevap", "Eksik belge", "Dilekçe taslağı", "İçtihat/mevzuat"].map((mode, index) => (
-            <button className="mode-button" data-active={index === 0 || undefined} key={mode} type="button">
-              {mode}
-            </button>
-          ))}
+        <div className="mode-switch mode-switch--vertical" role="tablist" aria-label="AI modları">
+          {["Soru-cevap", "Eksik belge", "Dilekçe taslağı", "İçtihat/mevzuat"].map(
+            (mode, index) => (
+              <button
+                className="mode-button"
+                data-active={index === 0 || undefined}
+                key={mode}
+                type="button"
+              >
+                {mode}
+              </button>
+            ),
+          )}
         </div>
         <article className="ai-answer">
           <StatusBadge tone="success">verified</StatusBadge>
           <h3>Kaynaklı yanıt</h3>
-          <p>Yanıt, özel dosya verisi maskelendikten sonra üretilir ve her iddia citation chip ile gelir.</p>
+          <p>
+            Yanıt, özel dosya verisi maskelendikten sonra üretilir ve her iddia citation chip ile
+            gelir.
+          </p>
           <div className="citation-row">
             <button className="citation-chip" type="button">
               PDF s. 12
@@ -270,7 +290,15 @@ function AiSurface({ title }: { title: string }) {
 }
 
 function ReportsSurface({ title }: { title: string }) {
-  const reports = ["Süre riski", "Duruşma yükü", "Personel iş yükü", "Dosya durumu", "UYAP geçmişi", "Belge hataları", "Finans özeti"];
+  const reports = [
+    "Süre riski",
+    "Duruşma yükü",
+    "Personel iş yükü",
+    "Dosya durumu",
+    "UYAP geçmişi",
+    "Belge hataları",
+    "Finans özeti",
+  ];
   return (
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
@@ -351,7 +379,9 @@ function MattersTable() {
               <td>{matter.hearing}</td>
               <td>{matter.deadline}</td>
               <td>
-                <StatusBadge tone={matter.risk === "high" ? "danger" : "warning"}>{matter.risk}</StatusBadge>
+                <StatusBadge tone={matter.risk === "high" ? "danger" : "warning"}>
+                  {matter.risk}
+                </StatusBadge>
               </td>
               <td>{matter.uyap}</td>
             </tr>
