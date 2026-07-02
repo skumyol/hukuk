@@ -12,5 +12,6 @@ export const helperCapabilities: NativeHelperCapability[] = [
 
 export const helperCapabilityStatus = {
   status: "stub",
-  reason: "SPEC-003 pairing, Origin/Host validation, sessionKey, and command execution are not implemented yet.",
+  reason:
+    "SPEC-003 pairing, Origin/Host validation, sessionKey, and command execution are not implemented yet.",
 } as const;
