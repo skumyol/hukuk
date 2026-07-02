@@ -1,4 +1,4 @@
-import { mockDashboard } from "@hukukai/contracts";
+import { mockDashboard, routeRegistry } from "@hukukai/contracts";
 import { apiModuleRegistry } from "./modules";
 import {
   addLedgerEntry,
@@ -76,7 +76,13 @@ import {
   revokeCalendarToken,
   updateNotificationPref,
 } from "./modules/notifications/crud";
-import { ErrorCodes, error, handleError, success } from "./modules/shared/error-envelope";
+import {
+  ErrorCodes,
+  error,
+  handleError,
+  success,
+  validateWithSchema,
+} from "./modules/shared/error-envelope";
 import { workerRegistry } from "./workers";
 
 const port = Number(process.env.PORT ?? 4000);
@@ -106,7 +112,7 @@ function paramsObject(req: Request): Record<string, string> {
 }
 
 // SPEC-002 §3 — RPC-style API surface
-const routes: RouteDef[] = [
+export const routes: RouteDef[] = [
   // Health (public, no auth)
   {
     method: "GET",
@@ -649,6 +655,11 @@ const routes: RouteDef[] = [
   },
 ];
 
+// Build a schema lookup map from the contract route registry (D11)
+const schemaByPattern = new Map(
+  routeRegistry.filter((r) => r.requestSchema).map((r) => [r.pattern, r.requestSchema]),
+);
+
 async function handleRequest(req: AuthedRequest): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname;
@@ -700,6 +711,22 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
       return Response.json(error(err.code, err.message), { status });
     }
     throw err;
+  }
+
+  // Pre-validate request body against contract schema (D11)
+  if (method === "POST") {
+    const schema = schemaByPattern.get(route.pattern);
+    if (schema) {
+      try {
+        const body = await req.json().catch(() => ({}));
+        const validated = validateWithSchema(schema, body);
+        // Attach validated body to request for handler use
+        (req as AuthedRequest & { validatedBody?: unknown }).validatedBody = validated;
+      } catch (err) {
+        const { status, body } = handleError(err);
+        return Response.json(body, { status });
+      }
+    }
   }
 
   // Execute handler

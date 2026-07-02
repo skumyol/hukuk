@@ -53,6 +53,22 @@ export class ApiErrorException extends Error {
   }
 }
 
+// SPEC-002 §4 — Zod-based validation helper
+// biome-ignore lint/suspicious/noExplicitAny: Zod v4 generics differ across package boundaries
+export function validateWithSchema(schema: any, data: unknown): unknown {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    const fields = result.error.issues.map((i: { path: PropertyKey[] }) => i.path.join("."));
+    throw new ApiErrorException(
+      ErrorCodes.VALIDATION_ERROR,
+      result.error.issues.map((i: { message: string }) => i.message).join("; "),
+      { fields },
+      422,
+    );
+  }
+  return result.data;
+}
+
 export function handleError(err: unknown): { status: number; body: ApiError } {
   if (err instanceof ApiErrorException) {
     return { status: err.httpStatus, body: err.toResponse() };
