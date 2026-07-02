@@ -14,8 +14,8 @@ Typed RPC contracts shared by `web` ↔ `api` (and an OpenAPI surface for `nativ
 
 ## Current state
 
-Scaffold: `DashboardResponse` + `mockDashboard` seed and a contract test. Real method contracts (matters, documents, AI, UYAP jobs) and capability parity tests come with their slices.
+Active: `DashboardResponse` + `mockDashboard` seed, spec-to-code map, Zod request schemas for all dava-core + finance + notification + calendar + auth methods, route registry mapping every method to its schema/permission/HTTP method, and a contract-parity test that asserts API routes match the registry.
 
 ## Next
 
-Define the dava-core RPC methods (Slice 1) and the job/event contracts (Slice 1+), keeping the parity test green.
+Add response schemas (Zod) for full round-trip validation, and extend the parity test to verify response shapes.

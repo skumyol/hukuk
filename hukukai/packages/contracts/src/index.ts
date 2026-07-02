@@ -475,4 +475,6 @@ export const mockDashboard: DashboardResponse = {
   jobs: [],
 };
 
+export * from "./route-registry";
+export * from "./schemas";
 export * from "./spec-map";

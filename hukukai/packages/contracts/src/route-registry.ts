@@ -1,0 +1,345 @@
+import * as schemas from "./schemas";
+
+// Permission scopes — mirrors apps/api/src/modules/identity/rbac.ts
+// Kept here so contracts don't depend on the API app.
+export type PermissionScope =
+  | "client:read"
+  | "client:write"
+  | "client:delete"
+  | "matter:read"
+  | "matter:write"
+  | "matter:delete"
+  | "deadline:confirm"
+  | "task:read"
+  | "task:write"
+  | "note:read"
+  | "note:write"
+  | "uyap_job:confirm"
+  | "finance:read"
+  | "finance:write"
+  | "notification:read"
+  | "notification:write"
+  | "document:read"
+  | "document:write"
+  | "document:export"
+  | "user:manage"
+  | "admin:*";
+
+// SPEC-002 §9.1 — Contract-parity: every method in packages/contracts has a handler with matching input/output schemas.
+// This registry is the single source of truth for the RPC surface. The API dispatcher and the parity test both import it.
+
+export type RouteContract = {
+  method: string;
+  httpMethod: "GET" | "POST";
+  pattern: RegExp;
+  permission?: PermissionScope;
+  requestSchema?: unknown;
+  public?: boolean;
+};
+
+export const routeRegistry: RouteContract[] = [
+  // Health (public, no auth)
+  { method: "health.ping", httpMethod: "GET", pattern: /^\/api\/health\.ping$/, public: true },
+  { method: "health.check", httpMethod: "GET", pattern: /^\/api\/health\.check$/, public: true },
+  // JWKS (public)
+  { method: "jwks", httpMethod: "GET", pattern: /^\/\.well-known\/jwks\.json$/, public: true },
+  // Auth
+  {
+    method: "auth.login",
+    httpMethod: "POST",
+    pattern: /^\/api\/auth\.login$/,
+    requestSchema: schemas.loginRequestSchema,
+    public: true,
+  },
+  {
+    method: "auth.refresh",
+    httpMethod: "POST",
+    pattern: /^\/api\/auth\.refresh$/,
+    requestSchema: schemas.refreshRequestSchema,
+    public: true,
+  },
+  {
+    method: "auth.logout",
+    httpMethod: "POST",
+    pattern: /^\/api\/auth\.logout$/,
+    requestSchema: schemas.logoutRequestSchema,
+    public: true,
+  },
+  // Dashboard
+  {
+    method: "dashboard.summary",
+    httpMethod: "GET",
+    pattern: /^\/api\/dashboard\.summary$/,
+    permission: "matter:read",
+  },
+  // Clients
+  {
+    method: "client.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/client\.create$/,
+    permission: "client:write",
+    requestSchema: schemas.clientCreateRequestSchema,
+  },
+  {
+    method: "client.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/client\.list$/,
+    permission: "client:read",
+    requestSchema: schemas.clientListRequestSchema,
+  },
+  // Matters
+  {
+    method: "matter.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/matter\.create$/,
+    permission: "matter:write",
+    requestSchema: schemas.matterCreateRequestSchema,
+  },
+  {
+    method: "matter.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/matter\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.matterListRequestSchema,
+  },
+  {
+    method: "matter.get",
+    httpMethod: "GET",
+    pattern: /^\/api\/matter\.get$/,
+    permission: "matter:read",
+  },
+  {
+    method: "matter.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/matter\.update$/,
+    permission: "matter:write",
+    requestSchema: schemas.matterUpdateRequestSchema,
+  },
+  {
+    method: "matter.remove",
+    httpMethod: "POST",
+    pattern: /^\/api\/matter\.remove$/,
+    permission: "matter:write",
+  },
+  // Parties
+  {
+    method: "party.add",
+    httpMethod: "POST",
+    pattern: /^\/api\/party\.add$/,
+    permission: "matter:write",
+    requestSchema: schemas.partyAddRequestSchema,
+  },
+  {
+    method: "party.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/party\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.partyListRequestSchema,
+  },
+  {
+    method: "party.remove",
+    httpMethod: "POST",
+    pattern: /^\/api\/party\.remove$/,
+    permission: "matter:write",
+  },
+  // Court files
+  {
+    method: "courtFile.add",
+    httpMethod: "POST",
+    pattern: /^\/api\/courtFile\.add$/,
+    permission: "matter:write",
+    requestSchema: schemas.courtFileAddRequestSchema,
+  },
+  {
+    method: "courtFile.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/courtFile\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.courtFileListRequestSchema,
+  },
+  {
+    method: "courtFile.remove",
+    httpMethod: "POST",
+    pattern: /^\/api\/courtFile\.remove$/,
+    permission: "matter:write",
+  },
+  // Hearings
+  {
+    method: "hearing.add",
+    httpMethod: "POST",
+    pattern: /^\/api\/hearing\.add$/,
+    permission: "matter:write",
+    requestSchema: schemas.hearingAddRequestSchema,
+  },
+  {
+    method: "hearing.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/hearing\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.hearingListRequestSchema,
+  },
+  {
+    method: "hearing.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/hearing\.update$/,
+    permission: "matter:write",
+    requestSchema: schemas.hearingUpdateRequestSchema,
+  },
+  {
+    method: "hearing.remove",
+    httpMethod: "POST",
+    pattern: /^\/api\/hearing\.remove$/,
+    permission: "matter:write",
+  },
+  // Deadlines
+  {
+    method: "deadline.add",
+    httpMethod: "POST",
+    pattern: /^\/api\/deadline\.add$/,
+    permission: "matter:write",
+    requestSchema: schemas.deadlineAddRequestSchema,
+  },
+  {
+    method: "deadline.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/deadline\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.deadlineListRequestSchema,
+  },
+  {
+    method: "deadline.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/deadline\.update$/,
+    permission: "matter:write",
+    requestSchema: schemas.deadlineUpdateRequestSchema,
+  },
+  {
+    method: "deadline.remove",
+    httpMethod: "POST",
+    pattern: /^\/api\/deadline\.remove$/,
+    permission: "matter:write",
+  },
+  // Tasks
+  {
+    method: "task.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/task\.create$/,
+    permission: "task:write",
+    requestSchema: schemas.taskCreateRequestSchema,
+  },
+  {
+    method: "task.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/task\.list$/,
+    permission: "task:read",
+    requestSchema: schemas.taskListRequestSchema,
+  },
+  {
+    method: "task.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/task\.update$/,
+    permission: "task:write",
+    requestSchema: schemas.taskUpdateRequestSchema,
+  },
+  {
+    method: "task.remove",
+    httpMethod: "POST",
+    pattern: /^\/api\/task\.remove$/,
+    permission: "task:write",
+  },
+  // Notes
+  {
+    method: "note.add",
+    httpMethod: "POST",
+    pattern: /^\/api\/note\.add$/,
+    permission: "matter:write",
+    requestSchema: schemas.noteAddRequestSchema,
+  },
+  {
+    method: "note.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/note\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.noteListRequestSchema,
+  },
+  // Finance / ledger
+  {
+    method: "ledger.account.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/ledger\.account\.create$/,
+    permission: "finance:write",
+    requestSchema: schemas.ledgerAccountCreateRequestSchema,
+  },
+  {
+    method: "ledger.account.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/ledger\.account\.list$/,
+    permission: "finance:read",
+    requestSchema: schemas.ledgerAccountListRequestSchema,
+  },
+  {
+    method: "ledger.entry.add",
+    httpMethod: "POST",
+    pattern: /^\/api\/ledger\.entry\.add$/,
+    permission: "finance:write",
+    requestSchema: schemas.ledgerEntryAddRequestSchema,
+  },
+  {
+    method: "ledger.entry.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/ledger\.entry\.list$/,
+    permission: "finance:read",
+    requestSchema: schemas.ledgerEntryListRequestSchema,
+  },
+  {
+    method: "ledger.balance",
+    httpMethod: "GET",
+    pattern: /^\/api\/ledger\.balance$/,
+    permission: "finance:read",
+  },
+  // Notifications
+  {
+    method: "notification.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/notification\.list$/,
+    permission: "notification:read",
+    requestSchema: schemas.notificationListRequestSchema,
+  },
+  {
+    method: "notification.markRead",
+    httpMethod: "POST",
+    pattern: /^\/api\/notification\.markRead$/,
+    permission: "notification:write",
+    requestSchema: schemas.notificationMarkReadRequestSchema,
+  },
+  {
+    method: "notification.pref.get",
+    httpMethod: "GET",
+    pattern: /^\/api\/notification\.pref\.get$/,
+    permission: "notification:read",
+    requestSchema: schemas.notificationPrefGetRequestSchema,
+  },
+  {
+    method: "notification.pref.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/notification\.pref\.update$/,
+    permission: "notification:write",
+    requestSchema: schemas.notificationPrefUpdateRequestSchema,
+  },
+  {
+    method: "calendar.token.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/calendar\.token\.create$/,
+    permission: "notification:read",
+  },
+  {
+    method: "calendar.token.revoke",
+    httpMethod: "POST",
+    pattern: /^\/api\/calendar\.token\.revoke$/,
+    permission: "notification:write",
+    requestSchema: schemas.calendarTokenRevokeRequestSchema,
+  },
+];
+
+// Calendar feed — token-based, not in the normal route table
+export const calendarFeedPattern = /^\/calendar\/[^/]+\.ics$/;

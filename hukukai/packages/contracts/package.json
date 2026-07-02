@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hukukai/domain": "workspace:*"
+    "@hukukai/domain": "workspace:*",
+    "zod": "^4.4.3"
   }
 }

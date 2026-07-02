@@ -1,0 +1,281 @@
+import { z } from "zod";
+
+// SPEC-002 §4 — Error codes
+export const errorCodeEnum = z.enum([
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "NOT_FOUND",
+  "VALIDATION_ERROR",
+  "CONFLICT",
+  "RATE_LIMITED",
+  "INTERNAL",
+]);
+
+// SPEC-002 §6 — Common types
+export const uuidSchema = z.string().uuid();
+export const isoDateTimeSchema = z.string().datetime();
+export const cursorSchema = z.string().optional();
+
+export const listParamsSchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+  q: z.string().optional(),
+});
+
+export const pageSchema = <T extends z.ZodType>(item: T) =>
+  z.object({
+    items: z.array(item),
+    nextCursor: z.string().nullable(),
+    total: z.number().int().optional(),
+  });
+
+// SPEC-006 — Auth
+export const loginRequestSchema = z.object({
+  kratosSessionToken: z.string().min(1),
+});
+
+export const refreshRequestSchema = z.object({
+  refreshToken: z.string().min(1),
+});
+
+export const logoutRequestSchema = z.object({
+  refreshToken: z.string().optional(),
+});
+
+// SPEC-002 §7.2 — Clients
+export const clientCreateRequestSchema = z.object({
+  kind: z.enum(["person", "organization"]),
+  displayName: z.string().min(1),
+  vkn: z.string().optional(),
+  email: z.string().email().optional(),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export const clientListRequestSchema = listParamsSchema;
+
+// SPEC-002 §7.3 — Matters
+export const matterCreateRequestSchema = z.object({
+  clientId: uuidSchema,
+  title: z.string().min(1),
+  kind: z.enum(["litigation", "advisory", "mediation", "enforcement"]),
+  referenceCode: z.string().optional(),
+  ownerUserId: uuidSchema.optional(),
+  openedOn: z.string().optional(),
+});
+
+export const matterListRequestSchema = listParamsSchema.extend({
+  status: z.enum(["open", "waiting", "closed", "archived"]).optional(),
+  ownerUserId: uuidSchema.optional(),
+  kind: z.enum(["litigation", "advisory", "mediation", "enforcement"]).optional(),
+});
+
+export const matterUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  title: z.string().optional(),
+  status: z.enum(["open", "waiting", "closed", "archived"]).optional(),
+  ownerUserId: uuidSchema.nullable().optional(),
+  referenceCode: z.string().nullable().optional(),
+});
+
+// SPEC-002 §7.4 — Parties
+export const partyAddRequestSchema = z.object({
+  matterId: uuidSchema,
+  role: z.enum(["davaci", "davali", "vekil", "muvekkil", "ucuncu_kisi", "tanik", "bilirkisi"]),
+  displayName: z.string().min(1),
+  isClient: z.boolean().optional(),
+  clientId: uuidSchema.optional(),
+  vkn: z.string().optional(),
+  contact: z.string().optional(),
+});
+
+export const partyListRequestSchema = listParamsSchema.extend({
+  matterId: uuidSchema.optional(),
+  role: z
+    .enum(["davaci", "davali", "vekil", "muvekkil", "ucuncu_kisi", "tanik", "bilirkisi"])
+    .optional(),
+  clientId: uuidSchema.optional(),
+});
+
+// SPEC-002 §7.5 — Court files
+export const courtFileAddRequestSchema = z.object({
+  matterId: uuidSchema,
+  esasNo: z.string().optional(),
+  kararNo: z.string().optional(),
+  courtName: z.string().optional(),
+  courtUnit: z.string().optional(),
+  branch: z
+    .enum([
+      "hukuk",
+      "ceza",
+      "idare",
+      "vergi",
+      "icra",
+      "anayasa",
+      "bolge_adliye",
+      "yargitay",
+      "danistay",
+    ])
+    .optional(),
+  uyapFileRef: z.string().optional(),
+  openedOn: z.string().optional(),
+  status: z.string().optional(),
+});
+
+export const courtFileListRequestSchema = listParamsSchema.extend({
+  matterId: uuidSchema.optional(),
+  branch: z
+    .enum([
+      "hukuk",
+      "ceza",
+      "idare",
+      "vergi",
+      "icra",
+      "anayasa",
+      "bolge_adliye",
+      "yargitay",
+      "danistay",
+    ])
+    .optional(),
+});
+
+// SPEC-002 §7.6 — Hearings
+export const hearingAddRequestSchema = z.object({
+  matterId: uuidSchema,
+  courtFileId: uuidSchema.optional(),
+  scheduledAt: isoDateTimeSchema,
+  location: z.string().optional(),
+  kind: z.string().optional(),
+});
+
+export const hearingListRequestSchema = listParamsSchema.extend({
+  matterId: uuidSchema.optional(),
+  fromAt: z.string().optional(),
+  toAt: z.string().optional(),
+});
+
+export const hearingUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  location: z.string().nullable().optional(),
+  kind: z.string().nullable().optional(),
+  outcome: z.string().nullable().optional(),
+});
+
+// SPEC-002 §7.7 — Deadlines
+export const deadlineAddRequestSchema = z.object({
+  matterId: uuidSchema,
+  label: z.string().min(1),
+  dueAt: isoDateTimeSchema,
+  basis: z.string().optional(),
+  source: z.enum(["manual", "uyap", "uets", "ai_suggested"]).optional(),
+});
+
+export const deadlineListRequestSchema = listParamsSchema.extend({
+  matterId: uuidSchema.optional(),
+  dueBefore: z.string().optional(),
+  onlyOpen: z.boolean().optional(),
+  confirmation: z.enum(["confirmed", "needs_review"]).optional(),
+});
+
+export const deadlineUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  label: z.string().optional(),
+  dueAt: isoDateTimeSchema.optional(),
+  basis: z.string().nullable().optional(),
+  completedAt: z.string().nullable().optional(),
+});
+
+// SPEC-002 §7.8 — Tasks
+export const taskCreateRequestSchema = z.object({
+  matterId: uuidSchema.optional(),
+  title: z.string().min(1),
+  assigneeUserId: uuidSchema.optional(),
+  dueAt: isoDateTimeSchema.optional(),
+  priority: z.number().int().optional(),
+});
+
+export const taskListRequestSchema = listParamsSchema.extend({
+  assigneeUserId: uuidSchema.optional(),
+  status: z.enum(["todo", "in_progress", "blocked", "done", "cancelled"]).optional(),
+  matterId: uuidSchema.optional(),
+});
+
+export const taskUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  title: z.string().optional(),
+  status: z.enum(["todo", "in_progress", "blocked", "done", "cancelled"]).optional(),
+  assigneeUserId: uuidSchema.nullable().optional(),
+  dueAt: z.string().nullable().optional(),
+  priority: z.number().int().optional(),
+});
+
+// SPEC-002 §7.9 — Notes
+export const noteAddRequestSchema = z.object({
+  matterId: uuidSchema,
+  type: z.enum(["legal_source", "operational"]),
+  body: z.string().min(1),
+});
+
+export const noteListRequestSchema = listParamsSchema.extend({
+  matterId: uuidSchema.optional(),
+  type: z.enum(["legal_source", "operational"]).optional(),
+});
+
+// SPEC-001 §6.11 — Finance / ledger (ADR-007)
+export const ledgerAccountCreateRequestSchema = z.object({
+  matterId: uuidSchema.optional(),
+  clientId: uuidSchema.optional(),
+  name: z.string().min(1),
+});
+
+export const ledgerAccountListRequestSchema = listParamsSchema.extend({
+  matterId: uuidSchema.optional(),
+  clientId: uuidSchema.optional(),
+});
+
+export const ledgerEntryAddRequestSchema = z.object({
+  accountId: uuidSchema,
+  entryType: z.enum(["fee", "expense", "collection", "adjustment", "reversal"]),
+  amountKurus: z
+    .number()
+    .int()
+    .refine((n) => n !== 0, "amountKurus must not be zero"),
+  memo: z.string().optional(),
+  valueDate: z.string().optional(),
+  sourceRef: z.string().optional(),
+});
+
+export const ledgerEntryListRequestSchema = listParamsSchema.extend({
+  accountId: uuidSchema.optional(),
+  matterId: uuidSchema.optional(),
+  entryType: z.enum(["fee", "expense", "collection", "adjustment", "reversal"]).optional(),
+});
+
+// SPEC-009 — Notifications & calendar
+export const notificationListRequestSchema = listParamsSchema.extend({
+  unreadOnly: z.boolean().optional(),
+});
+
+export const notificationMarkReadRequestSchema = z.object({
+  id: uuidSchema,
+});
+
+export const notificationPrefGetRequestSchema = z.object({
+  kind: z.string().optional(),
+});
+
+export const notificationPrefUpdateRequestSchema = z.object({
+  kind: z.string().min(1),
+  inApp: z.boolean().optional(),
+  email: z.boolean().optional(),
+  sms: z.boolean().optional(),
+  digest: z.enum(["off", "daily", "weekly"]).optional(),
+});
+
+export const calendarTokenRevokeRequestSchema = z.object({
+  id: uuidSchema,
+});
+
+// SPEC-002 §7.10 — Dashboard
+export const dashboardSummaryRequestSchema = z.object({}).optional();
