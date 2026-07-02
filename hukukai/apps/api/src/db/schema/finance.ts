@@ -1,14 +1,15 @@
-import { pgTable, uuid, text, bigint, timestamp, date, char, index } from "drizzle-orm/pg-core";
+import { bigint, char, date, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { ledgerEntryTypeEnum } from "./enums";
-import { tenant, appUser } from "./identity";
-import { matter } from "./matters";
-import { client } from "./matters";
+import { appUser, tenant } from "./identity";
+import { client, matter } from "./matters";
 
 // SPEC-001 §6.11 — Finance & ledger (dava-side now; icra reuses it)
 
 export const ledgerAccount = pgTable("ledger_account", {
   id: uuid("id").primaryKey().defaultRandom(),
-  tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenant.id),
   matterId: uuid("matter_id").references(() => matter.id),
   clientId: uuid("client_id").references(() => client.id),
   name: text("name").notNull(),
@@ -20,8 +21,12 @@ export const ledgerEntry = pgTable(
   "ledger_entry",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-    accountId: uuid("account_id").notNull().references(() => ledgerAccount.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => ledgerAccount.id),
     entryType: ledgerEntryTypeEnum("entry_type").notNull(),
     amountKurus: bigint("amount_kurus", { mode: "number" }).notNull(),
     currency: char("currency", { length: 3 }).notNull().default("TRY"),
@@ -34,6 +39,10 @@ export const ledgerEntry = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    tenantAccountOccurredIdx: index("ledger_entry_tenant_account_occurred_idx").on(t.tenantId, t.accountId, t.occurredAt),
+    tenantAccountOccurredIdx: index("ledger_entry_tenant_account_occurred_idx").on(
+      t.tenantId,
+      t.accountId,
+      t.occurredAt,
+    ),
   }),
 );

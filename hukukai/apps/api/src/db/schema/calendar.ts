@@ -1,9 +1,19 @@
-import { pgTable, uuid, text, date, timestamp, boolean, smallint, index } from "drizzle-orm/pg-core";
-import { deadlineSourceEnum, deadlineConfirmEnum, taskStatusEnum } from "./enums";
-import { tenant, appUser } from "./identity";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  date,
+  index,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { deadlineConfirmEnum, deadlineSourceEnum, taskStatusEnum } from "./enums";
+import { appUser, tenant } from "./identity";
+import { job } from "./jobs";
 import { matter } from "./matters";
 import { courtFile } from "./parties";
-import { job } from "./jobs";
 
 // SPEC-001 §6.4 — Calendar: hearings, interim decisions, deadlines, tasks
 
@@ -11,8 +21,12 @@ export const hearing = pgTable(
   "hearing",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-    matterId: uuid("matter_id").notNull().references(() => matter.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
+    matterId: uuid("matter_id")
+      .notNull()
+      .references(() => matter.id),
     courtFileId: uuid("court_file_id").references(() => courtFile.id),
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
     location: text("location"),
@@ -31,8 +45,12 @@ export const hearing = pgTable(
 
 export const interimDecision = pgTable("interim_decision", {
   id: uuid("id").primaryKey().defaultRandom(),
-  tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-  matterId: uuid("matter_id").notNull().references(() => matter.id),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenant.id),
+  matterId: uuid("matter_id")
+    .notNull()
+    .references(() => matter.id),
   hearingId: uuid("hearing_id").references(() => hearing.id),
   decidedOn: date("decided_on"),
   text: text("text").notNull(),
@@ -47,8 +65,12 @@ export const deadline = pgTable(
   "deadline",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-    matterId: uuid("matter_id").notNull().references(() => matter.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
+    matterId: uuid("matter_id")
+      .notNull()
+      .references(() => matter.id),
     label: text("label").notNull(),
     dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
     basis: text("basis"),
@@ -63,7 +85,9 @@ export const deadline = pgTable(
     legalHold: boolean("legal_hold").notNull().default(false),
   },
   (t) => ({
-    tenantDueIdx: index("deadline_tenant_due_idx").on(t.tenantId, t.dueAt),
+    tenantDueIdx: index("deadline_tenant_due_idx")
+      .on(t.tenantId, t.dueAt)
+      .where(sql`${t.completedAt} is null and ${t.deletedAt} is null`),
     tenantConfirmIdx: index("deadline_tenant_confirm_idx").on(t.tenantId, t.confirmation),
   }),
 );
@@ -72,7 +96,9 @@ export const task = pgTable(
   "task",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
     matterId: uuid("matter_id").references(() => matter.id),
     title: text("title").notNull(),
     status: taskStatusEnum("status").notNull().default("todo"),
@@ -85,6 +111,10 @@ export const task = pgTable(
     legalHold: boolean("legal_hold").notNull().default(false),
   },
   (t) => ({
-    tenantAssigneeStatusIdx: index("task_tenant_assignee_status_idx").on(t.tenantId, t.assigneeUserId, t.status),
+    tenantAssigneeStatusIdx: index("task_tenant_assignee_status_idx").on(
+      t.tenantId,
+      t.assigneeUserId,
+      t.status,
+    ),
   }),
 );

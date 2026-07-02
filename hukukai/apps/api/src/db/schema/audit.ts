@@ -1,6 +1,15 @@
-import { pgTable, uuid, text, timestamp, boolean, integer, index } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { consentScopeEnum, legalBasisEnum, transferBasisEnum } from "./enums";
-import { tenant, appUser } from "./identity";
+import { appUser, tenant } from "./identity";
 import { client } from "./matters";
 
 // SPEC-001 §6.9 — Audit, consent, retention (compliance)
@@ -9,19 +18,25 @@ export const auditEvent = pgTable(
   "audit_event",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
     actorUserId: uuid("actor_user_id").references(() => appUser.id),
     action: text("action").notNull(),
     resourceType: text("resource_type").notNull(),
     resourceId: uuid("resource_id"),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
-    metadata: text("metadata").notNull().default("{}"), // jsonb stored as text for Drizzle compat
+    metadata: jsonb("metadata").notNull().default({}),
     prevHash: text("prev_hash"),
     rowHash: text("row_hash"),
   },
   (t) => ({
     tenantOccurredIdx: index("audit_event_tenant_occurred_idx").on(t.tenantId, t.occurredAt),
-    tenantResourceIdx: index("audit_event_tenant_resource_idx").on(t.tenantId, t.resourceType, t.resourceId),
+    tenantResourceIdx: index("audit_event_tenant_resource_idx").on(
+      t.tenantId,
+      t.resourceType,
+      t.resourceId,
+    ),
   }),
 );
 
@@ -29,11 +44,15 @@ export const consentRecord = pgTable(
   "consent_record",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
     subjectClientId: uuid("subject_client_id").references(() => client.id),
     scope: consentScopeEnum("scope").notNull(),
     granted: boolean("granted").notNull(),
-    grantedByUserId: uuid("granted_by_user_id").notNull().references(() => appUser.id),
+    grantedByUserId: uuid("granted_by_user_id")
+      .notNull()
+      .references(() => appUser.id),
     grantedAt: timestamp("granted_at", { withTimezone: true }).notNull().defaultNow(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     textRef: text("text_ref"),
@@ -49,7 +68,9 @@ export const processingBasisRecord = pgTable(
   "processing_basis_record",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
     subjectClientId: uuid("subject_client_id").references(() => client.id),
     purpose: text("purpose").notNull(),
     processorId: uuid("processor_id").references(() => processorRegistry.id),
@@ -67,38 +88,37 @@ export const processingBasisRecord = pgTable(
   },
   (t) => ({
     tenantPurposeIdx: index("processing_basis_tenant_purpose_idx").on(t.tenantId, t.purpose),
-    tenantSubjectIdx: index("processing_basis_tenant_subject_idx").on(t.tenantId, t.subjectClientId),
+    tenantSubjectIdx: index("processing_basis_tenant_subject_idx").on(
+      t.tenantId,
+      t.subjectClientId,
+    ),
   }),
 );
 
-export const processorRegistry = pgTable(
-  "processor_registry",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").references(() => tenant.id), // nullable = global default
-    name: text("name").notNull(),
-    serviceKind: text("service_kind").notNull(),
-    role: text("role").notNull(),
-    country: text("country"),
-    region: text("region"),
-    dpaRef: text("dpa_ref"),
-    transferBasis: transferBasisEnum("transfer_basis").notNull().default("none"),
-    isActive: boolean("is_active").notNull().default(true),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-);
+export const processorRegistry = pgTable("processor_registry", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").references(() => tenant.id), // nullable = global default
+  name: text("name").notNull(),
+  serviceKind: text("service_kind").notNull(),
+  role: text("role").notNull(),
+  country: text("country"),
+  region: text("region"),
+  dpaRef: text("dpa_ref"),
+  transferBasis: transferBasisEnum("transfer_basis").notNull().default("none"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
-export const retentionPolicy = pgTable(
-  "retention_policy",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-    resourceType: text("resource_type").notNull(),
-    retainDays: integer("retain_days"),
-    action: text("action"),
-    isActive: boolean("is_active").notNull().default(true),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-);
+export const retentionPolicy = pgTable("retention_policy", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenant.id),
+  resourceType: text("resource_type").notNull(),
+  retainDays: integer("retain_days"),
+  action: text("action"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

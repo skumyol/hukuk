@@ -1,6 +1,16 @@
-import { pgTable, uuid, text, date, timestamp, index, uniqueIndex, boolean } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  date,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { bytea, citext } from "./custom-types";
 import { clientKindEnum, matterKindEnum, matterStatusEnum } from "./enums";
-import { tenant, appUser } from "./identity";
+import { appUser, tenant } from "./identity";
 
 // SPEC-001 §6.2 — Clients & matters
 
@@ -8,12 +18,14 @@ export const client = pgTable(
   "client",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
     kind: clientKindEnum("kind").notNull(),
     displayName: text("display_name").notNull(),
-    tcknEnc: text("tckn_enc"), // envelope-encrypted bytea stored as hex/base64
+    tcknEnc: bytea("tckn_enc"),
     vkn: text("vkn"),
-    email: text("email"),
+    email: citext("email"),
     phone: text("phone"),
     address: text("address"),
     notes: text("notes"),
@@ -31,8 +43,12 @@ export const matter = pgTable(
   "matter",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-    clientId: uuid("client_id").notNull().references(() => client.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => client.id),
     title: text("title").notNull(),
     kind: matterKindEnum("kind").notNull(),
     status: matterStatusEnum("status").notNull().default("open"),
@@ -55,14 +71,24 @@ export const matterAssignment = pgTable(
   "matter_assignment",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-    matterId: uuid("matter_id").notNull().references(() => matter.id),
-    userId: uuid("user_id").notNull().references(() => appUser.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
+    matterId: uuid("matter_id")
+      .notNull()
+      .references(() => matter.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUser.id),
     roleOnMatter: text("role_on_matter"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    tenantMatterUserIdx: uniqueIndex("matter_assignment_tenant_matter_user_idx").on(t.tenantId, t.matterId, t.userId),
+    tenantMatterUserIdx: uniqueIndex("matter_assignment_tenant_matter_user_idx").on(
+      t.tenantId,
+      t.matterId,
+      t.userId,
+    ),
   }),
 );

@@ -1,8 +1,17 @@
-import { pgTable, uuid, text, integer, jsonb, timestamp, boolean, index } from "drizzle-orm/pg-core";
-import { jobKindEnum, jobStatusEnum } from "./enums";
-import { tenant, appUser } from "./identity";
-import { matter } from "./matters";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { document } from "./documents";
+import { jobKindEnum, jobStatusEnum } from "./enums";
+import { appUser, tenant } from "./identity";
+import { matter } from "./matters";
 
 // SPEC-001 §6.8 — UYAP & UETS jobs
 
@@ -10,7 +19,9 @@ export const job = pgTable(
   "job",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
     kind: jobKindEnum("kind").notNull(),
     status: jobStatusEnum("status").notNull().default("queued"),
     matterId: uuid("matter_id").references(() => matter.id),
@@ -37,8 +48,12 @@ export const uyapArtifact = pgTable(
   "uyap_artifact",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-    jobId: uuid("job_id").notNull().references(() => job.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => job.id),
     kind: text("kind"),
     storageKey: text("storage_key"),
     documentId: uuid("document_id").references(() => document.id),

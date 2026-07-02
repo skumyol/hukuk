@@ -3,9 +3,20 @@ import { pgEnum } from "drizzle-orm/pg-core";
 // SPEC-001 §4 — all enumerated types
 
 export const packageCodeEnum = pgEnum("package_code", ["starter", "growth", "enterprise"]);
-export const userRoleEnum = pgEnum("user_role", ["admin", "avukat", "katip", "stajyer", "muhasebe"]);
+export const userRoleEnum = pgEnum("user_role", [
+  "admin",
+  "avukat",
+  "katip",
+  "stajyer",
+  "muhasebe",
+]);
 export const clientKindEnum = pgEnum("client_kind", ["person", "organization"]);
-export const matterKindEnum = pgEnum("matter_kind", ["litigation", "advisory", "mediation", "enforcement"]);
+export const matterKindEnum = pgEnum("matter_kind", [
+  "litigation",
+  "advisory",
+  "mediation",
+  "enforcement",
+]);
 export const matterStatusEnum = pgEnum("matter_status", ["open", "waiting", "closed", "archived"]);
 export const partyRoleEnum = pgEnum("party_role", [
   "davaci",
@@ -27,9 +38,20 @@ export const judicialBranchEnum = pgEnum("judicial_branch", [
   "yargitay",
   "danistay",
 ]);
-export const deadlineSourceEnum = pgEnum("deadline_source", ["manual", "uyap", "uets", "ai_suggested"]);
+export const deadlineSourceEnum = pgEnum("deadline_source", [
+  "manual",
+  "uyap",
+  "uets",
+  "ai_suggested",
+]);
 export const deadlineConfirmEnum = pgEnum("deadline_confirm", ["confirmed", "needs_review"]);
-export const taskStatusEnum = pgEnum("task_status", ["todo", "in_progress", "blocked", "done", "cancelled"]);
+export const taskStatusEnum = pgEnum("task_status", [
+  "todo",
+  "in_progress",
+  "blocked",
+  "done",
+  "cancelled",
+]);
 export const noteTypeEnum = pgEnum("note_type", ["legal_source", "operational"]);
 export const docStatusEnum = pgEnum("doc_status", [
   "uploaded",
@@ -62,7 +84,12 @@ export const jobStatusEnum = pgEnum("job_status", [
   "cancelled",
 ]);
 export const aiDataClassEnum = pgEnum("ai_data_class", ["public", "private"]);
-export const aiVerificationEnum = pgEnum("ai_verification", ["verified", "warning", "rejected", "unverified"]);
+export const aiVerificationEnum = pgEnum("ai_verification", [
+  "verified",
+  "warning",
+  "rejected",
+  "unverified",
+]);
 export const ledgerEntryTypeEnum = pgEnum("ledger_entry_type", [
   "fee",
   "expense",

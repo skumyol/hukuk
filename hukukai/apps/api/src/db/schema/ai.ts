@@ -1,8 +1,17 @@
-import { pgTable, uuid, text, integer, numeric, timestamp, boolean, index } from "drizzle-orm/pg-core";
-import { aiDataClassEnum, aiVerificationEnum } from "./enums";
-import { tenant, appUser } from "./identity";
-import { matter } from "./matters";
+import {
+  boolean,
+  index,
+  integer,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { consentRecord, processingBasisRecord } from "./audit";
+import { aiDataClassEnum, aiVerificationEnum } from "./enums";
+import { appUser, tenant } from "./identity";
+import { matter } from "./matters";
 
 // SPEC-001 §6.7 — AI records (provenance — ADR-005)
 
@@ -10,9 +19,13 @@ export const aiRun = pgTable(
   "ai_run",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
     matterId: uuid("matter_id").references(() => matter.id),
-    userId: uuid("user_id").notNull().references(() => appUser.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUser.id),
     mode: text("mode").notNull(),
     dataClass: aiDataClassEnum("data_class").notNull(),
     provider: text("provider"),
@@ -37,8 +50,12 @@ export const aiRun = pgTable(
 
 export const aiClaim = pgTable("ai_claim", {
   id: uuid("id").primaryKey().defaultRandom(),
-  tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-  aiRunId: uuid("ai_run_id").notNull().references(() => aiRun.id),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenant.id),
+  aiRunId: uuid("ai_run_id")
+    .notNull()
+    .references(() => aiRun.id),
   claimText: text("claim_text").notNull(),
   verification: aiVerificationEnum("verification").notNull().default("unverified"),
   reason: text("reason"),

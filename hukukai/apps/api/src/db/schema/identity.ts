@@ -1,4 +1,14 @@
-import { boolean, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  char,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { citext } from "./custom-types";
 import { packageCodeEnum, userRoleEnum } from "./enums";
 
 // SPEC-001 §6.1 — Identity & tenancy
@@ -22,7 +32,7 @@ export const appUser = pgTable(
       .notNull()
       .references(() => tenant.id),
     kratosId: text("kratos_id").unique(),
-    email: text("email").notNull(),
+    email: citext("email").notNull(),
     displayName: text("display_name").notNull(),
     isActive: boolean("is_active").notNull().default(true),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
@@ -94,7 +104,7 @@ export const permissionGrant = pgTable(
       .notNull()
       .references(() => appUser.id),
     scope: text("scope").notNull(),
-    effect: text("effect").notNull().default("A"), // A=allow, D=deny
+    effect: char("effect", { length: 1 }).notNull().default("A"), // A=allow, D=deny
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

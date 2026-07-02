@@ -1,7 +1,8 @@
-import { pgTable, uuid, text, date, timestamp, boolean, index } from "drizzle-orm/pg-core";
-import { partyRoleEnum, judicialBranchEnum } from "./enums";
+import { boolean, date, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bytea } from "./custom-types";
+import { judicialBranchEnum, partyRoleEnum } from "./enums";
 import { tenant } from "./identity";
-import { matter, client } from "./matters";
+import { client, matter } from "./matters";
 
 // SPEC-001 §6.3 — Parties & court file
 
@@ -9,13 +10,17 @@ export const party = pgTable(
   "party",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-    matterId: uuid("matter_id").notNull().references(() => matter.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
+    matterId: uuid("matter_id")
+      .notNull()
+      .references(() => matter.id),
     role: partyRoleEnum("role").notNull(),
     displayName: text("display_name").notNull(),
     isClient: boolean("is_client").notNull().default(false),
     clientId: uuid("client_id").references(() => client.id),
-    tcknEnc: text("tckn_enc"),
+    tcknEnc: bytea("tckn_enc"),
     vkn: text("vkn"),
     contact: text("contact"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -32,8 +37,12 @@ export const courtFile = pgTable(
   "court_file",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-    matterId: uuid("matter_id").notNull().references(() => matter.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
+    matterId: uuid("matter_id")
+      .notNull()
+      .references(() => matter.id),
     esasNo: text("esas_no"),
     kararNo: text("karar_no"),
     courtName: text("court_name"),

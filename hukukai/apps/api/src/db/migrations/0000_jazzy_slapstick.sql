@@ -1,3 +1,8 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;--> statement-breakpoint
+CREATE EXTENSION IF NOT EXISTS vector;--> statement-breakpoint
+CREATE EXTENSION IF NOT EXISTS pg_trgm;--> statement-breakpoint
+CREATE EXTENSION IF NOT EXISTS citext;--> statement-breakpoint
+
 CREATE TYPE "public"."ai_data_class" AS ENUM('public', 'private');--> statement-breakpoint
 CREATE TYPE "public"."ai_verification" AS ENUM('verified', 'warning', 'rejected', 'unverified');--> statement-breakpoint
 CREATE TYPE "public"."client_kind" AS ENUM('person', 'organization');--> statement-breakpoint
@@ -55,7 +60,7 @@ CREATE TABLE "app_user" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"tenant_id" uuid NOT NULL,
 	"kratos_id" text,
-	"email" text NOT NULL,
+	"email" "citext" NOT NULL,
 	"display_name" text NOT NULL,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"last_login_at" timestamp with time zone,
@@ -74,7 +79,7 @@ CREATE TABLE "audit_event" (
 	"resource_type" text NOT NULL,
 	"resource_id" uuid,
 	"occurred_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"metadata" text DEFAULT '{}' NOT NULL,
+	"metadata" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"prev_hash" text,
 	"row_hash" text
 );
@@ -98,7 +103,7 @@ CREATE TABLE "client" (
 	"display_name" text NOT NULL,
 	"tckn_enc" text,
 	"vkn" text,
-	"email" text,
+	"email" "citext",
 	"phone" text,
 	"address" text,
 	"notes" text,
@@ -386,7 +391,7 @@ CREATE TABLE "permission_grant" (
 	"tenant_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
 	"scope" text NOT NULL,
-	"effect" text DEFAULT 'A' NOT NULL,
+	"effect" char(1) DEFAULT 'A' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -423,6 +428,17 @@ CREATE TABLE "processor_registry" (
 	"is_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "refresh_token" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"tenant_id" uuid NOT NULL,
+	"user_id" uuid NOT NULL,
+	"token_hash" text NOT NULL,
+	"session_id" text NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"revoked_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "retention_policy" (
@@ -553,6 +569,8 @@ ALTER TABLE "processing_basis_record" ADD CONSTRAINT "processing_basis_record_su
 ALTER TABLE "processing_basis_record" ADD CONSTRAINT "processing_basis_record_processor_id_processor_registry_id_fk" FOREIGN KEY ("processor_id") REFERENCES "public"."processor_registry"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "processing_basis_record" ADD CONSTRAINT "processing_basis_record_consent_id_consent_record_id_fk" FOREIGN KEY ("consent_id") REFERENCES "public"."consent_record"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "processor_registry" ADD CONSTRAINT "processor_registry_tenant_id_tenant_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenant"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "refresh_token" ADD CONSTRAINT "refresh_token_tenant_id_tenant_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenant"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "refresh_token" ADD CONSTRAINT "refresh_token_user_id_app_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "retention_policy" ADD CONSTRAINT "retention_policy_tenant_id_tenant_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenant"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "role_assignment" ADD CONSTRAINT "role_assignment_tenant_id_tenant_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenant"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "role_assignment" ADD CONSTRAINT "role_assignment_user_id_app_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -593,6 +611,45 @@ CREATE INDEX "party_tenant_matter_idx" ON "party" USING btree ("tenant_id","matt
 CREATE UNIQUE INDEX "permission_grant_tenant_user_scope_idx" ON "permission_grant" USING btree ("tenant_id","user_id","scope");--> statement-breakpoint
 CREATE INDEX "processing_basis_tenant_purpose_idx" ON "processing_basis_record" USING btree ("tenant_id","purpose");--> statement-breakpoint
 CREATE INDEX "processing_basis_tenant_subject_idx" ON "processing_basis_record" USING btree ("tenant_id","subject_client_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "refresh_token_hash_idx" ON "refresh_token" USING btree ("token_hash");--> statement-breakpoint
+CREATE INDEX "refresh_token_tenant_user_idx" ON "refresh_token" USING btree ("tenant_id","user_id");--> statement-breakpoint
+
+CREATE OR REPLACE FUNCTION resolve_app_user_by_kratos(
+  p_kratos_id text,
+  p_email text
+) RETURNS TABLE(
+  id uuid,
+  tenant_id uuid,
+  email text,
+  display_name text,
+  is_active boolean,
+  kratos_id text
+) AS $$
+  SELECT id, tenant_id, email::text, display_name, is_active, kratos_id
+  FROM app_user
+  WHERE kratos_id = p_kratos_id
+     OR (p_kratos_id IS NULL AND email = p_email)
+  LIMIT 1;
+$$ LANGUAGE sql STABLE SECURITY DEFINER;--> statement-breakpoint
+
+GRANT EXECUTE ON FUNCTION resolve_app_user_by_kratos(text, text) TO hukukai_app;--> statement-breakpoint
+
+CREATE OR REPLACE FUNCTION resolve_refresh_token(
+  p_token_hash text
+) RETURNS TABLE(
+  tenant_id uuid,
+  user_id uuid,
+  session_id text,
+  expires_at timestamptz,
+  revoked_at timestamptz
+) AS $$
+  SELECT tenant_id, user_id, session_id, expires_at, revoked_at
+  FROM refresh_token
+  WHERE token_hash = p_token_hash
+  LIMIT 1;
+$$ LANGUAGE sql STABLE SECURITY DEFINER;--> statement-breakpoint
+
+GRANT EXECUTE ON FUNCTION resolve_refresh_token(text) TO hukukai_app;--> statement-breakpoint
 CREATE UNIQUE INDEX "role_assignment_tenant_user_role_idx" ON "role_assignment" USING btree ("tenant_id","user_id","role");--> statement-breakpoint
 CREATE INDEX "task_tenant_assignee_status_idx" ON "task" USING btree ("tenant_id","assignee_user_id","status");--> statement-breakpoint
 CREATE INDEX "uyap_artifact_tenant_job_idx" ON "uyap_artifact" USING btree ("tenant_id","job_id");

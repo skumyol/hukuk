@@ -1,4 +1,14 @@
-import { pgTable, uuid, text, date, bigint, numeric, timestamp, boolean, index } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  date,
+  index,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { tenant } from "./identity";
 import { matter } from "./matters";
 import { party } from "./parties";
@@ -9,10 +19,18 @@ export const enforcementFile = pgTable(
   "enforcement_file",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
-    matterId: uuid("matter_id").notNull().references(() => matter.id),
-    creditorPartyId: uuid("creditor_party_id").notNull().references(() => party.id),
-    debtorPartyId: uuid("debtor_party_id").notNull().references(() => party.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenant.id),
+    matterId: uuid("matter_id")
+      .notNull()
+      .references(() => matter.id),
+    creditorPartyId: uuid("creditor_party_id")
+      .notNull()
+      .references(() => party.id),
+    debtorPartyId: uuid("debtor_party_id")
+      .notNull()
+      .references(() => party.id),
     icraDairesi: text("icra_dairesi"),
     dosyaNo: text("dosya_no"),
     principalKurus: bigint("principal_kurus", { mode: "number" }).notNull().default(0),
