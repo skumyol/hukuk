@@ -1,0 +1,101 @@
+# HukukAI — Production Docker Compose
+# SPEC-007 §2 topology (prod): Postgres+pgvector, PgBouncer, Kratos
+# App services (API, Worker, Web) run on the host via bun, same as dev.
+# Usage: docker compose -f docker-compose.prod.yml up -d
+#
+# Secrets: set POSTGRES_PASSWORD, KRATOS_DSN, etc. in .env before starting.
+# Do NOT commit real production secrets.
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hukukai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-hukukai}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hukukai} -d ${POSTGRES_DB:-hukukai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_USER: ${POSTGRES_USER:-hukukai}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      AUTH_TYPE: plain
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 100
+      DEFAULT_POOL_SIZE: 20
+    ports:
+      - "127.0.0.1:6432:6432"
+    volumes:
+      - ./docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U hukukai_app"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kratos-migrate:
+    image: oryd/kratos:v1.3.0
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DSN: ${KRATOS_DSN:?Set KRATOS_DSN in .env}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://hukukai.com}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://hukukai.com}
+      ADMIN_BASE_URL: ${ADMIN_BASE_URL:-http://localhost:4434}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-hukukai.com}
+      SMTP_CONNECTION_URI: ${SMTP_CONNECTION_URI:?Set SMTP_CONNECTION_URI in .env}
+    volumes:
+      - ./docker/kratos/kratos.prod.yml:/etc/config/kratos/kratos.yml:ro
+      - ./docker/kratos/identity.schema.json:/etc/config/kratos/identity.schema.json:ro
+    command: -c /etc/config/kratos/kratos.yml migrate sql -e --yes
+
+  kratos:
+    image: oryd/kratos:v1.3.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kratos-migrate:
+        condition: service_completed_successfully
+    environment:
+      DSN: ${KRATOS_DSN:?Set KRATOS_DSN in .env}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://hukukai.com}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://hukukai.com}
+      ADMIN_BASE_URL: ${ADMIN_BASE_URL:-http://localhost:4434}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-hukukai.com}
+      SMTP_CONNECTION_URI: ${SMTP_CONNECTION_URI:?Set SMTP_CONNECTION_URI in .env}
+    ports:
+      - "127.0.0.1:4433:4433" # public API
+      - "127.0.0.1:4434:4434" # admin API
+    volumes:
+      - ./docker/kratos/kratos.prod.yml:/etc/config/kratos/kratos.yml:ro
+      - ./docker/kratos/identity.schema.json:/etc/config/kratos/identity.schema.json:ro
+    command: serve -c /etc/config/kratos/kratos.yml
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:4434/admin/health/alive"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

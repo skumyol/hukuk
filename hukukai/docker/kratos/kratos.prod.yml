@@ -1,0 +1,101 @@
+version: v1.3.0
+
+dsn: ${KRATOS_DSN}
+
+serve:
+  public:
+    base_url: ${PUBLIC_BASE_URL:-https://hukukai.com}/
+    cors:
+      enabled: true
+      allowed_origins:
+        - ${WEB_ORIGIN:-https://hukukai.com}
+      allowed_methods:
+        - POST
+        - GET
+        - PUT
+        - DELETE
+        - PATCH
+      allow_credentials: true
+  admin:
+    base_url: ${ADMIN_BASE_URL:-http://localhost:4434}/
+
+selfservice:
+  default_browser_return_url: ${WEB_ORIGIN:-https://hukukai.com}/
+  allowed_return_urls:
+    - ${WEB_ORIGIN:-https://hukukai.com}
+
+  methods:
+    password:
+      enabled: true
+    totp:
+      enabled: true
+      config:
+        issuer: HukukAI
+    webauthn:
+      enabled: false
+    lookup_secret:
+      enabled: false
+    link:
+      enabled: true
+    code:
+      enabled: true
+
+  flows:
+    settings:
+      ui_url: ${WEB_ORIGIN:-https://hukukai.com}/ayarlar/guvenlik
+      privileged_session_max_age: 15m
+      required_aal: highest_available
+
+    recovery:
+      enabled: true
+      ui_url: ${WEB_ORIGIN:-https://hukukai.com}/giris/sifre-yenileme
+      use: code
+      after:
+        default_browser_return_url: ${WEB_ORIGIN:-https://hukukai.com}/giris
+
+    verification:
+      enabled: true
+      ui_url: ${WEB_ORIGIN:-https://hukukai.com}/giris/dogrulama
+      use: code
+      after:
+        default_browser_return_url: ${WEB_ORIGIN:-https://hukukai.com}/
+
+    logout:
+      after:
+        default_browser_return_url: ${WEB_ORIGIN:-https://hukukai.com}/giris
+
+    login:
+      ui_url: ${WEB_ORIGIN:-https://hukukai.com}/giris
+      lifespan: 10m
+
+    registration:
+      enabled: true
+      ui_url: ${WEB_ORIGIN:-https://hukukai.com}/kayit
+      lifespan: 10m
+      after:
+        password:
+          hooks:
+            - hook: session
+        default_browser_return_url: ${WEB_ORIGIN:-https://hukukai.com}/
+
+identity:
+  default_schema_id: user
+  schemas:
+    - id: user
+      url: file:///etc/config/kratos/identity.schema.json
+
+session:
+  lifespan: 24h
+  cookie:
+    domain: ${COOKIE_DOMAIN:-hukukai.com}
+    same_site: lax
+
+courier:
+  delivery_strategy: smtp
+  smtp:
+    connection_uri: ${SMTP_CONNECTION_URI:?Set SMTP_CONNECTION_URI in .env}
+
+log:
+  level: info
+  format: json
+  leak_sensitive_values: false
