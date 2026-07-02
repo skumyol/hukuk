@@ -1,6 +1,25 @@
 // Shared API/RPC contracts — mirror docs/specs/002-api-contract-dava-core.md.
 // dava-yönetimi is primary (icra is secondary/dormant), so the dashboard is dava-focused (SPEC-002 §7.10).
-import type { Job, JwtClaims, LoginResult, Matter } from "@hukukai/domain";
+import type {
+  Client,
+  ClientKind,
+  CourtFile,
+  Deadline,
+  DeadlineConfirmation,
+  DeadlineSource,
+  Hearing,
+  Job,
+  JudicialBranch,
+  JwtClaims,
+  LoginResult,
+  Matter,
+  MatterKind,
+  MatterStatus,
+  Party,
+  PartyRole,
+  Task,
+  TaskStatus,
+} from "@hukukai/domain";
 
 // SPEC-002 §7 — API error envelope
 export type ApiError = {
@@ -57,6 +76,169 @@ export type NativeHelperCapability =
   | "localFiles.pickAndHash"
   | "ocr.localExtract"
   | "ai.localDrafting";
+
+export type Page<T> = {
+  items: T[];
+  nextCursor: string | null;
+  total?: number;
+};
+
+export type ListParams = {
+  cursor?: string;
+  limit?: number;
+  q?: string;
+};
+
+export type ClientCreateRequest = {
+  kind: ClientKind;
+  displayName: string;
+  vkn?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  notes?: string;
+};
+
+export type ClientCreateResponse = {
+  id: string;
+  createdAt: string;
+};
+
+export type ClientListRequest = ListParams;
+export type ClientListResponse = Page<Client>;
+
+export type MatterCreateRequest = {
+  clientId: string;
+  title: string;
+  kind: MatterKind;
+  referenceCode?: string;
+  ownerUserId?: string;
+  openedOn?: string;
+};
+
+export type MatterCreateResponse = {
+  id: string;
+  createdAt: string;
+};
+
+export type MatterListRequest = ListParams & {
+  status?: MatterStatus;
+  ownerUserId?: string;
+  kind?: MatterKind;
+};
+
+export type MatterListResponse = Page<Matter>;
+
+export type PartyAddRequest = {
+  matterId: string;
+  role: PartyRole;
+  displayName: string;
+  isClient?: boolean;
+  clientId?: string;
+  vkn?: string;
+  contact?: string;
+};
+
+export type PartyAddResponse = {
+  id: string;
+  createdAt: string;
+};
+
+export type PartyListRequest = ListParams & {
+  matterId?: string;
+  role?: PartyRole;
+  clientId?: string;
+};
+
+export type PartyListResponse = Page<Party>;
+
+export type CourtFileAddRequest = {
+  matterId: string;
+  esasNo?: string;
+  kararNo?: string;
+  courtName?: string;
+  courtUnit?: string;
+  branch?: JudicialBranch;
+  uyapFileRef?: string;
+  openedOn?: string;
+  status?: string;
+};
+
+export type CourtFileAddResponse = {
+  id: string;
+  createdAt: string;
+};
+
+export type CourtFileListRequest = ListParams & {
+  matterId?: string;
+  branch?: JudicialBranch;
+};
+
+export type CourtFileListResponse = Page<CourtFile>;
+
+export type HearingAddRequest = {
+  matterId: string;
+  courtFileId?: string;
+  scheduledAt: string;
+  location?: string;
+  kind?: string;
+};
+
+export type HearingAddResponse = {
+  id: string;
+  createdAt: string;
+};
+
+export type HearingListRequest = ListParams & {
+  matterId?: string;
+  fromAt?: string;
+  toAt?: string;
+};
+
+export type HearingListResponse = Page<Hearing>;
+
+export type DeadlineAddRequest = {
+  matterId: string;
+  label: string;
+  dueAt: string;
+  basis?: string;
+  source?: DeadlineSource;
+};
+
+export type DeadlineAddResponse = {
+  id: string;
+  confirmation: DeadlineConfirmation;
+};
+
+export type DeadlineListRequest = ListParams & {
+  matterId?: string;
+  dueBefore?: string;
+  onlyOpen?: boolean;
+  confirmation?: DeadlineConfirmation;
+};
+
+export type DeadlineListResponse = Page<Deadline>;
+
+export type TaskCreateRequest = {
+  matterId?: string;
+  title: string;
+  assigneeUserId?: string;
+  dueAt?: string;
+  priority?: number;
+};
+
+export type TaskCreateResponse = {
+  id: string;
+  createdAt: string;
+};
+
+export type TaskListRequest = ListParams & {
+  assigneeUserId?: string;
+  status?: TaskStatus;
+  matterId?: string;
+};
+
+export type TaskListResponse = Page<Task>;
 
 export type DashboardMetric = {
   label: string;
