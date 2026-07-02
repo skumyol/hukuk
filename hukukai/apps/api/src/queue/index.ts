@@ -1,5 +1,5 @@
 import type { JobKind } from "@hukukai/domain";
-import { eq } from "drizzle-orm";
+import { and, eq, lte, ne } from "drizzle-orm";
 import { makeWorkerUtils, type TaskList } from "graphile-worker";
 import { schema, type Tx, withTenantContext } from "../db";
 
@@ -31,15 +31,59 @@ async function getWorkerUtils() {
   return workerUtils;
 }
 
+// SPEC-008 §5 — Per-kind configuration: maxAttempts, backoff, concurrency
+export type JobKindConfig = {
+  maxAttempts: number;
+  concurrency?: number;
+  leaseTimeoutMs?: number;
+};
+
+const defaultConfig: JobKindConfig = {
+  maxAttempts: 3,
+  concurrency: 5,
+  leaseTimeoutMs: 5 * 60 * 1000,
+};
+
+const kindConfigs: Partial<Record<JobKind, JobKindConfig>> = {
+  document_process: { maxAttempts: 3, concurrency: 3, leaseTimeoutMs: 10 * 60 * 1000 },
+  uyap_portal_assist: { maxAttempts: 2, concurrency: 2, leaseTimeoutMs: 5 * 60 * 1000 },
+  uyap_document_send: { maxAttempts: 2, concurrency: 2, leaseTimeoutMs: 5 * 60 * 1000 },
+  uyap_query: { maxAttempts: 3, concurrency: 3 },
+  ai_run: { maxAttempts: 2, concurrency: 2, leaseTimeoutMs: 10 * 60 * 1000 },
+  transcribe: { maxAttempts: 2, concurrency: 1, leaseTimeoutMs: 30 * 60 * 1000 },
+  export: { maxAttempts: 3, concurrency: 1 },
+  backup: { maxAttempts: 2, concurrency: 1 },
+};
+
+export function getKindConfig(kind: string): JobKindConfig {
+  return kindConfigs[kind as JobKind] ?? defaultConfig;
+}
+
 // SPEC-008 §4 — enqueue creates a `job` row (business-facing) + enqueues to Graphile
-// The job row is inserted under tenant context (RLS-correct), then Graphile is
-// dispatched after the transaction commits. If Graphile enqueue fails, the job
-// row remains in 'queued' status and a sweeper can re-dispatch it. (SPEC-008 §10.4)
 export async function enqueue(params: EnqueueParams): Promise<string> {
   const utils = await getWorkerUtils();
+  const config = getKindConfig(params.kind);
 
-  // 1. Insert job row under tenant context (RLS-correct)
   const jobId = await withTenantContext(params.tenantId, async (tx) => {
+    // SPEC-008 §10.4 — idempotency dedup
+    if (params.idempotencyKey) {
+      const [existing] = await tx
+        .select({ id: schema.job.id })
+        .from(schema.job)
+        .where(
+          and(
+            eq(schema.job.tenantId, params.tenantId),
+            eq(schema.job.idempotencyKey, params.idempotencyKey),
+            ne(schema.job.status, "cancelled"),
+          ),
+        )
+        .limit(1);
+
+      if (existing) {
+        return existing.id;
+      }
+    }
+
     const [jobRow] = await tx
       .insert(schema.job)
       .values({
@@ -50,14 +94,14 @@ export async function enqueue(params: EnqueueParams): Promise<string> {
         payload: params.payload,
         requiresUserConfirmation: params.requiresUserConfirmation ?? false,
         createdByUserId: params.createdByUserId,
+        idempotencyKey: params.idempotencyKey,
+        maxAttempts: config.maxAttempts,
       })
       .returning({ id: schema.job.id });
 
     return jobRow.id;
   });
 
-  // 2. Enqueue to Graphile (outside the tx — Graphile uses its own tables)
-  // If this fails, the job row is still in 'queued' and a sweeper can re-dispatch.
   await utils.addJob(params.kind, {
     jobId,
     tenantId: params.tenantId,
@@ -68,12 +112,27 @@ export async function enqueue(params: EnqueueParams): Promise<string> {
 }
 
 // SPEC-008 §10.4 — enqueueInTx: insert job row in the caller's transaction (outbox atomic)
-// The caller passes their existing Tx (which already has tenant context set).
-// The job row commits atomically with the originating business write.
-// After the transaction commits, call dispatchToGraphile(jobId, kind, tenantId, payload)
-// to enqueue the Graphile task. If Graphile fails, the job row is still in 'queued'
-// and a sweeper can re-dispatch it.
 export async function enqueueInTx(tx: Tx, params: EnqueueParams): Promise<string> {
+  const config = getKindConfig(params.kind);
+
+  if (params.idempotencyKey) {
+    const [existing] = await tx
+      .select({ id: schema.job.id })
+      .from(schema.job)
+      .where(
+        and(
+          eq(schema.job.tenantId, params.tenantId),
+          eq(schema.job.idempotencyKey, params.idempotencyKey),
+          ne(schema.job.status, "cancelled"),
+        ),
+      )
+      .limit(1);
+
+    if (existing) {
+      return existing.id;
+    }
+  }
+
   const [jobRow] = await tx
     .insert(schema.job)
     .values({
@@ -84,6 +143,8 @@ export async function enqueueInTx(tx: Tx, params: EnqueueParams): Promise<string
       payload: params.payload,
       requiresUserConfirmation: params.requiresUserConfirmation ?? false,
       createdByUserId: params.createdByUserId,
+      idempotencyKey: params.idempotencyKey,
+      maxAttempts: config.maxAttempts,
     })
     .returning({ id: schema.job.id });
 
@@ -91,7 +152,6 @@ export async function enqueueInTx(tx: Tx, params: EnqueueParams): Promise<string
 }
 
 // SPEC-008 §10.4 — dispatchToGraphile: enqueue to Graphile after tx commits
-// Called after the business transaction has committed successfully.
 export async function dispatchToGraphile(
   jobId: string,
   kind: string,
@@ -107,7 +167,6 @@ export async function dispatchToGraphile(
 }
 
 // SPEC-008 §3 — Task handlers registry
-// Each handler runs under the job's tenant context (RLS-correct)
 type TaskHandler = (payload: Record<string, unknown>, helpers: GraphileHelpers) => Promise<void>;
 
 type GraphileHelpers = {
@@ -115,44 +174,34 @@ type GraphileHelpers = {
   job: { id: string; attempts: number };
 };
 
-// Placeholder handlers — real logic in later slices
 const taskHandlers: Record<string, TaskHandler> = {
   document_process: async (payload, helpers) => {
     helpers.logger.info(`document_process: ${JSON.stringify(payload)}`);
-    // TODO: Slice 2 — document ingestion pipeline
   },
   uyap_portal_assist: async (payload, helpers) => {
     helpers.logger.info(`uyap_portal_assist: ${JSON.stringify(payload)}`);
-    // TODO: Slice 5 — UYAP helper bridge
   },
   uyap_document_send: async (payload, helpers) => {
     helpers.logger.info(`uyap_document_send: ${JSON.stringify(payload)}`);
-    // TODO: Slice 5
   },
   uyap_query: async (payload, helpers) => {
     helpers.logger.info(`uyap_query: ${JSON.stringify(payload)}`);
-    // TODO: Slice 5
   },
   ai_run: async (payload, helpers) => {
     helpers.logger.info(`ai_run: ${JSON.stringify(payload)}`);
-    // TODO: Slice 4 — AI workspace
   },
   transcribe: async (payload, helpers) => {
     helpers.logger.info(`transcribe: ${JSON.stringify(payload)}`);
-    // TODO: Slice 6 — audio transcription (deferred)
   },
   export: async (payload, helpers) => {
     helpers.logger.info(`export: ${JSON.stringify(payload)}`);
-    // TODO: later
   },
   backup: async (payload, helpers) => {
     helpers.logger.info(`backup: ${JSON.stringify(payload)}`);
-    // TODO: SPEC-007 — backup/restore drill
   },
 };
 
-// SPEC-008 §4 — Worker picks jobs with SET app.current_tenant to the job's tenant
-// We wrap each handler to set tenant context before running
+// SPEC-008 §4 — Worker wraps each handler with tenant context + lifecycle management
 function wrapHandler(handler: TaskHandler): TaskHandler {
   return async (payload, helpers) => {
     const tenantId = payload.tenantId as string;
@@ -162,21 +211,45 @@ function wrapHandler(handler: TaskHandler): TaskHandler {
       throw new Error(`Job ${jobId} has no tenantId in payload`);
     }
 
+    // Check current job state
+    const [jobRow] = await withTenantContext(tenantId, async (tx) => {
+      return tx.select().from(schema.job).where(eq(schema.job.id, jobId)).limit(1);
+    });
+
+    if (!jobRow) {
+      throw new Error(`Job ${jobId} not found`);
+    }
+
+    // SPEC-008 §9 — Skip cancelled jobs
+    if (jobRow.status === "cancelled") {
+      helpers.logger.info(`Job ${jobId} was cancelled, skipping`);
+      return;
+    }
+
+    // SPEC-008 §10.3 — Confirmation gate
+    if (jobRow.requiresUserConfirmation && !jobRow.confirmedByUserId) {
+      helpers.logger.info(`Job ${jobId} requires user confirmation, skipping`);
+      return;
+    }
+
     // Update job status to running
     await withTenantContext(tenantId, async (tx) => {
       await tx
         .update(schema.job)
-        .set({ status: "running", startedAt: new Date() })
+        .set({
+          status: "running",
+          startedAt: new Date(),
+          lastHeartbeatAt: new Date(),
+          attempts: jobRow.attempts + 1,
+        })
         .where(eq(schema.job.id, jobId));
     });
 
     try {
-      // Run the handler under tenant context
       await withTenantContext(tenantId, async () => {
         await handler(payload, helpers);
       });
 
-      // Mark as succeeded
       await withTenantContext(tenantId, async (tx) => {
         await tx
           .update(schema.job)
@@ -184,24 +257,168 @@ function wrapHandler(handler: TaskHandler): TaskHandler {
           .where(eq(schema.job.id, jobId));
       });
     } catch (err) {
-      // Mark as failed (Graphile will retry per its config)
       const errorMsg = err instanceof Error ? err.message : String(err);
+      const config = getKindConfig(jobRow.kind);
+      const currentAttempts = jobRow.attempts + 1;
+      const isDeadLetter = currentAttempts >= config.maxAttempts;
+
       await withTenantContext(tenantId, async (tx) => {
         await tx
           .update(schema.job)
           .set({
-            status: "failed",
+            status: isDeadLetter ? "failed" : "queued",
             error: errorMsg,
-            finishedAt: new Date(),
-            attempts:
-              (await tx.select().from(schema.job).where(eq(schema.job.id, jobId)).limit(1))[0]
-                ?.attempts ?? 0,
+            deadLetter: isDeadLetter,
+            finishedAt: isDeadLetter ? new Date() : null,
           })
           .where(eq(schema.job.id, jobId));
       });
-      throw err; // Re-throw so Graphile can handle retries
+
+      throw err;
     }
   };
+}
+
+// SPEC-008 §7 — Stuck-job reaper: requeue running jobs past their lease timeout
+export async function reapStuckJobs(): Promise<number> {
+  const now = new Date();
+  let reaped = 0;
+
+  for (const [kind, config] of Object.entries(kindConfigs)) {
+    const leaseMs = config.leaseTimeoutMs ?? defaultConfig.leaseTimeoutMs!;
+    const cutoff = new Date(now.getTime() - leaseMs);
+
+    const stuckJobs = await withTenantContext(
+      "00000000-0000-0000-0000-000000000000",
+      async (tx) => {
+        return tx
+          .select({ id: schema.job.id, tenantId: schema.job.tenantId })
+          .from(schema.job)
+          .where(
+            and(
+              eq(schema.job.status, "running"),
+              eq(schema.job.kind, kind as JobKind),
+              lte(schema.job.lastHeartbeatAt, cutoff),
+            ),
+          )
+          .limit(50);
+      },
+    ).catch(() => []);
+
+    for (const job of stuckJobs) {
+      await withTenantContext(job.tenantId, async (tx) => {
+        await tx
+          .update(schema.job)
+          .set({ status: "queued", error: "Job timed out (stuck-job reaper)" })
+          .where(eq(schema.job.id, job.id));
+      });
+      reaped++;
+    }
+  }
+
+  if (reaped > 0) {
+    console.log(`[queue] reaped ${reaped} stuck jobs`);
+  }
+
+  return reaped;
+}
+
+// SPEC-008 §10.4 — Outbox sweeper: re-dispatch queued jobs that failed Graphile enqueue
+export async function sweepOutbox(): Promise<number> {
+  const utils = await getWorkerUtils();
+  const now = new Date();
+  const cutoff = new Date(now.getTime() - 60 * 1000);
+
+  const stuckJobs = await withTenantContext("00000000-0000-0000-0000-000000000000", async (tx) => {
+    return tx
+      .select({
+        id: schema.job.id,
+        tenantId: schema.job.tenantId,
+        kind: schema.job.kind,
+        payload: schema.job.payload,
+      })
+      .from(schema.job)
+      .where(and(eq(schema.job.status, "queued"), lte(schema.job.createdAt, cutoff)))
+      .limit(50);
+  }).catch(() => []);
+
+  let redispatched = 0;
+  for (const job of stuckJobs) {
+    try {
+      await utils.addJob(job.kind, {
+        jobId: job.id,
+        tenantId: job.tenantId,
+        ...(job.payload as Record<string, unknown>),
+      });
+      redispatched++;
+    } catch (err) {
+      console.error(`[queue] failed to re-dispatch job ${job.id}:`, err);
+    }
+  }
+
+  if (redispatched > 0) {
+    console.log(`[queue] re-dispatched ${redispatched} outbox jobs`);
+  }
+
+  return redispatched;
+}
+
+// SPEC-008 §9 — Cancel a job (cooperative; handler checks at safe points)
+export async function cancelJob(tenantId: string, jobId: string): Promise<void> {
+  await withTenantContext(tenantId, async (tx) => {
+    const [row] = await tx
+      .update(schema.job)
+      .set({ status: "cancelled", cancelledAt: new Date() })
+      .where(and(eq(schema.job.id, jobId), eq(schema.job.tenantId, tenantId)))
+      .returning({ id: schema.job.id });
+
+    if (!row) {
+      throw new Error("Job not found");
+    }
+  });
+}
+
+// SPEC-008 §10.3 — Confirm a job (user confirmation gate)
+export async function confirmJob(tenantId: string, jobId: string, userId: string): Promise<void> {
+  await withTenantContext(tenantId, async (tx) => {
+    const [row] = await tx
+      .update(schema.job)
+      .set({
+        status: "queued",
+        confirmedByUserId: userId,
+        confirmedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(schema.job.id, jobId),
+          eq(schema.job.tenantId, tenantId),
+          eq(schema.job.status, "awaiting_user"),
+        ),
+      )
+      .returning({ id: schema.job.id, kind: schema.job.kind, payload: schema.job.payload });
+
+    if (!row) {
+      throw new Error("Job not found or not awaiting confirmation");
+    }
+
+    // Dispatch to Graphile now that it's confirmed
+    const utils = await getWorkerUtils();
+    await utils.addJob(row.kind, {
+      jobId: row.id,
+      tenantId,
+      ...(row.payload as Record<string, unknown>),
+    });
+  });
+}
+
+// SPEC-008 §7 — Heartbeat: handlers call this periodically to extend their lease
+export async function heartbeat(tenantId: string, jobId: string): Promise<void> {
+  await withTenantContext(tenantId, async (tx) => {
+    await tx
+      .update(schema.job)
+      .set({ lastHeartbeatAt: new Date() })
+      .where(eq(schema.job.id, jobId));
+  });
 }
 
 // Build wrapped task list for Graphile Worker

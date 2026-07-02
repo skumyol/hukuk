@@ -13,4 +13,5 @@ export const workerRegistry: WorkerDescriptor[] = [
   { name: "deadline-calc", specs: ["SPEC-013"], status: "blocked_legal" },
   { name: "transcribe", specs: ["SPEC-015"], status: "deferred" },
   { name: "backup-restore-drill", specs: ["SPEC-007", "SPEC-008"], status: "scaffold" },
+  { name: "queue-infrastructure", specs: ["SPEC-008"], status: "scaffold" },
 ];
