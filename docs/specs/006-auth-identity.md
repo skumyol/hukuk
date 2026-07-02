@@ -23,7 +23,7 @@ Rejected: hand-rolled auth (never for compliance); managed IdP now (Cognito/Auth
 ## 4. Token model
 
 - **Session JWT** minted by the API after Kratos login. Claims: `sub` (user_id), `tenant_id`, `roles[]`, `iat`, `exp` (short, e.g. 15 min), `sid` (session id).
-- **Refresh:** a longer-lived refresh token (httpOnly, secure cookie) → `auth.refresh` rotates the access JWT. Refresh tokens are stored as **SHA-256 hashes** in the `refresh_token` table (SPEC-001 §6.1) — never plaintext. Revocation: `revoked_at` timestamp on logout, role change, or suspected compromise. TTL: 7 days. The token is resolved via a `SECURITY DEFINER` function (`resolve_refresh_token`) because RLS requires tenant context that doesn't exist yet at refresh time.
+- **Refresh:** a longer-lived refresh token (httpOnly, secure cookie) → `auth.refresh` rotates both the access JWT and refresh token. Refresh tokens are stored as **SHA-256 hashes** in the `refresh_token` table (SPEC-001 §6.1) — never plaintext. On refresh, the used token is revoked and a replacement token is inserted in the same tenant-scoped transaction as the `auth.refresh` audit event. Revocation: `revoked_at` timestamp on logout, role change, or suspected compromise. TTL: 7 days. The token is resolved via a `SECURITY DEFINER` function (`resolve_refresh_token`) because RLS requires tenant context that doesn't exist yet at refresh time.
 - **Signing:** asymmetric (EdDSA/RS256); the API exposes a JWKS endpoint so the helper/other services can verify. Keys in the secret store (D10), rotated via runbook.
 - **On role/permission change:** access tokens are short enough that changes propagate within the access-token TTL; critical revocations also invalidate the session id and revoke all refresh tokens for that session.
 
@@ -45,7 +45,7 @@ These are the **only** sanctioned RLS bypass paths in the app runtime — no sup
 ## 6. API methods (extends SPEC-002)
 
 - `auth.session` → current session (alias of `session.me`).
-- `auth.refresh` → rotates access JWT (uses refresh cookie). · perm: valid refresh
+- `auth.refresh` → rotates access JWT and refresh token (uses refresh cookie). · perm: valid refresh
 - `auth.logout` → revoke. · perm: authenticated
 - `user.invite` `{ email, roles }` → `{ userId, inviteSent }` · perm: `admin`
 - `user.list` / `user.updateRoles` / `user.deactivate` · perm: `admin`

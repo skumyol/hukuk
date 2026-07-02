@@ -13,7 +13,7 @@ HukukAI stores multiple law offices' case data in one platform. A leak of one te
 
 1. **`tenant_id` on every tenant-owned table** (UUID, not null). Global reference data (e.g., court lists, mevzuat cache that is public) is explicitly marked and exempt.
 
-2. **RLS enabled and FORCED on every tenant-owned table.** Policies restrict all of `SELECT/INSERT/UPDATE/DELETE` to rows where `tenant_id = current_setting('app.current_tenant')::uuid`. `FORCE ROW LEVEL SECURITY` ensures even the table owner is subject to policy.
+2. **RLS enabled and FORCED on every tenant-owned table.** Policies restrict all of `SELECT/INSERT/UPDATE/DELETE` to rows where `tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid`. Missing tenant context returns no rows instead of throwing, and `FORCE ROW LEVEL SECURITY` ensures even the table owner is subject to policy.
 
 3. **Connection-scoped tenant context.** The application connects as a **non-superuser, non-`BYPASSRLS`** role. At the start of handling each request (after auth resolves `tenant_id` from the token claims), it runs `SET LOCAL app.current_tenant = '<uuid>'` inside the request transaction. `SET LOCAL` scopes it to the transaction so a pooled connection never leaks tenant context to the next request.
 
@@ -52,6 +52,6 @@ RLS turns isolation into an invariant of the data layer. The threat we most fear
 
 ## Open questions
 
-- Exact pooler (PgBouncer) pinning settings under our transaction pattern — validate in the foundation spike.
+- PgBouncer transaction-mode pinning is validated locally in Slice 0 through the `hukukai_app` alias; keep this test green in CI as the pooler configuration evolves.
 - Whether some high-volume read paths warrant a tenant-scoped materialized view for performance.
 - Handling of users who belong to multiple tenants (büro + personal) — likely separate memberships, tenant chosen per session; confirm during identity design.

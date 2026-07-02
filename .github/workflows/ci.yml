@@ -117,7 +117,7 @@ jobs:
         working-directory: hukukai
         run: bun test ./apps/api/src/db/pgbouncer-spike.test.ts
         env:
-          PGBOUNCER_URL: postgres://hukukai_app:hukukai_dev_pw@localhost:6432/hukukai
+          PGBOUNCER_URL: postgres://hukukai_app:hukukai_dev_pw@localhost:6432/hukukai_app
 
   contract-parity:
     name: Contract Parity Check

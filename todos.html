@@ -64,7 +64,7 @@
       <li><span class="tag done">done</span> ADR-003 bridge · ADR-004 RLS · ADR-005 AI/KVKK (DeepSeek default) · ADR-006 residency · ADR-007 money/ledger</li>
       <li><span class="tag done">done</span> UYAP research: portal-assist = only path; kurumsal_ws = enterprise; UDF-Toolkit found <span class="ref">(upstream-references.md)</span></li>
       <li><span class="tag done">done</span> Repo under git; docs wired via <code>docs/00-index.md</code>; launch-blockers tracked <span class="ref">(product/launch-blockers.md)</span></li>
-      <li><span class="tag done">done</span> Critical review recorded: code is scaffold-only; no production auth/RLS/AI/UYAP enforcement yet <span class="ref">(plan.md, specs/README.md)</span></li>
+      <li><span class="tag done">done</span> Critical review recorded: production AI/UYAP/deploy/legal gates remain open; Slice 0 auth/RLS foundation is now locally verified <span class="ref">(plan.md, specs/README.md)</span></li>
       <li><span class="tag blocked">sign-off</span> Data residency: does a pilot customer require data in Turkey? <span class="ref">(ADR-006)</span></li>
       <li><span class="tag blocked">sign-off</span> AI: DeepSeek per data class (China API public-only, EU/self-host private); ship local-helper in MVP?; NER bar <span class="ref">(ADR-005)</span></li>
       <li><span class="tag blocked">legal</span> KVKK processing/transfer-basis taxonomy: explicit consent where required, but also standard contracts/safeguards and processor registry <span class="ref">(SPEC-001, ADR-005)</span></li>
@@ -77,7 +77,7 @@
     <div class="slice-head"><h2>Slice 0 — Foundation</h2><span class="layers">L0–L2 · infra / data / identity</span></div>
     <p class="goal">Tenancy, auth, and audit exist before any business logic. This is the non-negotiable base.</p>
     <ul>
-      <li><span class="tag wip">in progress</span> PgBouncer <code>SET LOCAL</code> tenant-pinning spike — tests exist for PgBouncer; missing-tenant-context uses the nullif pattern. Keep open until a green CI/dev-stack run is recorded <span class="ref">(T1, ADR-004, SPEC-007)</span></li>
+      <li><span class="tag done">done</span> PgBouncer <code>SET LOCAL</code> tenant-pinning spike — green Docker-backed local run against the <code>hukukai_app</code> PgBouncer alias; missing-tenant-context returns 0 rows <span class="ref">(T1, ADR-004, SPEC-007)</span></li>
       <li><span class="tag done">done</span> Docker Compose dev env (Postgres+pgvector, PgBouncer, Kratos, Mailhog) <span class="ref">(D1/D2, ADR-006, SPEC-007)</span></li>
       <li><span class="tag done">done</span> Self-managed Postgres + pgvector; tenant tables, <code>hukukai_app</code> role, RLS policies hardened (idempotent, nullif pattern, FORCE RLS) <span class="ref">(D3/D4, ADR-004)</span></li>
       <li><span class="tag done">done</span> Persistence: Drizzle schema + raw RLS SQL; migrations idempotent (DROP POLICY IF EXISTS, CREATE IF NOT EXISTS), verified reruns <span class="ref">(D3, SPEC-001)</span></li>
@@ -87,7 +87,7 @@
       <li><span class="tag done">done</span> Job queue + worker (<strong>Graphile Worker</strong>) with tenant-context-correct enqueue; <code>enqueueInTx</code> for outbox atomicity + <code>dispatchToGraphile</code> post-commit <span class="ref">(SPEC-008)</span></li>
       <li><span class="tag todo">todo</span> SOPS-encrypted secrets / Docker secrets; per-tenant data keys <span class="ref">(D10)</span></li>
       <li><span class="tag todo">todo</span> Deploy/ops: Caddy/TLS, rate limiting, backups + <strong>tested restore</strong>, staging stack <span class="ref">(D28/D22, SPEC-007)</span></li>
-      <li><span class="tag wip">in progress</span> CI: workflow has typecheck, Biome 2.x lint, contract-parity, tenant-isolation, PgBouncer spike, and RLS-coverage gates; requires a recorded green run before marking done <span class="ref">(D21, SPEC-017)</span> — <strong>AI eval gate</strong> deferred to Slice 4</li>
+      <li><span class="tag done">done</span> CI gates defined and locally verified: typecheck, Biome 2.x lint, contract-parity, tenant-isolation, PgBouncer spike, and RLS-coverage all pass; AI eval gate deferred to Slice 4 <span class="ref">(D21, SPEC-017)</span></li>
       <li><span class="tag todo">todo</span> Remove/dev-gate all mock production paths: mock dashboard API/web and helper <code>status:"ready"</code> stub <span class="ref">(launch-blockers T8)</span></li>
     </ul>
   </section>

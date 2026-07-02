@@ -214,7 +214,7 @@ Rules:
 
 **`processor_registry`** — processors/subprocessors and transfer posture
 - `id` PK · `tenant_id` *(nullable = global default processor entry)* · `name text not null` · `service_kind text not null` *(llm|ocr|email|sms|object_storage|hosting|auth|...)* · `role text not null` *(processor|subprocessor|controller)* · `country text` · `region text` · `dpa_ref text` · `transfer_basis transfer_basis not null default 'none'` · `is_active boolean not null default true`
-- RLS policy allows `tenant_id is null` (global read-only defaults) or `tenant_id = current_setting('app.current_tenant')::uuid` (tenant-specific overrides). Global entries are managed by us and are not editable by tenant users.
+- RLS policy allows `tenant_id is null` (global read-only defaults) or `tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid` (tenant-specific overrides). Global entries are managed by us and are not editable by tenant users.
 
 **`retention_policy`**
 - `id` PK · `tenant_id` · `resource_type text not null` · `retain_days int` · `action text` *(archive|hard_delete)* · `is_active boolean not null default true`
@@ -250,11 +250,11 @@ Core-table *column* additions (not new tables) are folded back here (e.g. `app_u
 
 ## 7. Tooling & migrations
 
-- **Migration tool:** versioned, forward-only SQL migrations. **Drizzle** (SQL-first, typed, plays well with raw RLS DDL). `SET LOCAL` in transactions is native; pgvector raw SQL is first-class. *(Decision resolved in §9.)*
+- **Migration tool:** **Drizzle** SQL migrations (SQL-first, typed, plays well with raw RLS DDL). While the project has only disposable dev data, migrations may be squashed into a clean baseline. Once shared staging, pilot, or real tenant data exists, migrations are forward-only and never rewritten.
 - **RLS lint:** a CI check enumerates tenant-owned tables and **fails** if any lacks `rowsecurity=true`, `forcerowsecurity=true`, and a policy. (Query `pg_tables`/`pg_policies`.)
 - **Vector index:** start without an ANN index (exact scan fine at pilot volume); add `hnsw`/`ivfflat` on `document_chunk.embedding` when chunk counts grow. Per-tenant filtering happens via RLS before the vector scan.
 - **FTS:** Turkish config + `unaccent`; `document_chunk.tsv` maintained by trigger. (Turkish lemmatization is a Layer-6 concern, SPEC-005.)
-- **Pooling:** PgBouncer in transaction mode is compatible with `SET LOCAL app.current_tenant` because it's transaction-scoped — verify pinning in the foundation spike (ADR-004 open question).
+- **Pooling:** PgBouncer in transaction mode is compatible with `SET LOCAL app.current_tenant` because it's transaction-scoped. The Slice 0 spike is green through the `hukukai_app` PgBouncer alias; keep the pinning/concurrency test in CI.
 
 ## 8. Acceptance criteria (testable)
 

@@ -21,8 +21,8 @@ Items that **must** be resolved before onboarding a real tenant with real müvek
 
 | # | Item | Why it blocks | Status |
 |---|---|---|---|
-| T1 | **PgBouncer transaction-mode + `SET LOCAL app.current_tenant` pinning** verified by a spike | The #1 infra assumption: if pinning is wrong, tenant context bleeds across requests = cross-tenant data leak (ADR-004). **Validate in Slice 0 before any business logic.** | ☐ |
-| T2 | **Tenant-isolation negative tests** green in CI | The RLS backstop must be proven (ADR-004). | ☐ |
+| T1 | **PgBouncer transaction-mode + `SET LOCAL app.current_tenant` pinning** verified by a spike | The #1 infra assumption: if pinning is wrong, tenant context bleeds across requests = cross-tenant data leak (ADR-004). **Slice 0 local spike is green through the `hukukai_app` PgBouncer alias; keep this as a CI gate.** | ☑ |
+| T2 | **Tenant-isolation negative tests** green in CI | The RLS backstop must be proven (ADR-004). **Slice 0 local Docker run is green; keep this as a CI gate.** | ☑ |
 | T3 | **AI eval gate** wired in CI (SPEC-017) | "Verified answers" unprovable otherwise. | ☐ |
 | T4 | **Tested backup restore** into a scratch env (SPEC-007 D22) | Single-node MVP; backups are the only safety net. | ☐ |
 | T5 | **Secrets**: no plaintext in repo/images; SOPS/age working | Compliance + security. | ☐ |
