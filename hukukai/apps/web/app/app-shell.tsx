@@ -3,6 +3,7 @@ import * as React from "react";
 import { hasWebSession, logoutWebSession } from "./auth-session";
 import { navItems } from "./dashboard-data";
 import { mockDataEnabled } from "./mock-mode";
+import { getUnreadNotificationCount } from "./notification-api";
 
 export function AppShell({
   activeRoute,
@@ -12,6 +13,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const sessionActivePromise = hasWebSession();
+  const unreadCountPromise = getUnreadNotificationCount();
 
   return (
     <div className="app-shell">
@@ -65,9 +67,11 @@ export function AppShell({
             <input placeholder="Dosya, müvekkil, mahkeme veya belge ara" />
           </label>
           <div className="top-actions">
-            <button className="icon-button" type="button" aria-label="Bildirimler">
-              7
-            </button>
+            <Link href="/bildirimler" className="icon-button" aria-label="Bildirimler">
+              <React.Suspense fallback={<span>·</span>}>
+                <UnreadBadge countPromise={unreadCountPromise} />
+              </React.Suspense>
+            </Link>
             <React.Suspense fallback={<span className="user-menu">...</span>}>
               <SessionAction sessionActivePromise={sessionActivePromise} />
             </React.Suspense>
@@ -97,6 +101,11 @@ async function SessionAction({ sessionActivePromise }: { sessionActivePromise: P
       </button>
     </form>
   );
+}
+
+async function UnreadBadge({ countPromise }: { countPromise: Promise<number> }) {
+  const count = await countPromise;
+  return <>{count > 0 ? count : "·"}</>;
 }
 
 export function StatusBadge({

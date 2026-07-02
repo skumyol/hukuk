@@ -90,6 +90,7 @@ export const navItems = [
   { route: "/belgeler", label: "Belgeler" },
   { route: "/uyap-isleri", label: "UYAP İşleri" },
   { route: "/ai", label: "AI Çalışma Alanı" },
+  { route: "/bildirimler", label: "Bildirimler" },
   { route: "/raporlar", label: "Raporlar" },
   { route: "/ayarlar", label: "Ayarlar" },
 ] as const;
@@ -387,6 +388,12 @@ export const scaffoldScreens = {
     purpose: "Büro düzeyinde operasyonel görünümü incele.",
     primaryState:
       "Süre, duruşma, iş yükü, UYAP, AI ve finans raporları ana hatlarıyla yerleştirildi.",
+  },
+  "/bildirimler": {
+    title: "Bildirimler",
+    purpose:
+      "Süre ve duruşma uyarıları, sistem bildirimleri, bildirim tercihleri ve takvim aboneliği.",
+    primaryState: "In-app bildirimler, tercihler ve iCal takvim entegrasyonu.",
   },
   "/ayarlar": {
     title: "Ayarlar",
