@@ -31,7 +31,7 @@ jobs:
 
       - name: Unit tests
         working-directory: hukukai
-        run: bun test
+        run: bun run test
 
   rls-isolation:
     name: RLS + Tenant Isolation Tests
@@ -108,14 +108,14 @@ jobs:
 
       - name: Tenant isolation tests
         working-directory: hukukai
-        run: bun test ./apps/api/src/db/tenant-isolation.test.ts
+        run: bun run test:db:tenant
         env:
           DATABASE_URL: postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai
           MIGRATION_DATABASE_URL: postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai
 
       - name: PgBouncer spike tests
         working-directory: hukukai
-        run: bun test ./apps/api/src/db/pgbouncer-spike.test.ts
+        run: bun run test:db:pgbouncer
         env:
           PGBOUNCER_URL: postgres://hukukai_app:hukukai_dev_pw@localhost:6432/hukukai_app
 
@@ -136,4 +136,4 @@ jobs:
 
       - name: Contract tests
         working-directory: hukukai
-        run: bun test packages/contracts
+        run: bun run test:contracts

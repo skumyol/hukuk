@@ -22,11 +22,11 @@ DATABASE_URL="postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai" bun 
 
 echo "[dev] starting Web on :3000, API on :4000, and worker…"
 cd ../..
-DATABASE_URL="postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai" bun run --filter '@hukukai/api' dev &
+ENABLE_MOCK_DATA=true DATABASE_URL="postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai" bun run --filter '@hukukai/api' dev &
 API_PID=$!
 DATABASE_URL="postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai" bun run --filter '@hukukai/api' worker &
 WORKER_PID=$!
-bun run --filter '@hukukai/web' dev &
+ENABLE_MOCK_DATA=true bun run --filter '@hukukai/web' dev &
 WEB_PID=$!
 
 trap "kill $API_PID $WORKER_PID $WEB_PID; docker compose -f hukukai/docker-compose.dev.yml down" EXIT
