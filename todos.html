@@ -96,7 +96,7 @@
     <div class="slice-head"><h2>Slice 1 — Dava Core (ERP)</h2><span class="layers">L3–L4 · services / domain</span></div>
     <p class="goal">The case-management heart: everything hangs off the Matter aggregate.</p>
     <ul>
-      <li><span class="tag todo">todo</span> Contract-first RPC types in <code>packages/contracts</code> <span class="ref">(D11)</span></li>
+      <li><span class="tag done">done</span> Contract-first RPC types in <code>packages/contracts</code> — Zod schemas for all request/response shapes, route registry mapping method→schema+permission+HTTP method, dispatcher-level Zod validation, contract-parity test asserting API routes match registry <span class="ref">(D11, SPEC-002 §9)</span></li>
       <li><span class="tag todo">todo</span> Modular-monolith API + worker split; outbox→Postgres job queue <span class="ref">(D12)</span></li>
       <li><span class="tag done">done</span> Real <code>dashboard.summary</code> API reads open matters, today's hearings, at-risk deadlines, UYAP jobs, recent matters, and recent jobs under tenant RLS <span class="ref">(SPEC-002 §7.10)</span></li>
       <li><span class="tag done">done</span> Thin CRUD foundation: Client/Matter create+list plus Party/CourtFile/Hearing/Deadline/Task add-or-create + list endpoints are implemented with RLS and audit writes <span class="ref">(D13/L4)</span></li>
