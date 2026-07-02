@@ -340,8 +340,18 @@ export type Job = {
   kind: JobKind;
   status: JobStatus;
   requiresUserConfirmation: boolean;
+  confirmedByUserId?: UUID;
+  confirmedAt?: ISODateTime;
   attempts: number;
+  maxAttempts?: number;
+  idempotencyKey?: string;
+  deadLetter: boolean;
   error?: string;
+  resultRef?: string;
+  cancelledAt?: ISODateTime;
+  startedAt?: ISODateTime;
+  finishedAt?: ISODateTime;
+  lastHeartbeatAt?: ISODateTime;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 };
