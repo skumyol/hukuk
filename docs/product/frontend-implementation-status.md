@@ -14,6 +14,7 @@
 - Document viewer shell with list, viewer area, metadata, OCR confidence, citation chips, and low-confidence state.
 - AI answer shell with verification badge, citations, low-confidence chip, data posture notice, and refusal state for zero-citation answers.
 - Backend-neutral TypeScript contracts in `hukukai/apps/web/app/frontend-contracts.ts`.
+- Contract-first RPC types in `packages/contracts` — Zod request schemas for all 30+ methods, route registry mapping method→schema+permission+HTTP method, dispatcher-level Zod pre-validation, and contract-parity test asserting API routes match the registry (D11, SPEC-002 §9).
 
 ## Not Wired Yet
 
