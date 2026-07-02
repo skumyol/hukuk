@@ -23,9 +23,25 @@ Services (containers):
 
 **Staging strategy (explicit):** `staging` is the **same Docker Compose file** with a different env/secrets set, run as a **separate Compose project on a separate (cheaper) VPS** — not a second project on the prod host (so staging load/outages never touch prod). Same images, same migrations, smaller resources.
 
-**Slice-0 spike (do first — #1 infra risk):** before any business logic, run a **PgBouncer transaction-mode + `SET LOCAL app.current_tenant` pinning** spike: simulate concurrent multi-tenant requests through PgBouncer and assert **zero tenant-context bleed** (ADR-004 / SPEC-001 §7). If pinning is wrong, tenant isolation is broken. Tracked as launch-blocker T1.
+**Slice-0 spike (#1 infra risk):** **PgBouncer transaction-mode + `SET LOCAL app.current_tenant` pinning** is validated locally through the `hukukai_app` PgBouncer alias: concurrent multi-tenant requests assert **zero tenant-context bleed** (ADR-004 / SPEC-001 §7). Keep this as a required CI gate because if pinning regresses, tenant isolation is broken. Tracked as launch-blocker T1.
 
 **Availability & DR targets (single-node MVP):** no built-in HA; **RTO < 2h, RPO < 24h** for the pilot, met by D22 backups + a documented restore runbook. A **hot-standby replica VPS** with manual failover is the cheap insurance upgrade if a hearing-day outage risk is unacceptable — defer unless the pilot demands it.
+
+**Dev vs prod Compose files (implemented):**
+
+| | `docker-compose.dev.yml` | `docker-compose.prod.yml` |
+|---|---|---|
+| Postgres | `pgvector/pgvector:pg16`, hardcoded dev password | Same image, password via `${POSTGRES_PASSWORD}` (fail-fast) |
+| PgBouncer | Included, port `6432` exposed to host | Included, port bound to `127.0.0.1:6432` |
+| Kratos | `--dev --watch-courier`, debug logs, hardcoded DSN | No `--dev`, JSON logs at `info` level, DSN via `${KRATOS_DSN}` |
+| Mail | **Mailpit** (`axllent/mailpit`) on `:8025`/`:1025` — dev-only mail catcher | Not included (use real SMTP via `${SMTP_CONNECTION_URI}`) |
+| Ports | Exposed to `localhost` | Bound to `127.0.0.1` only |
+| Secrets | Hardcoded dev values | Env vars with `:?` fail-fast guards |
+| Config | `docker/kratos/kratos.yml` | `docker/kratos/kratos.prod.yml` (env-var substituted) |
+
+Dev entrypoint: `run_dev.sh` (repo root) starts Docker infra, runs migrations + RLS lint, then launches Web (`:3000`), API (`:4000`), and worker as host processes via `bun`.
+
+Prod entrypoint: `run_prod.sh` (repo root) manages the prod Docker stack (`start`/`stop`/`restart`/`logs`/`migrate`/`--check`). App services (Web, API, worker) still run as host processes; containerization of app services is deferred until the CI/CD image build pipeline is in place.
 
 ## 3. Secrets (D10)
 

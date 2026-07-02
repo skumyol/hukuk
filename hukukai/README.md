@@ -43,9 +43,15 @@ bun run dev:helper
 
 ### Database (Slice 0 — Foundation)
 
+Until pilot/real tenant data exists, the dev database is disposable and migrations may be squashed. Prefer one clean baseline migration over preserving noisy early migration history. After any real tenant or shared staging data matters, switch to forward-only migrations.
+
 ```bash
-# Start dev stack (currently Postgres, PgBouncer, Kratos, Mailhog)
-docker compose -f docker-compose.dev.yml up -d
+# One-command dev: starts Docker infra (Postgres, PgBouncer, Kratos, Mailpit),
+# runs migrations + RLS lint, then launches Web (:3000), API (:4000), and worker.
+../run_dev.sh
+
+# Or start infra manually:
+docker compose -f docker-compose.dev.yml up -d  # Postgres, PgBouncer, Kratos, Mailpit
 
 # Run Drizzle migrations + RLS policies (uses superuser role)
 cd apps/api && MIGRATION_DATABASE_URL=postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai bun run db:migrate
@@ -56,8 +62,29 @@ cd apps/api && DATABASE_URL=postgres://hukukai_app:hukukai_dev_pw@localhost:5432
 # Tenant isolation + PgBouncer spike tests
 DATABASE_URL=postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai \
 MIGRATION_DATABASE_URL=postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai \
-PGBOUNCER_URL=postgres://hukukai_app:hukukai_dev_pw@localhost:6432/hukukai \
+PGBOUNCER_URL=postgres://hukukai_app:hukukai_dev_pw@localhost:6432/hukukai_app \
 bun test
 ```
 
-Two Postgres roles: `hukukai` (superuser, migrations only) and `hukukai_app` (NOSUPERUSER, NOBYPASSRLS, app runtime). Auth bootstrap uses `SECURITY DEFINER` functions, not a superuser app connection. Slice 0 is still in progress: record a green PgBouncer/tenant-isolation/CI run, add secrets handling, prod deploy/ops, restore drill, and remove/dev-gate mock production paths before real tenant data is used.
+Two Postgres roles: `hukukai` (superuser, migrations only) and `hukukai_app` (NOSUPERUSER, NOBYPASSRLS, app runtime). Auth bootstrap uses `SECURITY DEFINER` functions, not a superuser app connection. Slice 0 is still in progress: add secrets handling, prod deploy/ops, restore drill, and remove/dev-gate mock production paths before real tenant data is used.
+
+### Production
+
+```bash
+# Start prod infra (Postgres, PgBouncer, Kratos — no Mailpit)
+# Requires .env with POSTGRES_PASSWORD, KRATOS_DSN, SMTP_CONNECTION_URI, etc.
+../run_prod.sh start
+
+# Check status
+../run_prod.sh --check
+
+# Run migrations against prod DB
+../run_prod.sh migrate
+
+# Stop / restart / logs
+../run_prod.sh stop
+../run_prod.sh restart
+../run_prod.sh logs [service]
+```
+
+Prod compose (`docker-compose.prod.yml`) binds all ports to `127.0.0.1`, uses env-based secrets with fail-fast guards, and runs Kratos without `--dev` flags. See `.env.example` for required variables.

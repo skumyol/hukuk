@@ -63,6 +63,20 @@ hukukai/
     contracts/      Shared API/RPC contracts — L3 (D11)
     ui/             Design tokens and UI primitives — L9
     config/         Shared TypeScript configuration
+  docker/
+    postgres/       init.sql — extensions + app role creation
+    pgbouncer/      pgbouncer.ini + userlist.txt — transaction-mode pool config
+    kratos/         kratos.yml (dev) + kratos.prod.yml (prod) + identity.schema.json
+  docker-compose.dev.yml    Dev infra: Postgres+pgvector, PgBouncer, Kratos, Mailpit
+  docker-compose.prod.yml   Prod infra: same minus Mailpit, env-based secrets, 127.0.0.1 ports
+  .env.example              Dev defaults + documented prod env vars
+```
+
+Repo root scripts:
+
+```text
+run_dev.sh    Starts Docker dev infra, runs migrations + RLS lint, launches Web + API + worker
+run_prod.sh   Manages prod Docker stack: start | stop | restart | logs | migrate | --check
 ```
 
 The architecture doc's layer numbers (L0–L10) and decision IDs (D1–D33) are the reference;

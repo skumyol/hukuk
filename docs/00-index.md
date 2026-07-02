@@ -4,7 +4,7 @@ Single entry point for all project documentation. **Start at the top, follow the
 
 ## Current implementation status
 
-The repository is at **architecture/specification + scaffold** maturity. The active code under `hukukai/` builds and typechecks, and Slice 0 now has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. It is **not production-safe** yet: PgBouncer/tenant-isolation gates need a recorded green run, secrets management, prod deploy/ops, restore drill, mock-path removal, AI masking/verification, UYAP bridge security, and legal calculators remain open. Treat the specs below as the build contract and `product/launch-blockers.md` as the go-live gate.
+The repository is at **architecture/specification + scaffold** maturity. The active code under `hukukai/` builds and typechecks, and Slice 0 now has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. A Docker-backed local run verifies typecheck, Biome, contract tests, RLS lint, tenant isolation, and PgBouncer tenant pinning through the `hukukai_app` alias. Dev and prod Docker Compose files are split (`docker-compose.dev.yml` with Mailpit, `docker-compose.prod.yml` with env-based secrets and `127.0.0.1`-bound ports), orchestrated by `run_dev.sh` (infra + Web + API + worker) and `run_prod.sh` (start/stop/restart/logs/migrate/--check). It is **not production-safe** yet: secrets management (SOPS), prod deploy/ops, restore drill, mock-path removal, AI masking/verification, UYAP bridge security, and legal calculators remain open. Treat the specs below as the build contract and `product/launch-blockers.md` as the go-live gate.
 
 ## Read in this order
 
@@ -79,7 +79,7 @@ If the plan and the architecture doc disagree on a **technical** decision, the *
 
 ## Launch blockers (must clear before a real tenant goes live)
 
-See [`product/launch-blockers.md`](product/launch-blockers.md). Headline gates: **VERBİS registration** (legal), KVKK processing/transfer-basis model, **PgBouncer/`SET LOCAL` pinning spike** (T1 — or defer PgBouncer at MVP scale), tenant-isolation tests, helper handshake/capability tests, AI eval gate, tested restore, and removal of mock-data production paths.
+See [`product/launch-blockers.md`](product/launch-blockers.md). Headline gates: **VERBİS registration** (legal), KVKK processing/transfer-basis model, PgBouncer/`SET LOCAL` pinning and tenant-isolation tests that must remain green in CI, helper handshake/capability tests, AI eval gate, tested restore, and removal of mock-data production paths.
 
 ## Needs lawyer input (frameworks awaiting legal content)
 
