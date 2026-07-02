@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Dev script — starts Docker Compose stack, runs migrations, then starts API + worker
+# Dev script — starts Docker Compose stack, runs migrations, then starts Web + API + worker
 cd "$(dirname "$0")/hukukai"
 
 echo "[dev] starting Docker Compose stack…"
-docker compose -f docker-compose.dev.yml up -d postgres pgbouncer kratos kratos-migrate mailhog
+docker compose -f docker-compose.dev.yml up -d postgres pgbouncer kratos kratos-migrate mailpit
 
 echo "[dev] waiting for Postgres…"
 until docker compose -f docker-compose.dev.yml exec -T postgres pg_isready -U hukukai; do
@@ -20,13 +20,15 @@ MIGRATION_DATABASE_URL="postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai
 echo "[dev] running RLS lint…"
 DATABASE_URL="postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai" bun run db:lint
 
-echo "[dev] starting API on :4000 and worker…"
+echo "[dev] starting Web on :3000, API on :4000, and worker…"
 cd ../..
 DATABASE_URL="postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai" bun run --filter '@hukukai/api' dev &
 API_PID=$!
 DATABASE_URL="postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai" bun run --filter '@hukukai/api' worker &
 WORKER_PID=$!
+bun run --filter '@hukukai/web' dev &
+WEB_PID=$!
 
-trap "kill $API_PID $WORKER_PID; docker compose -f hukukai/docker-compose.dev.yml down" EXIT
+trap "kill $API_PID $WORKER_PID $WEB_PID; docker compose -f hukukai/docker-compose.dev.yml down" EXIT
 
 wait

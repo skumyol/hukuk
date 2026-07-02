@@ -91,16 +91,9 @@ session:
     same_site: lax
 
 courier:
-  delivery_strategy: http
-  channels:
-    - id: dev-mailhog
-      type: http
-      config:
-        url: http://localhost:8025/api/send
-        method: POST
-        headers:
-          Content-Type: application/json
-        body: '{"from":"{{ .Sender }}","to":"{{ .Recipient }}","subject":"{{ .Subject }}","text":"{{ .Body }}"}'
+  delivery_strategy: smtp
+  smtp:
+    connection_uri: smtp://mailpit:1025/?disable_starttls=true
 
 log:
   level: debug
