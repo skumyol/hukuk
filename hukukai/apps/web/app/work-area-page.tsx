@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppShell, DocketRail, SourceBadge, StatusBadge } from "./app-shell";
 import {
+  deadlineRows,
   documentRows,
   matterRows,
   scaffoldScreens,
@@ -8,7 +9,6 @@ import {
   uyapJobs,
   workQueue,
 } from "./dashboard-data";
-import { DeadlineTable } from "./matter-workspace";
 import { MockDataUnavailable, mockDataEnabled } from "./mock-mode";
 import { EmptyPermissionFailureStates, ScreenStateGrid, SkeletonRows } from "./state-surfaces";
 
@@ -107,6 +107,54 @@ function MattersSurface({ title }: { title: string }) {
       <MattersTable />
       <EmptyPermissionFailureStates />
     </section>
+  );
+}
+
+function DeadlineTable() {
+  return (
+    <div className="table-wrap">
+      <table className="data-table data-table--compact">
+        <thead>
+          <tr>
+            <th>Etiket</th>
+            <th>Dosya</th>
+            <th>Vade</th>
+            <th>Kaynak</th>
+            <th>Onay</th>
+            <th>Dayanak</th>
+            <th>Sorumlu</th>
+            <th>İşlem</th>
+          </tr>
+        </thead>
+        <tbody>
+          {deadlineRows.map((deadline) => (
+            <tr key={deadline.label}>
+              <td>
+                <strong>{deadline.label}</strong>
+                <span>{deadline.status}</span>
+              </td>
+              <td>{deadline.matter}</td>
+              <td className="mono">{deadline.due}</td>
+              <td>
+                <SourceBadge source={deadline.source} />
+              </td>
+              <td>
+                <StatusBadge tone={deadline.confirmation === "confirmed" ? "success" : "warning"}>
+                  {deadline.confirmation}
+                </StatusBadge>
+              </td>
+              <td>{deadline.basis}</td>
+              <td>{deadline.owner}</td>
+              <td>
+                <button className="table-action" type="button">
+                  Hesap adımları
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
