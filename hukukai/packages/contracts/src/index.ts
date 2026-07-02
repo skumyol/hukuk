@@ -459,6 +459,15 @@ export type JobConfirmResponse = {
   confirmedAt: string;
 };
 
+// --- SSE Events (SPEC-010 Part B / D26) ---
+
+export type WebEvent =
+  | { type: "job.updated"; jobId: string; kind: JobKind; status: JobStatus }
+  | { type: "document.updated"; documentId: string; status: string }
+  | { type: "notification.created"; notificationId: string }
+  | { type: "deadline.changed"; deadlineId: string }
+  | { type: "ping" };
+
 export type DashboardMetric = {
   label: string;
   value: string;

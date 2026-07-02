@@ -1,5 +1,7 @@
-import { mockDashboard, routeRegistry } from "@hukukai/contracts";
+import { mockDashboard, routeRegistry, type WebEvent } from "@hukukai/contracts";
 import { apiModuleRegistry } from "./modules";
+import { startNotifyListener } from "./modules/events/bridge";
+import { eventHub } from "./modules/events/hub";
 import {
   addLedgerEntry,
   createLedgerAccount,
@@ -746,6 +748,82 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
     }
   }
 
+  // SSE endpoint — SPEC-010 Part B (D26)
+  if (method === "GET" && path === "/events") {
+    try {
+      const authCtx = await authMiddleware(req);
+      if (!authCtx) {
+        return Response.json(error(ErrorCodes.UNAUTHENTICATED, "Authentication required"), {
+          status: 401,
+        });
+      }
+
+      const tenantId = authCtx.claims.tenant_id as string;
+      const userId = authCtx.claims.sub as string;
+      const lastEventId = req.headers.get("Last-Event-ID");
+
+      const stream = new ReadableStream({
+        start(controller) {
+          const encoder = new TextEncoder();
+          let eventId = Number.parseInt(lastEventId ?? "0", 10);
+
+          const send = (event: WebEvent) => {
+            eventId++;
+            const id = String(eventId);
+            const data = JSON.stringify(event);
+            controller.enqueue(
+              encoder.encode(`id: ${id}\nevent: ${event.type}\ndata: ${data}\n\n`),
+            );
+          };
+
+          // Subscribe to events for this user+tenant
+          const unsubscribe = eventHub.subscribe({
+            tenantId,
+            userId,
+            emit: send,
+          });
+
+          // Send initial ping to confirm connection
+          send({ type: "ping" });
+
+          // Heartbeat ping every 25s (SPEC-010 §B3)
+          const heartbeatInterval = setInterval(() => {
+            try {
+              send({ type: "ping" });
+            } catch {
+              // Stream closed
+            }
+          }, 25_000);
+
+          // Cleanup on cancel
+          req.signal?.addEventListener("abort", () => {
+            clearInterval(heartbeatInterval);
+            unsubscribe();
+            try {
+              controller.close();
+            } catch {
+              // Already closed
+            }
+          });
+        },
+      });
+
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no",
+        },
+      });
+    } catch (err) {
+      if (err instanceof AuthError) {
+        return Response.json(error(err.code, err.message), { status: 401 });
+      }
+      throw err;
+    }
+  }
+
   // Find matching route
   const route = routes.find((r) => r.method === method && r.pattern.test(path));
 
@@ -807,6 +885,11 @@ Bun.serve({
   fetch(req: AuthedRequest) {
     return handleRequest(req);
   },
+});
+
+// Start Postgres LISTEN/NOTIFY bridge for worker→api events (SPEC-010 §B3)
+startNotifyListener().catch((err) => {
+  console.error("[api] Failed to start LISTEN/NOTIFY bridge:", err);
 });
 
 console.log(`HukukAI API listening on http://localhost:${port}`);

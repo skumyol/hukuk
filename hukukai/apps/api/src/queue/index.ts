@@ -1,7 +1,9 @@
-import type { JobKind } from "@hukukai/domain";
+import type { JobKind, JobStatus } from "@hukukai/domain";
 import { and, eq, lte, ne } from "drizzle-orm";
 import { makeWorkerUtils, type TaskList } from "graphile-worker";
+import postgres from "postgres";
 import { schema, type Tx, withTenantContext } from "../db";
+import { notifyEvent } from "../modules/events/bridge";
 
 // SPEC-008 — Queue interface (swappable to pg-boss/SQS behind this interface)
 export interface Queue {
@@ -22,6 +24,28 @@ const connectionString =
   process.env.DATABASE_URL ?? "postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai";
 
 let workerUtils: Awaited<ReturnType<typeof makeWorkerUtils>> | null = null;
+
+// Separate connection for NOTIFY (worker process → API process)
+const notifySql = postgres(connectionString, { max: 1, prepare: false });
+
+async function emitJobEvent(
+  tenantId: string,
+  jobId: string,
+  kind: string,
+  status: JobStatus,
+  createdByUserId?: string,
+): Promise<void> {
+  try {
+    await notifyEvent(notifySql, tenantId, createdByUserId, {
+      type: "job.updated",
+      jobId,
+      kind: kind as JobKind,
+      status,
+    });
+  } catch (err) {
+    console.error("[queue] failed to emit job event:", err);
+  }
+}
 
 async function getWorkerUtils() {
   if (!workerUtils) {
@@ -245,6 +269,14 @@ function wrapHandler(handler: TaskHandler): TaskHandler {
         .where(eq(schema.job.id, jobId));
     });
 
+    await emitJobEvent(
+      tenantId,
+      jobId,
+      jobRow.kind,
+      "running",
+      jobRow.createdByUserId ?? undefined,
+    );
+
     try {
       await withTenantContext(tenantId, async () => {
         await handler(payload, helpers);
@@ -256,6 +288,14 @@ function wrapHandler(handler: TaskHandler): TaskHandler {
           .set({ status: "succeeded", finishedAt: new Date() })
           .where(eq(schema.job.id, jobId));
       });
+
+      await emitJobEvent(
+        tenantId,
+        jobId,
+        jobRow.kind,
+        "succeeded",
+        jobRow.createdByUserId ?? undefined,
+      );
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : String(err);
       const config = getKindConfig(jobRow.kind);
@@ -273,6 +313,14 @@ function wrapHandler(handler: TaskHandler): TaskHandler {
           })
           .where(eq(schema.job.id, jobId));
       });
+
+      await emitJobEvent(
+        tenantId,
+        jobId,
+        jobRow.kind,
+        isDeadLetter ? "failed" : "queued",
+        jobRow.createdByUserId ?? undefined,
+      );
 
       throw err;
     }
