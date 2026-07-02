@@ -18,8 +18,8 @@
 ## Not Wired Yet
 
 - Full Ory browser-flow integration is not done. A minimal `/login` page exchanges a Kratos session token for API JWT cookies, and middleware protects app routes unless `ENABLE_MOCK_DATA=true` or `HUKUKAI_DEV_ACCESS_TOKEN` is configured.
-- Web API/RPC calls for matter detail pages, parties, court files, tasks, documents, UYAP jobs, AI runs, reports, and settings. Dashboard `dashboard.summary` is wired through a server-side adapter; `/davalar`, `/sureler`, and `/durusmalar` consume their core list/create-or-add APIs.
-- Full real permissions, role filtering, optimistic updates, and audit visibility. `/davalar`, `/sureler`, and `/durusmalar` now exercise authenticated mutations, but most other screens still render scaffold state.
+- Dashboard `dashboard.summary` is wired through a server-side adapter; `/davalar`, `/sureler`, and `/durusmalar` consume their core list/create-or-add APIs. The matter workspace (`/davalar/[matterId]`) is now wired to live API data with tabs for Özet, Süreler, Duruşmalar, Taraflar, Mahkeme Dosyaları, Görevler, Notlar, and Finans — each with list + add/create forms and `AsyncScreen` state handling. Update/remove lifecycle endpoints exist for all core entities (soft-delete with legal-hold guard). Notes API (`note.add`, `note.list`) is implemented. Fee/Expense ledger (bigint kuruş, append-only entries, derived balance) is implemented with `ledger.account.create`, `ledger.entry.add`, `ledger.entry.list`, and `ledger.balance` endpoints.
+- Full real permissions, role filtering, optimistic updates, and audit visibility. Most screens now exercise authenticated mutations, but documents, UYAP jobs, AI runs, reports, and settings still render scaffold state.
 - PDF.js document rendering and exact citation navigation.
 - Native helper loopback connection and live UYAP job execution.
 
