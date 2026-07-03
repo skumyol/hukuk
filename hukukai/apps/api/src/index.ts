@@ -17,6 +17,12 @@ import { exchangeKratosSessionForJwt, logout, refreshAccessToken } from "./modul
 import { AuthError, type AuthedRequest, authMiddleware } from "./modules/identity/auth-middleware";
 import { getJwks } from "./modules/identity/jwt";
 import { hasPermission, type PermissionScope } from "./modules/identity/rbac";
+import {
+  commitImport,
+  listImportProfiles,
+  previewImport,
+  saveImportProfile,
+} from "./modules/import/crud";
 import { cancelJobAction, confirmJobAction, getJob, listJobs } from "./modules/jobs/crud";
 import {
   addCourtFile,
@@ -717,6 +723,107 @@ export const routes: RouteDef[] = [
       if (!id)
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
       return Response.json(success(await confirmJobAction(actor, id)));
+    },
+  },
+  // Tenant onboarding / data import (SPEC-011)
+  {
+    method: "POST",
+    pattern: /^\/api\/import\.preview$/,
+    permission: "client:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | {
+            entity?: string;
+            csvData?: string;
+            columnMapping?: Record<string, string>;
+            idempotencyKey?: string;
+          }
+        | undefined;
+      if (!body?.entity || !body?.csvData) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "entity and csvData required"), {
+          status: 422,
+        });
+      }
+      return Response.json(
+        success(
+          await previewImport(actor, {
+            entity: body.entity as "client" | "matter" | "party" | "deadline",
+            csvData: body.csvData,
+            columnMapping: body.columnMapping,
+            idempotencyKey: body.idempotencyKey,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/import\.commit$/,
+    permission: "client:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | {
+            entity?: string;
+            csvData?: string;
+            columnMapping?: Record<string, string>;
+            idempotencyKey?: string;
+          }
+        | undefined;
+      if (!body?.entity || !body?.csvData || !body?.idempotencyKey) {
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "entity, csvData, and idempotencyKey required"),
+          { status: 422 },
+        );
+      }
+      return Response.json(
+        success(
+          await commitImport(actor, {
+            entity: body.entity as "client" | "matter" | "party" | "deadline",
+            csvData: body.csvData,
+            columnMapping: body.columnMapping,
+            idempotencyKey: body.idempotencyKey,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/import\.profile\.save$/,
+    permission: "client:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { name?: string; entity?: string; columnMapping?: Record<string, string> }
+        | undefined;
+      if (!body?.name || !body?.entity || !body?.columnMapping) {
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "name, entity, and columnMapping required"),
+          { status: 422 },
+        );
+      }
+      return Response.json(
+        success(
+          await saveImportProfile(actor, {
+            name: body.name,
+            entity: body.entity as "client" | "matter" | "party" | "deadline",
+            columnMapping: body.columnMapping,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/import\.profile\.list$/,
+    permission: "client:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const params = paramsObject(req);
+      const entity = params.entity as "client" | "matter" | "party" | "deadline" | undefined;
+      return Response.json(success(await listImportProfiles(actor, entity)));
     },
   },
 ];
