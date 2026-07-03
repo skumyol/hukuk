@@ -233,7 +233,29 @@ CREATE POLICY ledger_entry_tenant_isolation ON ledger_entry
   USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
   WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
 
--- §6.12 Global reference tables — NO RLS (court_catalog, mevzuat_cache)
+-- §6.12 Notifications & calendar (SPEC-009)
+ALTER TABLE notification ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notification FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS notification_tenant_isolation ON notification;
+CREATE POLICY notification_tenant_isolation ON notification
+  USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+
+ALTER TABLE notification_pref ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notification_pref FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS notification_pref_tenant_isolation ON notification_pref;
+CREATE POLICY notification_pref_tenant_isolation ON notification_pref
+  USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+
+ALTER TABLE calendar_token ENABLE ROW LEVEL SECURITY;
+ALTER TABLE calendar_token FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS calendar_token_tenant_isolation ON calendar_token;
+CREATE POLICY calendar_token_tenant_isolation ON calendar_token
+  USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+
+-- §6.13 Global reference tables — NO RLS (court_catalog, mevzuat_cache)
 -- These are public reference data with no tenant_id column.
 
 -- Audit event: app role gets INSERT-only (no UPDATE/DELETE)

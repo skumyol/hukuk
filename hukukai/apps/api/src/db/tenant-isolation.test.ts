@@ -57,6 +57,9 @@ afterAll(async () => {
   for (const tid of [TENANT_A, TENANT_B]) {
     await client.begin(async (tx) => {
       await tx.unsafe(`set local app.current_tenant = '${tid}'`);
+      await tx`DELETE FROM notification WHERE tenant_id = ${tid}`;
+      await tx`DELETE FROM notification_pref WHERE tenant_id = ${tid}`;
+      await tx`DELETE FROM calendar_token WHERE tenant_id = ${tid}`;
       await tx`DELETE FROM deadline WHERE tenant_id = ${tid}`;
       await tx`DELETE FROM matter WHERE tenant_id = ${tid}`;
       await tx`DELETE FROM client WHERE tenant_id = ${tid}`;

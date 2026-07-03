@@ -34,6 +34,9 @@ const TENANT_OWNED_TABLES = [
   "enforcement_file",
   "ledger_account",
   "ledger_entry",
+  "notification",
+  "notification_pref",
+  "calendar_token",
 ];
 
 // Tables that are global reference — NO RLS (SPEC-001 §6.12)
