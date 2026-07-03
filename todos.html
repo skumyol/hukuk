@@ -128,7 +128,7 @@
       <li><span class="tag done">done</span> Document-processing jobs: 7-stage pipeline with checkpoint/resume (detect→extract→ocr→normalize→chunk→embed→index), idempotent re-runs (delete+reinsert chunks), retry via Graphile worker, embedding_model_version per chunk <span class="ref">(SPEC-005 §8)</span></li>
       <li><span class="tag done">done</span> OCR quality floor + needs-review path — per-page confidence < 0.70 flagged low_confidence, majority-low-quality documents → needs_review status, ocr_confidence persisted on document, low_confidence flag on affected chunks <span class="ref">(SPEC-005 §4b)</span></li>
       <li><span class="tag todo">todo</span> PDF.js viewer with page-anchored citation deep-links <span class="ref">(D27, SPEC-010)</span></li>
-      <li><span class="tag todo">todo</span> Audio transcription (Whisper, self-host) → timestamped searchable chunks <span class="ref">(D32, SPEC-015)</span></li>
+      <li><span class="tag done">done</span> Audio transcription (Whisper, self-host) → timestamped searchable chunks — Whisper adapter interface + stub provider (Turkish segments with start/end/confidence), timestamp-aware audio chunker (segment boundaries + token budget + overlap + low-confidence flagging), transcribe worker handler (fetch → whisper → normalize → chunk → embed → index with audio_start_sec/audio_end_sec), wired into queue, audio_start_sec/audio_end_sec columns on document_chunk, 26 transcription tests <span class="ref">(D32, SPEC-015)</span></li>
     </ul>
   </section>
 
