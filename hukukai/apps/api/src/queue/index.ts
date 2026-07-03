@@ -200,7 +200,17 @@ type GraphileHelpers = {
 
 const taskHandlers: Record<string, TaskHandler> = {
   document_process: async (payload, helpers) => {
-    helpers.logger.info(`document_process: ${JSON.stringify(payload)}`);
+    const { processDocument } = await import("../modules/documents/worker");
+    await processDocument(
+      {
+        documentId: String(payload.documentId),
+        storageKey: String(payload.storageKey),
+        mimeType: payload.mimeType as string | undefined,
+        originalFilename: String(payload.originalFilename),
+        tenantId: String(payload.tenantId),
+      },
+      helpers.logger,
+    );
   },
   uyap_portal_assist: async (payload, helpers) => {
     helpers.logger.info(`uyap_portal_assist: ${JSON.stringify(payload)}`);
@@ -218,6 +228,24 @@ const taskHandlers: Record<string, TaskHandler> = {
     helpers.logger.info(`transcribe: ${JSON.stringify(payload)}`);
   },
   export: async (payload, helpers) => {
+    if (payload.type === "import") {
+      const { processImportJob } = await import("../modules/import/crud");
+      await processImportJob(
+        {
+          tenantId: String(payload.tenantId),
+          userId: String(payload.userId),
+        },
+        String(payload.jobId),
+        {
+          entity: payload.entity as "client" | "matter" | "party" | "deadline",
+          csvData: String(payload.csvData),
+          columnMapping: (payload.columnMapping ?? {}) as Record<string, string>,
+          idempotencyKey: String(payload.idempotencyKey ?? payload.jobId),
+          previewToken: String(payload.previewToken),
+        },
+      );
+      return;
+    }
     helpers.logger.info(`export: ${JSON.stringify(payload)}`);
   },
   backup: async (payload, helpers) => {
