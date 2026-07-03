@@ -1,13 +1,62 @@
 import { eq } from "drizzle-orm";
 import { schema, withTenantContext } from "../../db";
-import { chunkText } from "./chunker";
+import { type Chunk, chunkText } from "./chunker";
 import { getEmbeddingProvider, vectorToPg } from "./embedding";
-import { detectType, extract, normalizeText } from "./pipeline";
+import {
+  aggregateConfidence,
+  getOcrProvider,
+  isLowQuality,
+  type OcrPage,
+  shouldFlagNeedsReview,
+} from "./ocr";
+import {
+  type DetectedType,
+  detectType,
+  type ExtractionResult,
+  extract,
+  normalizeText,
+} from "./pipeline";
 import { getStorage } from "./storage";
 
 // SPEC-005 §4 — Full document processing pipeline
-// Stages: detect → extract → (ocr-fallback) → normalize → chunk → embed → index
-// Each stage is idempotent; the handler can resume from the last completed stage.
+// Stages: detect → extract → ocr-fallback → normalize → chunk → embed → index
+// Each stage is idempotent; the handler can resume from the last completed stage
+// using the stage checkpoint stored in the job payload.
+
+export type PipelineStage =
+  | "detect"
+  | "extract"
+  | "ocr"
+  | "normalize"
+  | "chunk"
+  | "embed"
+  | "index";
+
+const STAGE_ORDER: PipelineStage[] = [
+  "detect",
+  "extract",
+  "ocr",
+  "normalize",
+  "chunk",
+  "embed",
+  "index",
+];
+
+export type StageCheckpoint = {
+  lastCompletedStage: PipelineStage | null;
+  detectedType?: string;
+  extraction?: {
+    text: string;
+    pages: { page: number; text: string; confidence?: number }[];
+    pageCount: number;
+    detectedType: string;
+    needsOcr: boolean;
+  };
+  ocrPages?: OcrPage[];
+  normalizedText?: string;
+  chunks?: Chunk[];
+  ocrConfidence?: number;
+};
 
 export type DocumentProcessPayload = {
   documentId: string;
@@ -15,6 +64,7 @@ export type DocumentProcessPayload = {
   mimeType?: string;
   originalFilename: string;
   tenantId: string;
+  checkpoint?: StageCheckpoint;
 };
 
 export async function processDocument(
@@ -22,58 +72,165 @@ export async function processDocument(
   logger: { info: (msg: string) => void; error: (msg: string) => void },
 ): Promise<void> {
   const { documentId, storageKey, mimeType, tenantId } = payload;
+  const checkpoint: StageCheckpoint = payload.checkpoint ?? { lastCompletedStage: null };
 
-  // Stage 1: Fetch bytes from storage
-  logger.info(`document_process: fetching ${storageKey}`);
-  const storage = getStorage();
-  const bytes = await storage.getBytes(storageKey);
+  const shouldRun = (stage: PipelineStage): boolean => {
+    if (!checkpoint.lastCompletedStage) return true;
+    const lastIdx = STAGE_ORDER.indexOf(checkpoint.lastCompletedStage);
+    const stageIdx = STAGE_ORDER.indexOf(stage);
+    return stageIdx > lastIdx;
+  };
 
-  // Stage 2: Detect type
-  const detectedType = detectType(bytes, mimeType);
-  logger.info(`document_process: detected type=${detectedType}`);
+  // Stage 1: Detect
+  let detectedType: string;
+  if (shouldRun("detect")) {
+    logger.info(`document_process: detecting type for ${storageKey}`);
+    const storage = getStorage();
+    const bytes = await storage.getBytes(storageKey);
+    detectedType = detectType(bytes, mimeType);
+    checkpoint.detectedType = detectedType;
+    checkpoint.lastCompletedStage = "detect";
+    logger.info(`document_process: detected type=${detectedType}`);
+  } else {
+    detectedType = checkpoint.detectedType ?? "unknown";
+  }
 
-  // Stage 3: Extract text
-  const extraction = await extract(bytes, detectedType, mimeType);
-  logger.info(
-    `document_process: extracted ${extraction.text.length} chars, needsOcr=${extraction.needsOcr}`,
-  );
-
-  // Stage 4: OCR fallback (stub — production would call OcrProvider)
-  if (extraction.needsOcr) {
+  // Stage 2: Extract
+  let extraction: ExtractionResult;
+  if (shouldRun("extract")) {
+    logger.info("document_process: extracting text");
+    const storage = getStorage();
+    const bytes = await storage.getBytes(storageKey);
+    extraction = await extract(bytes, detectedType as DetectedType, mimeType);
+    checkpoint.extraction = {
+      text: extraction.text,
+      pages: extraction.pages,
+      pageCount: extraction.pageCount,
+      detectedType: extraction.detectedType,
+      needsOcr: extraction.needsOcr,
+    };
+    checkpoint.lastCompletedStage = "extract";
     logger.info(
-      "document_process: OCR fallback needed but not yet implemented, marking needs_review",
+      `document_process: extracted ${extraction.text.length} chars, needsOcr=${extraction.needsOcr}`,
     );
+  } else {
+    const e = checkpoint.extraction!;
+    extraction = {
+      text: e.text,
+      pages: e.pages,
+      pageCount: e.pageCount,
+      detectedType: e.detectedType as ExtractionResult["detectedType"],
+      needsOcr: e.needsOcr,
+    };
+  }
+
+  // Stage 3: OCR fallback
+  let ocrPages: OcrPage[] = [];
+  let ocrConfidence: number | undefined;
+  if (shouldRun("ocr")) {
+    if (extraction.needsOcr) {
+      logger.info("document_process: running OCR fallback");
+      const ocrProvider = getOcrProvider();
+      const storage = getStorage();
+      const bytes = await storage.getBytes(storageKey);
+      const ocrResult = await ocrProvider.extract(bytes, { lang: "tr", layout: true });
+      ocrPages = ocrResult.pages;
+      ocrConfidence = aggregateConfidence(ocrPages);
+      checkpoint.ocrPages = ocrPages;
+      checkpoint.ocrConfidence = ocrConfidence;
+      logger.info(
+        `document_process: OCR completed, confidence=${ocrConfidence}, pages=${ocrPages.length}`,
+      );
+    } else {
+      logger.info("document_process: OCR not needed, skipping");
+    }
+    checkpoint.lastCompletedStage = "ocr";
+  } else if (checkpoint.ocrPages) {
+    ocrPages = checkpoint.ocrPages;
+    ocrConfidence = checkpoint.ocrConfidence;
+  }
+
+  // OCR produced no usable text
+  if (extraction.needsOcr && ocrPages.length === 0) {
+    logger.error("document_process: OCR produced no pages, marking needs_review");
     await updateDocumentStatus(tenantId, documentId, "needs_review", extraction.pageCount);
     return;
   }
 
-  // Stage 5: Normalize
-  const normalized = normalizeText(extraction.text);
-  logger.info(`document_process: normalized to ${normalized.length} chars`);
+  // OCR quality floor check
+  const needsReview = extraction.needsOcr && shouldFlagNeedsReview(ocrPages);
+  if (needsReview) {
+    logger.info("document_process: OCR quality below threshold, marking needs_review");
+    await updateDocumentStatus(
+      tenantId,
+      documentId,
+      "needs_review",
+      extraction.pageCount,
+      ocrConfidence,
+    );
+  }
+
+  // Merge OCR text with extraction text
+  let fullText = extraction.text;
+  if (ocrPages.length > 0) {
+    const ocrText = ocrPages.map((p) => p.text).join("\n\n");
+    fullText = fullText ? `${fullText}\n\n${ocrText}` : ocrText;
+  }
+
+  // Stage 4: Normalize
+  let normalized: string;
+  if (shouldRun("normalize")) {
+    normalized = normalizeText(fullText);
+    checkpoint.normalizedText = normalized;
+    checkpoint.lastCompletedStage = "normalize";
+    logger.info(`document_process: normalized to ${normalized.length} chars`);
+  } else {
+    normalized = checkpoint.normalizedText ?? normalizeText(fullText);
+  }
 
   if (!normalized) {
     logger.error("document_process: no text after normalization, marking failed");
-    await updateDocumentStatus(tenantId, documentId, "failed", extraction.pageCount);
+    await updateDocumentStatus(tenantId, documentId, "failed", extraction.pageCount, ocrConfidence);
     return;
   }
 
-  // Stage 6: Chunk
-  const chunks = chunkText(normalized, { page: extraction.pages[0]?.page });
-  logger.info(`document_process: chunked into ${chunks.length} chunks`);
+  // Stage 5: Chunk
+  let chunks: Chunk[];
+  if (shouldRun("chunk")) {
+    chunks = chunkText(normalized, { page: extraction.pages[0]?.page });
+    checkpoint.chunks = chunks;
+    checkpoint.lastCompletedStage = "chunk";
+    logger.info(`document_process: chunked into ${chunks.length} chunks`);
+  } else {
+    chunks = checkpoint.chunks ?? chunkText(normalized);
+  }
 
   if (chunks.length === 0) {
     logger.error("document_process: no chunks produced, marking failed");
-    await updateDocumentStatus(tenantId, documentId, "failed", extraction.pageCount);
+    await updateDocumentStatus(tenantId, documentId, "failed", extraction.pageCount, ocrConfidence);
     return;
   }
 
-  // Stage 7: Embed
-  const provider = getEmbeddingProvider();
-  const texts = chunks.map((c) => c.text);
-  const embeddings = await provider.embed(texts);
-  logger.info(`document_process: embedded ${embeddings.length} chunks with ${provider.id}`);
+  // Determine low-confidence chunks from OCR pages
+  const lowConfidencePages = new Set(
+    ocrPages.filter((p) => isLowQuality(p.confidence)).map((p) => p.page),
+  );
+  const lowConfidenceChunkIndices = new Set(
+    chunks
+      .filter((c) => c.page !== undefined && lowConfidencePages.has(c.page))
+      .map((c) => c.chunkIndex),
+  );
 
-  // Stage 8: Index — persist chunks to document_chunk table
+  // Stage 6: Embed
+  const embeddingProvider = getEmbeddingProvider();
+  const texts = chunks.map((c) => c.text);
+  const embeddings = await embeddingProvider.embed(texts);
+  checkpoint.lastCompletedStage = "embed";
+  logger.info(
+    `document_process: embedded ${embeddings.length} chunks with ${embeddingProvider.id}`,
+  );
+
+  // Stage 7: Index — persist chunks to document_chunk table
   await withTenantContext(tenantId, async (tx) => {
     // Delete existing chunks (idempotent re-run)
     await tx.delete(schema.documentChunk).where(eq(schema.documentChunk.documentId, documentId));
@@ -90,23 +247,27 @@ export async function processDocument(
         text: chunk.text,
         tokenCount: chunk.tokenCount,
         embedding: vectorToPg(embedding),
-        embeddingModelVersion: provider.modelVersion,
-        lowConfidence: false,
+        embeddingModelVersion: embeddingProvider.modelVersion,
+        lowConfidence: lowConfidenceChunkIndices.has(chunk.chunkIndex),
       });
     }
 
-    // Update document status to ready
+    // Update document status
+    const status = needsReview ? "needs_review" : "ready";
     await tx
       .update(schema.document)
       .set({
-        status: "ready",
+        status,
         pageCount: extraction.pageCount || chunks.length,
-        ocrConfidence: null,
+        ocrConfidence: ocrConfidence?.toString() ?? null,
       })
       .where(eq(schema.document.id, documentId));
   });
 
-  logger.info(`document_process: complete, document ${documentId} is ready`);
+  checkpoint.lastCompletedStage = "index";
+  logger.info(
+    `document_process: complete, document ${documentId} status=${needsReview ? "needs_review" : "ready"}`,
+  );
 }
 
 async function updateDocumentStatus(
@@ -114,6 +275,7 @@ async function updateDocumentStatus(
   documentId: string,
   status: "ready" | "needs_review" | "failed",
   pageCount?: number,
+  ocrConfidence?: number,
 ): Promise<void> {
   await withTenantContext(tenantId, async (tx) => {
     await tx
@@ -121,6 +283,7 @@ async function updateDocumentStatus(
       .set({
         status,
         pageCount: pageCount ?? null,
+        ocrConfidence: ocrConfidence?.toString() ?? null,
       })
       .where(eq(schema.document.id, documentId));
   });
