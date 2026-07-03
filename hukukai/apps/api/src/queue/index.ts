@@ -225,7 +225,18 @@ const taskHandlers: Record<string, TaskHandler> = {
     helpers.logger.info(`ai_run: ${JSON.stringify(payload)}`);
   },
   transcribe: async (payload, helpers) => {
-    helpers.logger.info(`transcribe: ${JSON.stringify(payload)}`);
+    const { processTranscription } = await import("../modules/transcription/worker");
+    await processTranscription(
+      {
+        documentId: String(payload.documentId),
+        storageKey: String(payload.storageKey),
+        originalFilename: String(payload.originalFilename),
+        tenantId: String(payload.tenantId),
+        matterId: String(payload.matterId),
+        uploadedByUserId: payload.uploadedByUserId as string | undefined,
+      },
+      helpers.logger,
+    );
   },
   export: async (payload, helpers) => {
     if (payload.type === "import") {

@@ -97,6 +97,8 @@ export const documentChunk = pgTable(
     embedding: vector("embedding"),
     embeddingModelVersion: text("embedding_model_version"),
     lowConfidence: boolean("low_confidence").notNull().default(false),
+    audioStartSec: numeric("audio_start_sec", { precision: 10, scale: 3 }),
+    audioEndSec: numeric("audio_end_sec", { precision: 10, scale: 3 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
