@@ -493,6 +493,7 @@ export type ImportPreviewResponse = {
   updates: number;
   skips: number;
   errors: number;
+  previewToken: string;
   errorRows: ImportRowResult[];
   previewRows: ImportRowResult[];
 };
@@ -502,6 +503,7 @@ export type ImportCommitRequest = {
   csvData: string;
   columnMapping?: Record<string, string>;
   idempotencyKey: string;
+  previewToken: string;
 };
 
 export type ImportCommitResponse = {
@@ -530,6 +532,75 @@ export type ImportProfileListResponse = {
     entity: ImportEntity;
     columnMapping: Record<string, string>;
   }>;
+};
+
+// --- Document ingestion pipeline (SPEC-005 / D15) ---
+
+export type DocStatus =
+  | "uploaded"
+  | "processing"
+  | "ready"
+  | "needs_review"
+  | "failed"
+  | "quarantined";
+export type DocSourceKind = "upload" | "uyap" | "uets" | "generated";
+
+export type DocumentRequestUploadRequest = {
+  matterId: string;
+  filename: string;
+  mime: string;
+  byteSize: number;
+};
+
+export type DocumentRequestUploadResponse = {
+  documentId: string;
+  uploadUrl: string;
+  storageKey: string;
+};
+
+export type DocumentCommitUploadRequest = {
+  documentId: string;
+  sha256: string;
+};
+
+export type DocumentCommitUploadResponse = {
+  documentId: string;
+  status: DocStatus;
+  jobId: string;
+  deduplicated: boolean;
+};
+
+export type DocumentListRequest = {
+  matterId?: string;
+  status?: DocStatus;
+  limit?: number;
+  cursor?: string;
+};
+
+export type DocumentItem = {
+  id: string;
+  tenantId: string;
+  matterId: string;
+  sourceKind: DocSourceKind;
+  originalFilename: string;
+  mimeType: string | undefined;
+  byteSize: number | undefined;
+  status: DocStatus;
+  pageCount: number | undefined;
+  ocrConfidence: string | undefined;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type DocumentListResponse = {
+  items: DocumentItem[];
+  nextCursor: string | null;
+};
+
+export type DocumentGetResponse = DocumentItem & {
+  contentSha256: string | undefined;
+  storageKey: string;
+  processingJobId: string | undefined;
 };
 
 export type DashboardMetric = {

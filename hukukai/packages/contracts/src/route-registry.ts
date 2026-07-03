@@ -396,6 +396,34 @@ export const routeRegistry: RouteContract[] = [
     permission: "client:read",
     requestSchema: schemas.importProfileListRequestSchema,
   },
+  // Document ingestion pipeline (SPEC-005)
+  {
+    method: "document.requestUpload",
+    httpMethod: "POST",
+    pattern: /^\/api\/document\.requestUpload$/,
+    permission: "matter:write",
+    requestSchema: schemas.documentRequestUploadSchema,
+  },
+  {
+    method: "document.commitUpload",
+    httpMethod: "POST",
+    pattern: /^\/api\/document\.commitUpload$/,
+    permission: "matter:write",
+    requestSchema: schemas.documentCommitUploadSchema,
+  },
+  {
+    method: "document.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/document\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.documentListRequestSchema,
+  },
+  {
+    method: "document.get",
+    httpMethod: "GET",
+    pattern: /^\/api\/document\.get$/,
+    permission: "matter:read",
+  },
 ];
 
 // Calendar feed — token-based, not in the normal route table

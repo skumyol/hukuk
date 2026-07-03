@@ -323,6 +323,7 @@ export const importCommitRequestSchema = z.object({
   csvData: z.string().min(1),
   columnMapping: z.record(z.string(), z.string()).optional(),
   idempotencyKey: z.string().min(1),
+  previewToken: z.string().min(1),
 });
 
 export const importProfileSaveRequestSchema = z.object({
@@ -333,4 +334,24 @@ export const importProfileSaveRequestSchema = z.object({
 
 export const importProfileListRequestSchema = z.object({
   entity: z.enum(["client", "matter", "party", "deadline"]).optional(),
+});
+
+// SPEC-005 — Document ingestion pipeline
+export const documentRequestUploadSchema = z.object({
+  matterId: uuidSchema,
+  filename: z.string().min(1),
+  mime: z.string().min(1),
+  byteSize: z.number().int().positive(),
+});
+
+export const documentCommitUploadSchema = z.object({
+  documentId: uuidSchema,
+  sha256: z.string().length(64),
+});
+
+export const documentListRequestSchema = listParamsSchema.extend({
+  matterId: uuidSchema.optional(),
+  status: z
+    .enum(["uploaded", "processing", "ready", "needs_review", "failed", "quarantined"])
+    .optional(),
 });
