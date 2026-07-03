@@ -1,4 +1,10 @@
 import type {
+  BatchDocumentCommitFileResult,
+  BatchDocumentCommitRequest,
+  BatchDocumentCommitResponse,
+  BatchDocumentImportFileResult,
+  BatchDocumentImportRequest,
+  BatchDocumentImportResponse,
   DocumentCommitUploadRequest,
   DocumentCommitUploadResponse,
   DocumentGetResponse,
@@ -267,4 +273,183 @@ export async function getDocument(
       processingJobId: row.processingJobId ?? undefined,
     };
   });
+}
+
+// --- SPEC-011 §5: batch document import — create upload slots for multiple files ---
+
+const UNFILED_MATTER_ID = "00000000-0000-0000-0000-000000000000";
+
+export async function batchDocumentImport(
+  actor: ActorContext,
+  input: BatchDocumentImportRequest,
+): Promise<BatchDocumentImportResponse> {
+  const batchId = crypto.randomUUID();
+  const matterId = input.matterId ?? UNFILED_MATTER_ID;
+  const results: BatchDocumentImportFileResult[] = [];
+  let successCount = 0;
+  let failedCount = 0;
+
+  for (const file of input.files) {
+    try {
+      if (!ALLOWED_MIMES.has(file.mime)) {
+        throw new Error(`mime type '${file.mime}' is not allowed`);
+      }
+      if (file.byteSize > MAX_BYTE_SIZE) {
+        throw new Error(`file size exceeds ${MAX_BYTE_SIZE} bytes`);
+      }
+
+      const documentId = crypto.randomUUID();
+      const storageKey = makeStorageKey(actor.tenantId, documentId, file.filename);
+      const storage = getStorage();
+      const uploadUrl = await storage.presignUpload(storageKey);
+
+      await withTenantContext(actor.tenantId, async (tx) => {
+        await tx.insert(schema.document).values({
+          id: documentId,
+          tenantId: actor.tenantId,
+          matterId,
+          sourceKind: "upload",
+          originalFilename: file.filename,
+          mimeType: file.mime,
+          byteSize: file.byteSize,
+          storageKey,
+          status: "uploaded",
+          uploadedByUserId: actor.userId,
+        });
+
+        await writeAuditEvent(tx, {
+          actorUserId: actor.userId,
+          action: "document.batchImport",
+          resourceType: "document",
+          resourceId: documentId,
+          metadata: { batchId, filename: file.filename, mime: file.mime, byteSize: file.byteSize },
+        });
+      });
+
+      results.push({
+        filename: file.filename,
+        documentId,
+        uploadUrl,
+        storageKey,
+        status: "pending",
+      });
+      successCount++;
+    } catch (err) {
+      results.push({
+        filename: file.filename,
+        documentId: "",
+        uploadUrl: "",
+        storageKey: "",
+        status: "failed",
+        error: err instanceof Error ? err.message : "unknown error",
+      });
+      failedCount++;
+    }
+  }
+
+  return {
+    batchId,
+    matterId: input.matterId,
+    results,
+    totalFiles: input.files.length,
+    successCount,
+    failedCount,
+  };
+}
+
+// --- SPEC-011 §5: batch document commit — verify sha256, dedup, enqueue jobs ---
+
+export async function batchDocumentCommit(
+  actor: ActorContext,
+  input: BatchDocumentCommitRequest,
+): Promise<BatchDocumentCommitResponse> {
+  const matterId = input.matterId ?? UNFILED_MATTER_ID;
+  const results: BatchDocumentCommitFileResult[] = [];
+  let successCount = 0;
+  let failedCount = 0;
+  let deduplicatedCount = 0;
+
+  for (const commit of input.commits) {
+    try {
+      const result = await commitUpload(actor, {
+        documentId: commit.documentId,
+        sha256: commit.sha256,
+      });
+
+      // Update matterId if a different one was provided at batch level
+      if (input.matterId && input.matterId !== UNFILED_MATTER_ID) {
+        await withTenantContext(actor.tenantId, async (tx) => {
+          await tx
+            .update(schema.document)
+            .set({ matterId: input.matterId! })
+            .where(eq(schema.document.id, commit.documentId));
+        });
+      }
+
+      results.push({
+        documentId: result.documentId,
+        filename: "",
+        status: result.status,
+        jobId: result.jobId,
+        deduplicated: result.deduplicated,
+      });
+
+      if (result.deduplicated) {
+        deduplicatedCount++;
+      }
+      successCount++;
+    } catch (err) {
+      // Fetch filename for error reporting
+      let filename = "";
+      try {
+        await withTenantContext(actor.tenantId, async (tx) => {
+          const [doc] = await tx
+            .select({ filename: schema.document.originalFilename })
+            .from(schema.document)
+            .where(eq(schema.document.id, commit.documentId))
+            .limit(1);
+          filename = doc?.filename ?? "";
+        });
+      } catch {
+        // ignore
+      }
+
+      results.push({
+        documentId: commit.documentId,
+        filename,
+        status: "failed",
+        jobId: undefined,
+        deduplicated: false,
+        error: err instanceof Error ? err.message : "unknown error",
+      });
+      failedCount++;
+    }
+  }
+
+  // Audit the batch commit
+  await withTenantContext(actor.tenantId, async (tx) => {
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "document.batchCommit",
+      resourceType: "document",
+      resourceId: input.batchId,
+      metadata: {
+        batchId: input.batchId,
+        matterId,
+        totalFiles: input.commits.length,
+        successCount,
+        failedCount,
+        deduplicatedCount,
+      },
+    });
+  });
+
+  return {
+    batchId: input.batchId,
+    results,
+    totalFiles: input.commits.length,
+    successCount,
+    failedCount,
+    deduplicatedCount,
+  };
 }

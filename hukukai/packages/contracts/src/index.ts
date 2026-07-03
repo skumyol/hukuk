@@ -603,6 +603,60 @@ export type DocumentGetResponse = DocumentItem & {
   processingJobId: string | undefined;
 };
 
+// SPEC-011 §5 — Batch document import
+export type BatchDocumentFile = {
+  filename: string;
+  mime: string;
+  byteSize: number;
+};
+
+export type BatchDocumentImportRequest = {
+  matterId?: string;
+  files: BatchDocumentFile[];
+};
+
+export type BatchDocumentImportFileResult = {
+  filename: string;
+  documentId: string;
+  uploadUrl: string;
+  storageKey: string;
+  status: "pending" | "failed";
+  error?: string;
+};
+
+export type BatchDocumentImportResponse = {
+  batchId: string;
+  matterId: string | undefined;
+  results: BatchDocumentImportFileResult[];
+  totalFiles: number;
+  successCount: number;
+  failedCount: number;
+};
+
+export type BatchDocumentCommitRequest = {
+  batchId: string;
+  matterId?: string;
+  commits: { documentId: string; sha256: string }[];
+};
+
+export type BatchDocumentCommitFileResult = {
+  documentId: string;
+  filename: string;
+  status: DocStatus;
+  jobId: string | undefined;
+  deduplicated: boolean;
+  error?: string;
+};
+
+export type BatchDocumentCommitResponse = {
+  batchId: string;
+  results: BatchDocumentCommitFileResult[];
+  totalFiles: number;
+  successCount: number;
+  failedCount: number;
+  deduplicatedCount: number;
+};
+
 export type DashboardMetric = {
   label: string;
   value: string;

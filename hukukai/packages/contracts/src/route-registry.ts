@@ -424,6 +424,21 @@ export const routeRegistry: RouteContract[] = [
     pattern: /^\/api\/document\.get$/,
     permission: "matter:read",
   },
+  // SPEC-011 §5 — Batch document import
+  {
+    method: "document.batchImport",
+    httpMethod: "POST",
+    pattern: /^\/api\/document\.batchImport$/,
+    permission: "matter:write",
+    requestSchema: schemas.batchDocumentImportSchema,
+  },
+  {
+    method: "document.batchCommit",
+    httpMethod: "POST",
+    pattern: /^\/api\/document\.batchCommit$/,
+    permission: "matter:write",
+    requestSchema: schemas.batchDocumentCommitSchema,
+  },
 ];
 
 // Calendar feed — token-based, not in the normal route table

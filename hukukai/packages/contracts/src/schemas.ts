@@ -355,3 +355,32 @@ export const documentListRequestSchema = listParamsSchema.extend({
     .enum(["uploaded", "processing", "ready", "needs_review", "failed", "quarantined"])
     .optional(),
 });
+
+// SPEC-011 §5 — Batch document import
+export const batchDocumentImportSchema = z.object({
+  matterId: uuidSchema.optional(),
+  files: z
+    .array(
+      z.object({
+        filename: z.string().min(1),
+        mime: z.string().min(1),
+        byteSize: z.number().int().positive(),
+      }),
+    )
+    .min(1)
+    .max(200),
+});
+
+export const batchDocumentCommitSchema = z.object({
+  batchId: z.string().min(1),
+  matterId: uuidSchema.optional(),
+  commits: z
+    .array(
+      z.object({
+        documentId: uuidSchema,
+        sha256: z.string().length(64),
+      }),
+    )
+    .min(1)
+    .max(200),
+});

@@ -1,6 +1,13 @@
 import { mockDashboard, routeRegistry, type WebEvent } from "@hukukai/contracts";
 import { apiModuleRegistry } from "./modules";
-import { commitUpload, getDocument, listDocuments, requestUpload } from "./modules/documents/crud";
+import {
+  batchDocumentCommit,
+  batchDocumentImport,
+  commitUpload,
+  getDocument,
+  listDocuments,
+  requestUpload,
+} from "./modules/documents/crud";
 import { startNotifyListener } from "./modules/events/bridge";
 import { eventHub } from "./modules/events/hub";
 import {
@@ -921,6 +928,42 @@ export const routes: RouteDef[] = [
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
       }
       return Response.json(success(await getDocument(actor, params.id)));
+    },
+  },
+  // SPEC-011 §5 — Batch document import
+  {
+    method: "POST",
+    pattern: /^\/api\/document\.batchImport$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json();
+      return Response.json(
+        success(
+          await batchDocumentImport(actor, {
+            matterId: body.matterId,
+            files: body.files,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/document\.batchCommit$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json();
+      return Response.json(
+        success(
+          await batchDocumentCommit(actor, {
+            batchId: body.batchId,
+            matterId: body.matterId,
+            commits: body.commits,
+          }),
+        ),
+      );
     },
   },
 ];
