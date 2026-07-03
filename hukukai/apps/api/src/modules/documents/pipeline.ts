@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { parseUdf } from "./udf-parser";
 
 // SPEC-005 §4 — Pipeline stages: detect, extract, normalize
 // Each stage is idempotent and can resume from the last completed stage.
@@ -216,54 +217,11 @@ function extractDocx(bytes: Uint8Array): ExtractionResult {
 }
 
 function extractUdf(bytes: Uint8Array): ExtractionResult {
-  // UDF is a ZIP containing content.xml and optionally meta.xml
-  // MVP: basic text extraction from content.xml
-  // A production implementation would use the UDF-Toolkit parser
-  const decoder = new TextDecoder("latin1");
-  const raw = decoder.decode(bytes);
-
-  const contentMarker = "content.xml";
-  const markerIdx = raw.indexOf(contentMarker);
-  if (markerIdx === -1) {
-    return {
-      text: "",
-      pages: [],
-      pageCount: 0,
-      detectedType: "udf",
-      needsOcr: false,
-    };
-  }
-
-  const xmlStart = raw.indexOf("<?xml", markerIdx);
-  if (xmlStart === -1) {
-    return {
-      text: "",
-      pages: [],
-      pageCount: 0,
-      detectedType: "udf",
-      needsOcr: false,
-    };
-  }
-
-  // Extract text from XML content — UDF content.xml uses <text> elements
-  const xmlChunk = raw.slice(xmlStart, xmlStart + 500000);
-  const textRegex = />([^<]+)</g;
-  const textParts: string[] = [];
-  let match: RegExpExecArray | null = textRegex.exec(xmlChunk);
-  while (match !== null) {
-    const text = match[1].trim();
-    if (text && !text.startsWith("?xml")) {
-      textParts.push(text);
-    }
-    match = textRegex.exec(xmlChunk);
-  }
-
-  const text = textParts.join("\n");
-
+  const result = parseUdf(bytes);
   return {
-    text,
-    pages: [{ page: 1, text }],
-    pageCount: 1,
+    text: result.text,
+    pages: result.pages,
+    pageCount: result.pages.length,
     detectedType: "udf",
     needsOcr: false,
   };
