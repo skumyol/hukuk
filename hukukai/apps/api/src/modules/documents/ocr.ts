@@ -78,14 +78,16 @@ export class StubOcrProvider implements OcrProvider {
 }
 
 // --- Singleton ---
+// Delegates to the centralized provider registry (modules/providers).
+// setOcrProvider is kept for test overrides.
 
 let provider: OcrProvider | null = null;
 
 export function getOcrProvider(): OcrProvider {
-  if (!provider) {
-    provider = new TesseractOcrProvider();
-  }
-  return provider;
+  if (provider) return provider;
+  // Lazy import to avoid circular dependency at module load time
+  const { getOcrProvider: getFromRegistry } = require("../providers");
+  return getFromRegistry();
 }
 
 export function setOcrProvider(p: OcrProvider): void {

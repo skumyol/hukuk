@@ -17,9 +17,11 @@
   "dependencies": {
     "@hukukai/contracts": "workspace:*",
     "@hukukai/domain": "workspace:*",
+    "@mistralai/mistralai": "^2.4.0",
     "drizzle-orm": "^0.40.0",
     "graphile-worker": "^0.16.0",
     "jose": "^6.0.0",
+    "openai": "^6.45.0",
     "postgres": "^3.4.0",
     "zod": "^3.24.0"
   },

@@ -97,14 +97,16 @@ export function shouldFlagTranscriptionNeedsReview(segments: WhisperSegment[]): 
 }
 
 // --- Singleton ---
+// Delegates to the centralized voice provider registry (modules/providers).
+// setWhisperProvider is kept for test overrides.
 
 let provider: WhisperProvider | null = null;
 
 export function getWhisperProvider(): WhisperProvider {
-  if (!provider) {
-    provider = new StubWhisperProvider();
-  }
-  return provider;
+  if (provider) return provider;
+  // Lazy import to avoid circular dependency at module load time
+  const { getVoiceProvider } = require("../providers");
+  return getVoiceProvider() as WhisperProvider;
 }
 
 export function setWhisperProvider(p: WhisperProvider): void {
