@@ -424,6 +424,21 @@ export const routeRegistry: RouteContract[] = [
     pattern: /^\/api\/document\.get$/,
     permission: "matter:read",
   },
+  // SPEC-010 Part A — Document viewer
+  {
+    method: "document.presignDownload",
+    httpMethod: "POST",
+    pattern: /^\/api\/document\.presignDownload$/,
+    permission: "matter:read",
+    requestSchema: schemas.documentPresignDownloadSchema,
+  },
+  {
+    method: "citation.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/citation\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.citationListRequestSchema,
+  },
   // SPEC-011 §5 — Batch document import
   {
     method: "document.batchImport",

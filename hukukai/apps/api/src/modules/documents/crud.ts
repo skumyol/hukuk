@@ -5,12 +5,16 @@ import type {
   BatchDocumentImportFileResult,
   BatchDocumentImportRequest,
   BatchDocumentImportResponse,
+  CitationListRequest,
+  CitationListResponse,
+  CitationSpanItem,
   DocumentCommitUploadRequest,
   DocumentCommitUploadResponse,
   DocumentGetResponse,
   DocumentItem,
   DocumentListRequest,
   DocumentListResponse,
+  DocumentPresignDownloadResponse,
   DocumentRequestUploadRequest,
   DocumentRequestUploadResponse,
 } from "@hukukai/contracts";
@@ -452,4 +456,90 @@ export async function batchDocumentCommit(
     failedCount,
     deduplicatedCount,
   };
+}
+
+// --- SPEC-010 Part A: presign download — short-lived presigned GET ---
+
+const PRESIGN_DOWNLOAD_TTL_SECONDS = 300; // 5 minutes
+
+export async function presignDownload(
+  actor: ActorContext,
+  documentId: string,
+): Promise<DocumentPresignDownloadResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [doc] = await tx
+      .select()
+      .from(schema.document)
+      .where(and(eq(schema.document.id, documentId), isNull(schema.document.deletedAt)))
+      .limit(1);
+
+    if (!doc) {
+      throw notFound("document");
+    }
+
+    const storage = getStorage();
+    const downloadUrl = await storage.presignDownload(doc.storageKey);
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "document.viewed",
+      resourceType: "document",
+      resourceId: documentId,
+      metadata: { filename: doc.originalFilename },
+    });
+
+    return {
+      documentId,
+      downloadUrl,
+      mimeType: doc.mimeType ?? undefined,
+      originalFilename: doc.originalFilename,
+      expiresInSeconds: PRESIGN_DOWNLOAD_TTL_SECONDS,
+    };
+  });
+}
+
+// --- SPEC-010 Part A: citation list — list citation spans by document or AI run ---
+
+type CitationSpanRow = typeof schema.citationSpan.$inferSelect;
+
+function toCitationSpanItem(row: CitationSpanRow): CitationSpanItem {
+  return {
+    id: row.id,
+    documentId: row.documentId,
+    chunkId: row.chunkId ?? undefined,
+    page: row.page ?? undefined,
+    snippet: row.snippet ?? undefined,
+    verification: row.verification as "unverified" | "verified" | "refuted",
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function listCitations(
+  actor: ActorContext,
+  input: CitationListRequest,
+): Promise<CitationListResponse> {
+  const limit = Math.min(input.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
+  const cursor = input.cursor;
+  const cursorDate = cursor ? new Date(cursor) : undefined;
+
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const filters = [
+      input.documentId ? eq(schema.citationSpan.documentId, input.documentId) : undefined,
+      input.aiRunId ? eq(schema.citationSpan.aiRunId, input.aiRunId) : undefined,
+      cursorDate ? lt(schema.citationSpan.createdAt, cursorDate) : undefined,
+    ].filter(Boolean);
+
+    const rows = await tx
+      .select()
+      .from(schema.citationSpan)
+      .where(and(...filters))
+      .orderBy(desc(schema.citationSpan.createdAt))
+      .limit(limit + 1);
+
+    const items = rows.slice(0, limit).map(toCitationSpanItem);
+    const nextCursor =
+      rows.length > limit ? (rows[limit - 1]?.createdAt.toISOString() ?? null) : null;
+
+    return { items, nextCursor };
+  });
 }

@@ -603,6 +603,41 @@ export type DocumentGetResponse = DocumentItem & {
   processingJobId: string | undefined;
 };
 
+// SPEC-010 Part A — Document viewer: presigned download + citation spans
+export type DocumentPresignDownloadRequest = {
+  documentId: string;
+};
+
+export type DocumentPresignDownloadResponse = {
+  documentId: string;
+  downloadUrl: string;
+  mimeType: string | undefined;
+  originalFilename: string;
+  expiresInSeconds: number;
+};
+
+export type CitationSpanItem = {
+  id: string;
+  documentId: string;
+  chunkId: string | undefined;
+  page: number | undefined;
+  snippet: string | undefined;
+  verification: "unverified" | "verified" | "refuted";
+  createdAt: string;
+};
+
+export type CitationListRequest = {
+  documentId?: string;
+  aiRunId?: string;
+  limit?: number;
+  cursor?: string;
+};
+
+export type CitationListResponse = {
+  items: CitationSpanItem[];
+  nextCursor: string | null;
+};
+
 // SPEC-011 §5 — Batch document import
 export type BatchDocumentFile = {
   filename: string;

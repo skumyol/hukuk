@@ -356,6 +356,16 @@ export const documentListRequestSchema = listParamsSchema.extend({
     .optional(),
 });
 
+// SPEC-010 Part A — Document viewer
+export const documentPresignDownloadSchema = z.object({
+  documentId: uuidSchema,
+});
+
+export const citationListRequestSchema = listParamsSchema.extend({
+  documentId: uuidSchema.optional(),
+  aiRunId: uuidSchema.optional(),
+});
+
 // SPEC-011 §5 — Batch document import
 export const batchDocumentImportSchema = z.object({
   matterId: uuidSchema.optional(),

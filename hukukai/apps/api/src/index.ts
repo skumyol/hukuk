@@ -5,7 +5,9 @@ import {
   batchDocumentImport,
   commitUpload,
   getDocument,
+  listCitations,
   listDocuments,
+  presignDownload,
   requestUpload,
 } from "./modules/documents/crud";
 import { startNotifyListener } from "./modules/events/bridge";
@@ -928,6 +930,41 @@ export const routes: RouteDef[] = [
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
       }
       return Response.json(success(await getDocument(actor, params.id)));
+    },
+  },
+  // SPEC-010 Part A — Document viewer
+  {
+    method: "POST",
+    pattern: /^\/api\/document\.presignDownload$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json();
+      if (!body.documentId) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "documentId required"), {
+          status: 422,
+        });
+      }
+      return Response.json(success(await presignDownload(actor, body.documentId)));
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/citation\.list$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const params = paramsObject(req);
+      return Response.json(
+        success(
+          await listCitations(actor, {
+            documentId: params.documentId,
+            aiRunId: params.aiRunId,
+            limit: params.limit ? Number(params.limit) : undefined,
+            cursor: params.cursor,
+          }),
+        ),
+      );
     },
   },
   // SPEC-011 §5 — Batch document import
