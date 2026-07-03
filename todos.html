@@ -119,7 +119,7 @@
     <div class="slice-head"><h2>Slice 2 — Documents</h2><span class="layers">L6 · document intelligence</span></div>
     <p class="goal">Retrieval quality is set here, not in the LLM.</p>
     <ul>
-      <li><span class="tag todo">todo</span> UDF parser + generator built on <strong>UDF-Toolkit</strong> (parse + DOCX→UDF; check license) <span class="ref">(SPEC-005 §5)</span></li>
+      <li><span class="tag done">done</span> UDF parser — ZIP unpack (stored + deflate), content.xml text pool + element offset extraction, meta.xml key-value parsing, XML entity decoding, page break detection, malformed/missing-file handling, wired into pipeline extract stage, 8 parser tests <span class="ref">(SPEC-005 §5)</span></li>
       <li><span class="tag todo">todo</span> Batch PDF/DOCX/UDF onboarding import into the document ingestion pipeline, with per-file failure handling and unfiled inbox assignment <span class="ref">(SPEC-011 §5)</span></li>
       <li><span class="tag done">done</span> Pipeline: presigned upload → extract (UDF/PDF/DOCX) → OCR fallback → normalize — storage adapter (local dev + S3-compatible interface), requestUpload/commitUpload with sha256 dedup, document_process job enqueue, type detection by magic bytes, PDF/DOCX/UDF text extraction, NFC normalization + dehyphenation + Turkish char fixes, RLS policies for document/document_version/document_chunk/citation_span, 15 pipeline unit tests <span class="ref">(D15, SPEC-005)</span></li>
       <li><span class="tag done">done</span> OCR as adapter; MVP = Tesseract stub + provider interface (DeepSeek-OCR/PaddleOCR/VLM swappable), hosting classification (eu/non_eu/local), 14 OCR tests <span class="ref">(SPEC-005 §4a)</span></li>
