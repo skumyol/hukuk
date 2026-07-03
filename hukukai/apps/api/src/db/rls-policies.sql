@@ -258,5 +258,34 @@ CREATE POLICY calendar_token_tenant_isolation ON calendar_token
 -- §6.13 Global reference tables — NO RLS (court_catalog, mevzuat_cache)
 -- These are public reference data with no tenant_id column.
 
+-- §6.6 Documents & citations (SPEC-005)
+ALTER TABLE document ENABLE ROW LEVEL SECURITY;
+ALTER TABLE document FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS document_tenant_isolation ON document;
+CREATE POLICY document_tenant_isolation ON document
+  USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+
+ALTER TABLE document_version ENABLE ROW LEVEL SECURITY;
+ALTER TABLE document_version FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS document_version_tenant_isolation ON document_version;
+CREATE POLICY document_version_tenant_isolation ON document_version
+  USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+
+ALTER TABLE document_chunk ENABLE ROW LEVEL SECURITY;
+ALTER TABLE document_chunk FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS document_chunk_tenant_isolation ON document_chunk;
+CREATE POLICY document_chunk_tenant_isolation ON document_chunk
+  USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+
+ALTER TABLE citation_span ENABLE ROW LEVEL SECURITY;
+ALTER TABLE citation_span FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS citation_span_tenant_isolation ON citation_span;
+CREATE POLICY citation_span_tenant_isolation ON citation_span
+  USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+
 -- Audit event: app role gets INSERT-only (no UPDATE/DELETE)
 -- This is enforced via GRANT REVOKE in a separate security migration.

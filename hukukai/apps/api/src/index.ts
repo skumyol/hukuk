@@ -1,5 +1,6 @@
 import { mockDashboard, routeRegistry, type WebEvent } from "@hukukai/contracts";
 import { apiModuleRegistry } from "./modules";
+import { commitUpload, getDocument, listDocuments, requestUpload } from "./modules/documents/crud";
 import { startNotifyListener } from "./modules/events/bridge";
 import { eventHub } from "./modules/events/hub";
 import {
@@ -769,11 +770,15 @@ export const routes: RouteDef[] = [
             csvData?: string;
             columnMapping?: Record<string, string>;
             idempotencyKey?: string;
+            previewToken?: string;
           }
         | undefined;
-      if (!body?.entity || !body?.csvData || !body?.idempotencyKey) {
+      if (!body?.entity || !body?.csvData || !body?.idempotencyKey || !body?.previewToken) {
         return Response.json(
-          error(ErrorCodes.VALIDATION_ERROR, "entity, csvData, and idempotencyKey required"),
+          error(
+            ErrorCodes.VALIDATION_ERROR,
+            "entity, csvData, idempotencyKey, and previewToken required",
+          ),
           { status: 422 },
         );
       }
@@ -784,6 +789,7 @@ export const routes: RouteDef[] = [
             csvData: body.csvData,
             columnMapping: body.columnMapping,
             idempotencyKey: body.idempotencyKey,
+            previewToken: body.previewToken,
           }),
         ),
       );
@@ -824,6 +830,97 @@ export const routes: RouteDef[] = [
       const params = paramsObject(req);
       const entity = params.entity as "client" | "matter" | "party" | "deadline" | undefined;
       return Response.json(success(await listImportProfiles(actor, entity)));
+    },
+  },
+  // Document ingestion pipeline (SPEC-005)
+  {
+    method: "POST",
+    pattern: /^\/api\/document\.requestUpload$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { matterId?: string; filename?: string; mime?: string; byteSize?: number }
+        | undefined;
+      if (!body?.matterId || !body?.filename || !body?.mime || !body?.byteSize) {
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "matterId, filename, mime, and byteSize required"),
+          { status: 422 },
+        );
+      }
+      return Response.json(
+        success(
+          await requestUpload(actor, {
+            matterId: body.matterId,
+            filename: body.filename,
+            mime: body.mime,
+            byteSize: body.byteSize,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/document\.commitUpload$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { documentId?: string; sha256?: string }
+        | undefined;
+      if (!body?.documentId || !body?.sha256) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "documentId and sha256 required"), {
+          status: 422,
+        });
+      }
+      return Response.json(
+        success(
+          await commitUpload(actor, {
+            documentId: body.documentId,
+            sha256: body.sha256,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/document\.list$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const params = paramsObject(req);
+      return Response.json(
+        success(
+          await listDocuments(actor, {
+            matterId: params.matterId,
+            status: params.status as
+              | "uploaded"
+              | "processing"
+              | "ready"
+              | "needs_review"
+              | "failed"
+              | "quarantined"
+              | undefined,
+            limit: params.limit ? Number(params.limit) : undefined,
+            cursor: params.cursor,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/document\.get$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const params = paramsObject(req);
+      if (!params.id) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      }
+      return Response.json(success(await getDocument(actor, params.id)));
     },
   },
 ];
