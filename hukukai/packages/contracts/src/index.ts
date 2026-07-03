@@ -468,6 +468,70 @@ export type WebEvent =
   | { type: "deadline.changed"; deadlineId: string }
   | { type: "ping" };
 
+// --- Tenant onboarding / data import (SPEC-011 / D30) ---
+
+export type ImportEntity = "client" | "matter" | "party" | "deadline";
+
+export type ImportRowResult = {
+  row: number;
+  status: "create" | "update" | "skip" | "error";
+  reason?: string;
+  entityId?: string;
+};
+
+export type ImportPreviewRequest = {
+  entity: ImportEntity;
+  csvData: string;
+  columnMapping?: Record<string, string>;
+  idempotencyKey?: string;
+};
+
+export type ImportPreviewResponse = {
+  entity: ImportEntity;
+  totalRows: number;
+  creates: number;
+  updates: number;
+  skips: number;
+  errors: number;
+  errorRows: ImportRowResult[];
+  previewRows: ImportRowResult[];
+};
+
+export type ImportCommitRequest = {
+  entity: ImportEntity;
+  csvData: string;
+  columnMapping?: Record<string, string>;
+  idempotencyKey: string;
+};
+
+export type ImportCommitResponse = {
+  jobId: string;
+  status: "queued";
+};
+
+export type ImportProfileSaveRequest = {
+  name: string;
+  entity: ImportEntity;
+  columnMapping: Record<string, string>;
+};
+
+export type ImportProfileSaveResponse = {
+  id: string;
+};
+
+export type ImportProfileListRequest = {
+  entity?: ImportEntity;
+};
+
+export type ImportProfileListResponse = {
+  items: Array<{
+    id: string;
+    name: string;
+    entity: ImportEntity;
+    columnMapping: Record<string, string>;
+  }>;
+};
+
 export type DashboardMetric = {
   label: string;
   value: string;

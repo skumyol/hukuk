@@ -309,3 +309,28 @@ export const jobCancelRequestSchema = z.object({
 export const jobConfirmRequestSchema = z.object({
   id: uuidSchema,
 });
+
+// SPEC-011 — Tenant onboarding / data import
+export const importPreviewRequestSchema = z.object({
+  entity: z.enum(["client", "matter", "party", "deadline"]),
+  csvData: z.string().min(1),
+  columnMapping: z.record(z.string(), z.string()).optional(),
+  idempotencyKey: z.string().optional(),
+});
+
+export const importCommitRequestSchema = z.object({
+  entity: z.enum(["client", "matter", "party", "deadline"]),
+  csvData: z.string().min(1),
+  columnMapping: z.record(z.string(), z.string()).optional(),
+  idempotencyKey: z.string().min(1),
+});
+
+export const importProfileSaveRequestSchema = z.object({
+  name: z.string().min(1),
+  entity: z.enum(["client", "matter", "party", "deadline"]),
+  columnMapping: z.record(z.string(), z.string()),
+});
+
+export const importProfileListRequestSchema = z.object({
+  entity: z.enum(["client", "matter", "party", "deadline"]).optional(),
+});

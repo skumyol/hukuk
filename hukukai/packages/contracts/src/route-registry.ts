@@ -367,6 +367,35 @@ export const routeRegistry: RouteContract[] = [
     permission: "matter:write",
     requestSchema: schemas.jobConfirmRequestSchema,
   },
+  // Tenant onboarding / data import (SPEC-011)
+  {
+    method: "import.preview",
+    httpMethod: "POST",
+    pattern: /^\/api\/import\.preview$/,
+    permission: "client:write",
+    requestSchema: schemas.importPreviewRequestSchema,
+  },
+  {
+    method: "import.commit",
+    httpMethod: "POST",
+    pattern: /^\/api\/import\.commit$/,
+    permission: "client:write",
+    requestSchema: schemas.importCommitRequestSchema,
+  },
+  {
+    method: "import.profile.save",
+    httpMethod: "POST",
+    pattern: /^\/api\/import\.profile\.save$/,
+    permission: "client:write",
+    requestSchema: schemas.importProfileSaveRequestSchema,
+  },
+  {
+    method: "import.profile.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/import\.profile\.list$/,
+    permission: "client:read",
+    requestSchema: schemas.importProfileListRequestSchema,
+  },
 ];
 
 // Calendar feed — token-based, not in the normal route table
