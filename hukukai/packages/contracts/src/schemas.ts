@@ -349,6 +349,17 @@ export const documentCommitUploadSchema = z.object({
   sha256: z.string().length(64),
 });
 
+export const documentApplyCorrectionSchema = z.object({
+  documentId: uuidSchema,
+  correctedText: z.string().min(1),
+  note: z.string().min(1).optional(),
+});
+
+export const documentReprocessSchema = z.object({
+  documentId: uuidSchema,
+  note: z.string().min(1).optional(),
+});
+
 export const documentListRequestSchema = listParamsSchema.extend({
   matterId: uuidSchema.optional(),
   status: z

@@ -8,6 +8,8 @@ import type {
   CitationListRequest,
   CitationListResponse,
   CitationSpanItem,
+  DocumentApplyCorrectionRequest,
+  DocumentApplyCorrectionResponse,
   DocumentCommitUploadRequest,
   DocumentCommitUploadResponse,
   DocumentGetResponse,
@@ -17,9 +19,12 @@ import type {
   DocumentPresignDownloadResponse,
   DocumentRequestUploadRequest,
   DocumentRequestUploadResponse,
+  DocumentReprocessRequest,
+  DocumentReprocessResponse,
 } from "@hukukai/contracts";
+import { createHash } from "node:crypto";
 import { and, desc, eq, isNull, lt, ne } from "drizzle-orm";
-import { schema, withTenantContext } from "../../db";
+import { schema, type Tx, withTenantContext } from "../../db";
 import { enqueue } from "../../queue";
 import { writeAuditEvent } from "../audit/writer";
 import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
@@ -62,7 +67,21 @@ function notFound(resource: string): ApiErrorException {
   return new ApiErrorException(ErrorCodes.NOT_FOUND, `${resource} not found`, undefined, 404);
 }
 
+function sha256(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
 type DocumentRow = typeof schema.document.$inferSelect;
+
+async function nextDocumentVersion(tx: Tx, documentId: string): Promise<number> {
+  const versions = await tx
+    .select({ version: schema.documentVersion.version })
+    .from(schema.documentVersion)
+    .where(eq(schema.documentVersion.documentId, documentId))
+    .orderBy(desc(schema.documentVersion.version))
+    .limit(1);
+  return (versions[0]?.version ?? 0) + 1;
+}
 
 function toDocumentItem(row: DocumentRow): DocumentItem {
   return {
@@ -177,10 +196,11 @@ export async function commitUpload(
         .limit(1);
 
       if (existing) {
-        // Dedup: link to existing document, mark this one as quarantined
+        // Dedup: keep the unique tenant+sha invariant on the existing document and quarantine
+        // the duplicate upload row for audit/traceability.
         await tx
           .update(schema.document)
-          .set({ status: "quarantined", contentSha256: input.sha256 })
+          .set({ status: "quarantined" })
           .where(eq(schema.document.id, input.documentId));
 
         await writeAuditEvent(tx, {
@@ -244,6 +264,196 @@ export async function commitUpload(
       status: "processing" as const,
       jobId,
       deduplicated: false,
+    };
+  });
+}
+
+// --- SPEC-005 §4b: manual correction creates a document_version and reprocesses ---
+
+export async function applyCorrection(
+  actor: ActorContext,
+  input: DocumentApplyCorrectionRequest,
+): Promise<DocumentApplyCorrectionResponse> {
+  const correctedText = input.correctedText.trim();
+  if (!correctedText) {
+    throw validation("correctedText is required", ["correctedText"]);
+  }
+
+  const bytes = new TextEncoder().encode(correctedText);
+  const digest = sha256(bytes);
+  const storage = getStorage();
+  const versionId = crypto.randomUUID();
+
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [doc] = await tx
+      .select()
+      .from(schema.document)
+      .where(and(eq(schema.document.id, input.documentId), isNull(schema.document.deletedAt)))
+      .limit(1);
+
+    if (!doc) {
+      throw notFound("document");
+    }
+
+    const version = await nextDocumentVersion(tx, input.documentId);
+    const storageKey = `${actor.tenantId}/${input.documentId}.manual-v${version}.txt`;
+
+    await storage.putBytes(storageKey, bytes);
+
+    await tx.insert(schema.documentVersion).values({
+      id: versionId,
+      tenantId: actor.tenantId,
+      documentId: input.documentId,
+      version,
+      storageKey,
+      contentSha256: digest,
+      note: input.note ?? "manual text correction",
+    });
+
+    await tx
+      .delete(schema.documentChunk)
+      .where(eq(schema.documentChunk.documentId, input.documentId));
+
+    await tx
+      .update(schema.document)
+      .set({
+        storageKey,
+        contentSha256: digest,
+        mimeType: "text/plain",
+        byteSize: bytes.byteLength,
+        status: "processing",
+        pageCount: null,
+        ocrConfidence: null,
+      })
+      .where(eq(schema.document.id, input.documentId));
+
+    const jobId = await enqueue({
+      kind: "document_process",
+      payload: {
+        documentId: input.documentId,
+        storageKey,
+        mimeType: "text/plain",
+        originalFilename: doc.originalFilename,
+        tenantId: actor.tenantId,
+      },
+      tenantId: actor.tenantId,
+      matterId: doc.matterId,
+      createdByUserId: actor.userId,
+      idempotencyKey: `doc-correction:${input.documentId}:v${version}`,
+    });
+
+    await tx
+      .update(schema.document)
+      .set({ processingJobId: jobId })
+      .where(eq(schema.document.id, input.documentId));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "document.applyCorrection",
+      resourceType: "document",
+      resourceId: input.documentId,
+      metadata: {
+        versionId,
+        version,
+        jobId,
+        note: input.note,
+      },
+    });
+
+    return {
+      documentId: input.documentId,
+      versionId,
+      version,
+      status: "processing",
+      jobId,
+      contentSha256: digest,
+    };
+  });
+}
+
+// --- SPEC-005 §8: explicit reprocess creates a version snapshot and requeues ---
+
+export async function reprocessDocument(
+  actor: ActorContext,
+  input: DocumentReprocessRequest,
+): Promise<DocumentReprocessResponse> {
+  const versionId = crypto.randomUUID();
+
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [doc] = await tx
+      .select()
+      .from(schema.document)
+      .where(and(eq(schema.document.id, input.documentId), isNull(schema.document.deletedAt)))
+      .limit(1);
+
+    if (!doc) {
+      throw notFound("document");
+    }
+
+    const version = await nextDocumentVersion(tx, input.documentId);
+
+    await tx.insert(schema.documentVersion).values({
+      id: versionId,
+      tenantId: actor.tenantId,
+      documentId: input.documentId,
+      version,
+      storageKey: doc.storageKey,
+      contentSha256: doc.contentSha256,
+      note: input.note ?? "manual reprocess requested",
+    });
+
+    await tx
+      .delete(schema.documentChunk)
+      .where(eq(schema.documentChunk.documentId, input.documentId));
+
+    await tx
+      .update(schema.document)
+      .set({
+        status: "processing",
+        pageCount: null,
+        ocrConfidence: null,
+      })
+      .where(eq(schema.document.id, input.documentId));
+
+    const jobId = await enqueue({
+      kind: "document_process",
+      payload: {
+        documentId: input.documentId,
+        storageKey: doc.storageKey,
+        mimeType: doc.mimeType,
+        originalFilename: doc.originalFilename,
+        tenantId: actor.tenantId,
+      },
+      tenantId: actor.tenantId,
+      matterId: doc.matterId,
+      createdByUserId: actor.userId,
+      idempotencyKey: `doc-reprocess:${input.documentId}:v${version}`,
+    });
+
+    await tx
+      .update(schema.document)
+      .set({ processingJobId: jobId })
+      .where(eq(schema.document.id, input.documentId));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "document.reprocess",
+      resourceType: "document",
+      resourceId: input.documentId,
+      metadata: {
+        versionId,
+        version,
+        jobId,
+        note: input.note,
+      },
+    });
+
+    return {
+      documentId: input.documentId,
+      versionId,
+      version,
+      status: "processing",
+      jobId,
     };
   });
 }
@@ -406,16 +616,31 @@ export async function batchDocumentCommit(
         sha256: commit.sha256,
       });
 
+      // Update matterId on the committed document (may differ from commit.documentId in dedup case)
       await withTenantContext(actor.tenantId, async (tx) => {
         await tx
           .update(schema.document)
           .set({ matterId })
-          .where(eq(schema.document.id, commit.documentId));
+          .where(eq(schema.document.id, result.documentId));
       });
+
+      let filename = "";
+      try {
+        await withTenantContext(actor.tenantId, async (tx) => {
+          const [doc] = await tx
+            .select({ filename: schema.document.originalFilename })
+            .from(schema.document)
+            .where(eq(schema.document.id, result.documentId))
+            .limit(1);
+          filename = doc?.filename ?? "";
+        });
+      } catch {
+        // ignore
+      }
 
       results.push({
         documentId: result.documentId,
-        filename: "",
+        filename,
         status: result.status,
         jobId: result.jobId,
         deduplicated: result.deduplicated,

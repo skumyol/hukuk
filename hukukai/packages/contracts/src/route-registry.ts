@@ -412,6 +412,20 @@ export const routeRegistry: RouteContract[] = [
     requestSchema: schemas.documentCommitUploadSchema,
   },
   {
+    method: "document.applyCorrection",
+    httpMethod: "POST",
+    pattern: /^\/api\/document\.applyCorrection$/,
+    permission: "matter:write",
+    requestSchema: schemas.documentApplyCorrectionSchema,
+  },
+  {
+    method: "document.reprocess",
+    httpMethod: "POST",
+    pattern: /^\/api\/document\.reprocess$/,
+    permission: "matter:write",
+    requestSchema: schemas.documentReprocessSchema,
+  },
+  {
     method: "document.list",
     httpMethod: "GET",
     pattern: /^\/api\/document\.list$/,

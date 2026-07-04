@@ -1,6 +1,7 @@
 import { mockDashboard, routeRegistry, type WebEvent } from "@hukukai/contracts";
 import { apiModuleRegistry } from "./modules";
 import {
+  applyCorrection,
   batchDocumentCommit,
   batchDocumentImport,
   commitUpload,
@@ -8,6 +9,7 @@ import {
   listCitations,
   listDocuments,
   presignDownload,
+  reprocessDocument,
   requestUpload,
 } from "./modules/documents/crud";
 import { getStorage, verifyStorageSignature } from "./modules/documents/storage";
@@ -892,6 +894,61 @@ export const routes: RouteDef[] = [
           await commitUpload(actor, {
             documentId,
             sha256,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/document\.applyCorrection$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { documentId, correctedText, note } = body as {
+        documentId?: string;
+        correctedText?: string;
+        note?: string;
+      };
+      if (!documentId || !correctedText) {
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "documentId and correctedText required"),
+          { status: 422 },
+        );
+      }
+      return Response.json(
+        success(
+          await applyCorrection(actor, {
+            documentId,
+            correctedText,
+            note,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/document\.reprocess$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { documentId, note } = body as {
+        documentId?: string;
+        note?: string;
+      };
+      if (!documentId) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "documentId required"), {
+          status: 422,
+        });
+      }
+      return Response.json(
+        success(
+          await reprocessDocument(actor, {
+            documentId,
+            note,
           }),
         ),
       );

@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { citationListRequestSchema, documentPresignDownloadSchema } from "./schemas";
+import {
+  citationListRequestSchema,
+  documentApplyCorrectionSchema,
+  documentPresignDownloadSchema,
+  documentReprocessSchema,
+} from "./schemas";
 
 describe("Document viewer — Zod schema validation", () => {
   test("accepts valid presign download request", () => {
@@ -19,6 +24,31 @@ describe("Document viewer — Zod schema validation", () => {
   test("rejects presign download with missing documentId", () => {
     const result = documentPresignDownloadSchema.safeParse({});
     expect(result.success).toBe(false);
+  });
+
+  test("accepts valid document correction request", () => {
+    const result = documentApplyCorrectionSchema.safeParse({
+      documentId: "550e8400-e29b-41d4-a716-446655440000",
+      correctedText: "Manuel düzeltilmiş metin.",
+      note: "OCR review",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  test("rejects empty document correction text", () => {
+    const result = documentApplyCorrectionSchema.safeParse({
+      documentId: "550e8400-e29b-41d4-a716-446655440000",
+      correctedText: "",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  test("accepts valid document reprocess request", () => {
+    const result = documentReprocessSchema.safeParse({
+      documentId: "550e8400-e29b-41d4-a716-446655440000",
+      note: "Try a different OCR provider",
+    });
+    expect(result.success).toBe(true);
   });
 
   test("accepts citation list with documentId filter", () => {

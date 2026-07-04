@@ -570,6 +570,34 @@ export type DocumentCommitUploadResponse = {
   deduplicated: boolean;
 };
 
+export type DocumentApplyCorrectionRequest = {
+  documentId: string;
+  correctedText: string;
+  note?: string;
+};
+
+export type DocumentApplyCorrectionResponse = {
+  documentId: string;
+  versionId: string;
+  version: number;
+  status: DocStatus;
+  jobId: string;
+  contentSha256: string;
+};
+
+export type DocumentReprocessRequest = {
+  documentId: string;
+  note?: string;
+};
+
+export type DocumentReprocessResponse = {
+  documentId: string;
+  versionId: string;
+  version: number;
+  status: DocStatus;
+  jobId: string;
+};
+
 export type DocumentListRequest = {
   matterId?: string;
   status?: DocStatus;
