@@ -4,7 +4,7 @@ Single entry point for all project documentation. **Start at the top, follow the
 
 ## Current implementation status
 
-The repository is at **architecture/specification + scaffold** maturity. The active code under `hukukai/` builds and typechecks, and Slice 0 now has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. Fast unit/contract tests are separated from DB-backed RLS/PgBouncer tests; the DB gates run in the infra-backed CI job and require Postgres/PgBouncer locally. Dev and prod Docker Compose files are split (`docker-compose.dev.yml` with Mailpit, `docker-compose.prod.yml` with env-based secrets and `127.0.0.1`-bound ports), orchestrated by `run_dev.sh` (infra + Web + API + worker) and `run_prod.sh` (start/stop/restart/logs/migrate/--check).
+The repository is at **architecture/specification + scaffold** maturity. The active code under `hukukai/` builds and typechecks, and Slice 0 now has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. Fast unit/contract tests are separated from DB-backed RLS/PgBouncer tests; the DB gates run in the infra-backed CI job and require Postgres/PgBouncer locally. Dev and prod Docker Compose files are split (`docker-compose.dev.yml` with Mailpit, `docker-compose.prod.yml` with env-based secrets and `127.0.0.1`-bound ports), orchestrated by `run_dev.sh` (infra + Web + API + worker) and `run_prod.sh` (start/stop/restart/logs/migrate/--check). Slice 3 (Kararlar — İçtihat & Mevzuat) is now implemented: Yargı MCP client adapter, mevzuat provider with freshness guard, pinned_precedent table with RLS, ToolValidator safety layer, 6 API routes with contracts, and 217 passing tests.
 
 **The system operates in two modes (ADR-005 §"Phased compliance"):**
 - **Mode 1 — Development / non-compliant (current):** stub providers, no PII masking, no processing-basis enforcement, no region routing. The full pipeline works end-to-end with mock data. All compliance interfaces (adapter pattern, hosting classifications, audit structures) are designed and coded — but enforcement gates are not yet active.
@@ -57,7 +57,7 @@ Code ownership for every SPEC-001..018 is tracked in `hukukai/packages/contracts
 | 009 | Notifications & calendar | draft |
 | 010 | Document viewer (PDF.js) & real-time SSE | draft |
 | 011 | Tenant onboarding & data import | draft |
-| 012 | Agent tools & MCP (Yargı MCP, ToolValidator) | draft |
+| 012 | Agent tools & MCP (Yargı MCP, ToolValidator) | wip |
 | 013 | Deadline (süre) engine & legal calculators | draft |
 | 014 | Document templates (dilekçe) | draft |
 | 015 | Audio transcription (Whisper) | planned |
