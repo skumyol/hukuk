@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { createReadStream, createWriteStream, mkdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 
 // SPEC-005 §3 — Storage adapter interface
 // Dev: local filesystem. Production: S3-compatible (MinIO, Cloudflare R2, AWS S3).
@@ -18,32 +18,77 @@ export interface StorageAdapter {
 // --- Local filesystem adapter (dev) ---
 
 const DEFAULT_STORAGE_DIR = resolve(process.cwd(), "..", ".storage");
+const DEFAULT_PRESIGN_TTL_SECONDS = 300;
+const STORAGE_SIGNING_SECRET =
+  process.env.STORAGE_SIGNING_SECRET ?? process.env.JWT_SECRET ?? "hukukai-dev-storage-secret";
+
+function signStorageUrl(storageKey: string, expiresAt: number): string {
+  return createHmac("sha256", STORAGE_SIGNING_SECRET)
+    .update(`${storageKey}:${expiresAt}`)
+    .digest("hex");
+}
+
+function assertValidStorageKey(storageKey: string): void {
+  if (!storageKey || storageKey.startsWith("/") || storageKey.includes("\0")) {
+    throw new Error("Invalid storage key");
+  }
+}
+
+export function verifyStorageSignature(
+  storageKey: string,
+  expiresAt: string,
+  signature: string,
+): boolean {
+  const expiry = Number(expiresAt);
+  if (!Number.isFinite(expiry) || expiry < Math.floor(Date.now() / 1000)) {
+    return false;
+  }
+
+  const expected = signStorageUrl(storageKey, expiry);
+  const expectedBuffer = Buffer.from(expected, "hex");
+  const actualBuffer = Buffer.from(signature, "hex");
+  return (
+    expectedBuffer.length === actualBuffer.length && timingSafeEqual(expectedBuffer, actualBuffer)
+  );
+}
 
 export class LocalStorageAdapter implements StorageAdapter {
   private readonly rootDir: string;
   private readonly publicBaseUrl: string;
 
   constructor(opts?: { rootDir?: string; publicBaseUrl?: string }) {
-    this.rootDir = opts?.rootDir ?? process.env.STORAGE_DIR ?? DEFAULT_STORAGE_DIR;
+    this.rootDir = resolve(opts?.rootDir ?? process.env.STORAGE_DIR ?? DEFAULT_STORAGE_DIR);
     this.publicBaseUrl =
       opts?.publicBaseUrl ?? process.env.STORAGE_PUBLIC_URL ?? "http://localhost:4000";
     mkdirSync(this.rootDir, { recursive: true });
   }
 
   private fullPath(storageKey: string): string {
-    const safe = storageKey.replace(/\.\.\//g, "").replace(/^\//, "");
-    return join(this.rootDir, safe);
+    assertValidStorageKey(storageKey);
+    const fullPath = resolve(this.rootDir, storageKey);
+    const pathFromRoot = relative(this.rootDir, fullPath);
+    if (
+      pathFromRoot.startsWith("..") ||
+      pathFromRoot === ".." ||
+      pathFromRoot.startsWith(`..${sep}`)
+    ) {
+      throw new Error("Invalid storage key");
+    }
+    return fullPath;
   }
 
-  async presignUpload(storageKey: string): Promise<string> {
+  async presignUpload(storageKey: string, opts?: { expiresIn?: number }): Promise<string> {
     const fullPath = this.fullPath(storageKey);
     mkdirSync(dirname(fullPath), { recursive: true });
-    // For local dev, we return a PUT URL to our own upload endpoint
-    return `${this.publicBaseUrl}/storage/upload/${encodeURIComponent(storageKey)}`;
+    const exp = Math.floor(Date.now() / 1000) + (opts?.expiresIn ?? DEFAULT_PRESIGN_TTL_SECONDS);
+    const sig = signStorageUrl(storageKey, exp);
+    return `${this.publicBaseUrl}/api/storage.upload?key=${encodeURIComponent(storageKey)}&exp=${exp}&sig=${sig}`;
   }
 
-  async presignDownload(storageKey: string): Promise<string> {
-    return `${this.publicBaseUrl}/storage/download/${encodeURIComponent(storageKey)}`;
+  async presignDownload(storageKey: string, opts?: { expiresIn?: number }): Promise<string> {
+    const exp = Math.floor(Date.now() / 1000) + (opts?.expiresIn ?? DEFAULT_PRESIGN_TTL_SECONDS);
+    const sig = signStorageUrl(storageKey, exp);
+    return `${this.publicBaseUrl}/api/storage.download?key=${encodeURIComponent(storageKey)}&exp=${exp}&sig=${sig}`;
   }
 
   async getBytes(storageKey: string): Promise<Uint8Array> {

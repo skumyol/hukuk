@@ -3,6 +3,7 @@ import {
   dedupeKey,
   parseCsv,
   validateClientRow,
+  validateImportRow,
   validateMatterRow,
   validateTckn,
   validateVkn,
@@ -50,6 +51,7 @@ describe("CSV import — validation", () => {
 
   test("validateVkn rejects invalid VKN", () => {
     expect(validateVkn("12345")).toBe(false);
+    expect(validateVkn("1234567891")).toBe(false);
     expect(validateVkn("")).toBe(false);
   });
 
@@ -69,9 +71,40 @@ describe("CSV import — validation", () => {
     expect(errors).toContain("title is required");
   });
 
+  test("validateMatterRow rejects malformed UUID fields before database insert", () => {
+    const errors = validateMatterRow({
+      clientId: "client-1",
+      ownerUserId: "owner-1",
+      title: "Test",
+      kind: "litigation",
+    });
+    expect(errors).toContain("clientId must be a valid UUID");
+    expect(errors).toContain("ownerUserId must be a valid UUID");
+  });
+
   test("validateMatterRow rejects invalid kind", () => {
     const errors = validateMatterRow({ clientId: "c1", title: "Test", kind: "criminal" });
     expect(errors.some((e) => e.includes("kind"))).toBe(true);
+  });
+
+  test("validateImportRow rejects malformed party references", () => {
+    const errors = validateImportRow("party", {
+      matterId: "matter-1",
+      clientId: "client-1",
+      role: "davaci",
+      displayName: "Ayse Kaya",
+    });
+    expect(errors).toContain("matterId must be a valid UUID");
+    expect(errors).toContain("clientId must be a valid UUID");
+  });
+
+  test("validateImportRow rejects malformed deadline references", () => {
+    const errors = validateImportRow("deadline", {
+      matterId: "matter-1",
+      label: "Istinaf",
+      dueAt: "2026-07-01",
+    });
+    expect(errors).toContain("matterId must be a valid UUID");
   });
 });
 
@@ -97,7 +130,7 @@ describe("CSV import — dedupe", () => {
       label: "Istinaf",
       dueAt: "2026-07-01",
     });
-    expect(key).toBe("deadline:m1:istinaf:2026-07-01");
+    expect(key).toBe("deadline:m1:istinaf:2026-07-01T00:00:00.000Z");
   });
 
   test("dedupeKey returns undefined for missing fields", () => {

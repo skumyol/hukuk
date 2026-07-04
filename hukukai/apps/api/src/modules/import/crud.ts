@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
   ImportCommitRequest,
   ImportCommitResponse,
@@ -9,8 +10,9 @@ import type {
   ImportProfileSaveResponse,
   ImportRowResult,
 } from "@hukukai/contracts";
+import type { DeadlineSource, MatterKind, PartyRole } from "@hukukai/domain";
 import { and, eq, isNull } from "drizzle-orm";
-import { schema, withTenantContext } from "../../db";
+import { schema, type Tx, withTenantContext } from "../../db";
 import { enqueue } from "../../queue";
 import { writeAuditEvent } from "../audit/writer";
 import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
@@ -23,6 +25,21 @@ type ActorContext = {
 // --- CSV parsing ---
 
 type CsvRow = Record<string, string>;
+
+const MATTER_KINDS = new Set<MatterKind>(["litigation", "advisory", "mediation", "enforcement"]);
+const PARTY_ROLES = new Set<PartyRole>([
+  "davaci",
+  "davali",
+  "vekil",
+  "muvekkil",
+  "ucuncu_kisi",
+  "tanik",
+  "bilirkisi",
+]);
+const DEADLINE_SOURCES = new Set<DeadlineSource>(["manual", "uyap", "uets", "ai_suggested"]);
+
+type ImportKeyMap = Map<string, string>;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function parseCsv(csvData: string): { headers: string[]; rows: CsvRow[] } {
   const lines = csvData.split(/\r?\n/).filter((l) => l.trim().length > 0);
@@ -84,6 +101,49 @@ function applyMapping(
   return mapped;
 }
 
+function cleanString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function isUuid(value: unknown): boolean {
+  return typeof value === "string" && UUID_RE.test(value.trim());
+}
+
+function validateRequiredUuid(row: Record<string, unknown>, field: string, errors: string[]): void {
+  const value = String(row[field] ?? "").trim();
+  if (!value) {
+    errors.push(`${field} is required`);
+  } else if (!isUuid(value)) {
+    errors.push(`${field} must be a valid UUID`);
+  }
+}
+
+function validateOptionalUuid(row: Record<string, unknown>, field: string, errors: string[]): void {
+  const value = String(row[field] ?? "").trim();
+  if (value && !isUuid(value)) {
+    errors.push(`${field} must be a valid UUID`);
+  }
+}
+
+function normalizeMapping(mapping: Record<string, string> | undefined): Record<string, string> {
+  return Object.fromEntries(Object.entries(mapping ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+function previewToken(actor: ActorContext, input: ImportPreviewRequest): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify({
+        tenantId: actor.tenantId,
+        entity: input.entity,
+        csvData: input.csvData,
+        columnMapping: normalizeMapping(input.columnMapping),
+      }),
+    )
+    .digest("hex");
+}
+
 // --- Validation ---
 
 export function validateTckn(tckn: string): boolean {
@@ -97,7 +157,18 @@ export function validateTckn(tckn: string): boolean {
 }
 
 export function validateVkn(vkn: string): boolean {
-  return /^\d{10}$/.test(vkn);
+  if (!/^\d{10}$/.test(vkn)) return false;
+  const digits = vkn.split("").map(Number);
+  let sum = 0;
+
+  for (let i = 0; i < 9; i++) {
+    const adjusted = (digits[i] + 9 - i) % 10;
+    let weighted = (adjusted * 2 ** (9 - i)) % 9;
+    if (adjusted !== 0 && weighted === 0) weighted = 9;
+    sum += weighted;
+  }
+
+  return digits[9] === (10 - (sum % 10)) % 10;
 }
 
 export function validateClientRow(row: Record<string, unknown>): string[] {
@@ -123,14 +194,13 @@ export function validateClientRow(row: Record<string, unknown>): string[] {
 
 export function validateMatterRow(row: Record<string, unknown>): string[] {
   const errors: string[] = [];
-  if (!String(row.clientId ?? "").trim()) {
-    errors.push("clientId is required");
-  }
+  validateRequiredUuid(row, "clientId", errors);
+  validateOptionalUuid(row, "ownerUserId", errors);
   if (!String(row.title ?? "").trim()) {
     errors.push("title is required");
   }
   const kind = String(row.kind ?? "").trim();
-  if (!["litigation", "advisory", "mediation", "enforcement"].includes(kind)) {
+  if (!MATTER_KINDS.has(kind as MatterKind)) {
     errors.push("kind must be litigation/advisory/mediation/enforcement");
   }
   return errors;
@@ -138,20 +208,21 @@ export function validateMatterRow(row: Record<string, unknown>): string[] {
 
 function validatePartyRow(row: Record<string, unknown>): string[] {
   const errors: string[] = [];
-  if (!String(row.matterId ?? "").trim()) {
-    errors.push("matterId is required");
-  }
+  validateRequiredUuid(row, "matterId", errors);
+  validateOptionalUuid(row, "clientId", errors);
   if (!String(row.displayName ?? "").trim()) {
     errors.push("displayName is required");
+  }
+  const role = String(row.role ?? "").trim();
+  if (!PARTY_ROLES.has(role as PartyRole)) {
+    errors.push("role is invalid");
   }
   return errors;
 }
 
 function validateDeadlineRow(row: Record<string, unknown>): string[] {
   const errors: string[] = [];
-  if (!String(row.matterId ?? "").trim()) {
-    errors.push("matterId is required");
-  }
+  validateRequiredUuid(row, "matterId", errors);
   if (!String(row.label ?? "").trim()) {
     errors.push("label is required");
   }
@@ -159,10 +230,14 @@ function validateDeadlineRow(row: Record<string, unknown>): string[] {
   if (!dueAt || Number.isNaN(Date.parse(dueAt))) {
     errors.push("dueAt must be a valid date");
   }
+  const source = String(row.source ?? "manual").trim();
+  if (!DEADLINE_SOURCES.has(source as DeadlineSource)) {
+    errors.push("source is invalid");
+  }
   return errors;
 }
 
-function validateRow(entity: ImportEntity, row: Record<string, unknown>): string[] {
+export function validateImportRow(entity: ImportEntity, row: Record<string, unknown>): string[] {
   switch (entity) {
     case "client":
       return validateClientRow(row);
@@ -210,7 +285,10 @@ export function dedupeKey(entity: ImportEntity, row: Record<string, unknown>): s
         .trim()
         .toLowerCase();
       const dueAt = String(row.dueAt ?? "").trim();
-      if (matterId && label && dueAt) return `deadline:${matterId}:${label}:${dueAt}`;
+      const parsedDueAt = Date.parse(dueAt);
+      if (matterId && label && !Number.isNaN(parsedDueAt)) {
+        return `deadline:${matterId}:${label}:${new Date(parsedDueAt).toISOString()}`;
+      }
       return undefined;
     }
   }
@@ -222,7 +300,8 @@ export async function previewImport(
   actor: ActorContext,
   input: ImportPreviewRequest,
 ): Promise<ImportPreviewResponse> {
-  const { headers, rows } = parseCsv(input.csvData);
+  const { rows } = parseCsv(input.csvData);
+  const token = previewToken(actor, input);
   if (rows.length === 0) {
     return {
       entity: input.entity,
@@ -231,6 +310,7 @@ export async function previewImport(
       updates: 0,
       skips: 0,
       errors: 0,
+      previewToken: token,
       errorRows: [],
       previewRows: [],
     };
@@ -244,12 +324,12 @@ export async function previewImport(
   let errors = 0;
 
   // Check existing records for dedupe
-  const existingKeys = await findExistingKeys(actor, input.entity, rows, input.columnMapping);
+  const existingKeys = await findExistingKeyMap(actor, input.entity, rows, input.columnMapping);
 
   for (let i = 0; i < rows.length; i++) {
     const rowNum = i + 2; // +1 for header, +1 for 1-indexed
     const mapped = applyMapping(rows[i], input.columnMapping);
-    const rowErrors = validateRow(input.entity, mapped);
+    const rowErrors = validateImportRow(input.entity, mapped);
 
     if (rowErrors.length > 0) {
       errors++;
@@ -289,6 +369,7 @@ export async function previewImport(
     updates,
     skips,
     errors,
+    previewToken: token,
     errorRows,
     previewRows,
   };
@@ -296,44 +377,99 @@ export async function previewImport(
 
 // --- Find existing keys for dedupe ---
 
-async function findExistingKeys(
+async function findExistingKeyMap(
   actor: ActorContext,
   entity: ImportEntity,
   rows: CsvRow[],
   mapping: Record<string, string> | undefined,
-): Promise<Set<string>> {
-  const keys = new Set<string>();
+): Promise<ImportKeyMap> {
+  return withTenantContext(actor.tenantId, async (tx) =>
+    collectExistingKeyMap(tx, entity, rows, mapping),
+  );
+}
+
+async function collectExistingKeyMap(
+  tx: Tx,
+  entity: ImportEntity,
+  rows: CsvRow[],
+  mapping: Record<string, string> | undefined,
+): Promise<ImportKeyMap> {
+  const keys: ImportKeyMap = new Map();
   const mappedRows = rows.map((r) => applyMapping(r, mapping));
 
-  return withTenantContext(actor.tenantId, async (tx) => {
-    if (entity === "client") {
-      const vkns = mappedRows.map((r) => String(r.vkn ?? "").trim()).filter((v) => v.length > 0);
-      if (vkns.length > 0) {
-        const existing = await tx
-          .select({ vkn: schema.client.vkn })
-          .from(schema.client)
-          .where(and(isNull(schema.client.deletedAt)));
-        for (const row of existing) {
-          if (row.vkn) keys.add(`client:vkn:${row.vkn}`);
-        }
-      }
-    } else if (entity === "matter") {
-      const refs = mappedRows
-        .map((r) => String(r.referenceCode ?? "").trim())
-        .filter((v) => v.length > 0);
-      if (refs.length > 0) {
-        const existing = await tx
-          .select({ referenceCode: schema.matter.referenceCode })
-          .from(schema.matter)
-          .where(isNull(schema.matter.deletedAt));
-        for (const row of existing) {
-          if (row.referenceCode) keys.add(`matter:ref:${row.referenceCode}`);
-        }
+  if (entity === "client") {
+    const hasDedupeKey = mappedRows.some((r) => dedupeKey("client", r));
+    if (hasDedupeKey) {
+      const existing = await tx
+        .select({
+          id: schema.client.id,
+          vkn: schema.client.vkn,
+          displayName: schema.client.displayName,
+        })
+        .from(schema.client)
+        .where(and(isNull(schema.client.deletedAt)));
+      for (const row of existing) {
+        if (row.vkn) keys.set(`client:vkn:${row.vkn}`, row.id);
+        const name = row.displayName.trim().toLowerCase();
+        if (name) keys.set(`client:name:${name}`, row.id);
       }
     }
-    // party and deadline dedupe is within-file only (no simple natural key lookup)
-    return keys;
-  });
+  } else if (entity === "matter") {
+    const hasDedupeKey = mappedRows.some((r) => dedupeKey("matter", r));
+    if (hasDedupeKey) {
+      const existing = await tx
+        .select({ id: schema.matter.id, referenceCode: schema.matter.referenceCode })
+        .from(schema.matter)
+        .where(isNull(schema.matter.deletedAt));
+      for (const row of existing) {
+        if (row.referenceCode) keys.set(`matter:ref:${row.referenceCode}`, row.id);
+      }
+    }
+  } else if (entity === "party") {
+    const hasDedupeKey = mappedRows.some((r) => dedupeKey("party", r));
+    if (hasDedupeKey) {
+      const existing = await tx
+        .select({
+          id: schema.party.id,
+          matterId: schema.party.matterId,
+          displayName: schema.party.displayName,
+          role: schema.party.role,
+        })
+        .from(schema.party)
+        .where(isNull(schema.party.deletedAt));
+      for (const row of existing) {
+        const key = dedupeKey("party", {
+          matterId: row.matterId,
+          displayName: row.displayName,
+          role: row.role,
+        });
+        if (key) keys.set(key, row.id);
+      }
+    }
+  } else if (entity === "deadline") {
+    const hasDedupeKey = mappedRows.some((r) => dedupeKey("deadline", r));
+    if (hasDedupeKey) {
+      const existing = await tx
+        .select({
+          id: schema.deadline.id,
+          matterId: schema.deadline.matterId,
+          label: schema.deadline.label,
+          dueAt: schema.deadline.dueAt,
+        })
+        .from(schema.deadline)
+        .where(isNull(schema.deadline.deletedAt));
+      for (const row of existing) {
+        const key = dedupeKey("deadline", {
+          matterId: row.matterId,
+          label: row.label,
+          dueAt: row.dueAt.toISOString(),
+        });
+        if (key) keys.set(key, row.id);
+      }
+    }
+  }
+
+  return keys;
 }
 
 // --- Commit (enqueue as job) ---
@@ -342,13 +478,28 @@ export async function commitImport(
   actor: ActorContext,
   input: ImportCommitRequest,
 ): Promise<ImportCommitResponse> {
-  // Validate the CSV first (same as preview) — fail fast
-  const { rows } = parseCsv(input.csvData);
-  if (rows.length === 0) {
+  const preview = await previewImport(actor, input);
+  if (preview.totalRows === 0) {
     throw new ApiErrorException(
       ErrorCodes.VALIDATION_ERROR,
       "CSV has no data rows",
       undefined,
+      422,
+    );
+  }
+  if (preview.previewToken !== input.previewToken) {
+    throw new ApiErrorException(
+      ErrorCodes.VALIDATION_ERROR,
+      "previewToken does not match this import payload",
+      undefined,
+      422,
+    );
+  }
+  if (preview.errors > 0) {
+    throw new ApiErrorException(
+      ErrorCodes.VALIDATION_ERROR,
+      "CSV has validation errors; run preview and fix invalid rows before commit",
+      { errorRows: preview.errorRows },
       422,
     );
   }
@@ -361,6 +512,8 @@ export async function commitImport(
       entity: input.entity,
       csvData: input.csvData,
       columnMapping: input.columnMapping ?? {},
+      previewToken: input.previewToken,
+      idempotencyKey: input.idempotencyKey,
       tenantId: actor.tenantId,
       userId: actor.userId,
     },
@@ -379,13 +532,336 @@ export async function commitImport(
       resourceId: jobId,
       metadata: {
         entity: input.entity,
-        rowCount: rows.length,
+        rowCount: preview.totalRows,
+        creates: preview.creates,
+        updates: preview.updates,
+        skips: preview.skips,
         idempotencyKey: input.idempotencyKey,
       },
     });
   });
 
   return { jobId, status: "queued" };
+}
+
+export async function processImportJob(
+  actor: ActorContext,
+  jobId: string,
+  input: ImportCommitRequest,
+): Promise<void> {
+  const preview = await previewImport(actor, input);
+  if (
+    preview.previewToken !== input.previewToken ||
+    preview.errors > 0 ||
+    preview.totalRows === 0
+  ) {
+    throw new Error("Import job payload no longer matches an approved valid preview");
+  }
+
+  const { rows } = parseCsv(input.csvData);
+  const seenKeys = new Set<string>();
+  let created = 0;
+  let updated = 0;
+  let skipped = 0;
+
+  await withTenantContext(actor.tenantId, async (tx) => {
+    const existingKeys = await collectExistingKeyMap(tx, input.entity, rows, input.columnMapping);
+
+    for (let i = 0; i < rows.length; i++) {
+      const mapped = applyMapping(rows[i], input.columnMapping);
+      const key = dedupeKey(input.entity, mapped);
+
+      if (key && seenKeys.has(key)) {
+        skipped++;
+        continue;
+      }
+      if (key) seenKeys.add(key);
+
+      const existingId = key ? existingKeys.get(key) : undefined;
+      if (existingId) {
+        await updateImportedRow(tx, actor, input.entity, existingId, mapped, jobId);
+        updated++;
+      } else {
+        const createdId = await createImportedRow(tx, actor, input.entity, mapped, jobId);
+        if (key) existingKeys.set(key, createdId);
+        created++;
+      }
+    }
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "import.complete",
+      resourceType: "job",
+      resourceId: jobId,
+      metadata: {
+        entity: input.entity,
+        created,
+        updated,
+        skipped,
+        totalRows: rows.length,
+      },
+    });
+  });
+}
+
+function deadlineConfirmationForSource(source: DeadlineSource): "confirmed" | "needs_review" {
+  return source === "manual" ? "confirmed" : "needs_review";
+}
+
+function notFound(resource: string): ApiErrorException {
+  return new ApiErrorException(ErrorCodes.NOT_FOUND, `${resource} not found`, undefined, 404);
+}
+
+async function ensureClientExists(tx: Tx, clientId: string): Promise<void> {
+  const rows = await tx
+    .select({ id: schema.client.id })
+    .from(schema.client)
+    .where(and(eq(schema.client.id, clientId), isNull(schema.client.deletedAt)))
+    .limit(1);
+
+  if (rows.length === 0) {
+    throw notFound("client");
+  }
+}
+
+async function ensureMatterExists(tx: Tx, matterId: string): Promise<void> {
+  const rows = await tx
+    .select({ id: schema.matter.id })
+    .from(schema.matter)
+    .where(and(eq(schema.matter.id, matterId), isNull(schema.matter.deletedAt)))
+    .limit(1);
+
+  if (rows.length === 0) {
+    throw notFound("matter");
+  }
+}
+
+async function ensureUserExists(tx: Tx, userId: string): Promise<void> {
+  const rows = await tx
+    .select({ id: schema.appUser.id })
+    .from(schema.appUser)
+    .where(
+      and(
+        eq(schema.appUser.id, userId),
+        eq(schema.appUser.isActive, true),
+        isNull(schema.appUser.deletedAt),
+      ),
+    )
+    .limit(1);
+
+  if (rows.length === 0) {
+    throw notFound("user");
+  }
+}
+
+async function createImportedRow(
+  tx: Tx,
+  actor: ActorContext,
+  entity: ImportEntity,
+  row: Record<string, unknown>,
+  jobId: string,
+): Promise<string> {
+  if (entity === "client") {
+    const [created] = await tx
+      .insert(schema.client)
+      .values({
+        tenantId: actor.tenantId,
+        kind: String(row.kind).trim() as "person" | "organization",
+        displayName: String(row.displayName).trim(),
+        vkn: cleanString(row.vkn),
+        email: cleanString(row.email),
+        phone: cleanString(row.phone),
+        address: cleanString(row.address),
+        notes: cleanString(row.notes),
+      })
+      .returning({ id: schema.client.id });
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "import.client.create",
+      resourceType: "client",
+      resourceId: created.id,
+      metadata: { jobId },
+    });
+    return created.id;
+  }
+
+  if (entity === "matter") {
+    const ownerUserId = cleanString(row.ownerUserId);
+    await ensureClientExists(tx, String(row.clientId).trim());
+    if (ownerUserId) {
+      await ensureUserExists(tx, ownerUserId);
+    }
+
+    const [created] = await tx
+      .insert(schema.matter)
+      .values({
+        tenantId: actor.tenantId,
+        clientId: String(row.clientId).trim(),
+        title: String(row.title).trim(),
+        kind: String(row.kind).trim() as MatterKind,
+        referenceCode: cleanString(row.referenceCode),
+        ownerUserId,
+        openedOn: cleanString(row.openedOn),
+      })
+      .returning({ id: schema.matter.id });
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "import.matter.create",
+      resourceType: "matter",
+      resourceId: created.id,
+      metadata: { jobId },
+    });
+    return created.id;
+  }
+
+  if (entity === "party") {
+    const clientId = cleanString(row.clientId);
+    await ensureMatterExists(tx, String(row.matterId).trim());
+    if (clientId) {
+      await ensureClientExists(tx, clientId);
+    }
+
+    const [created] = await tx
+      .insert(schema.party)
+      .values({
+        tenantId: actor.tenantId,
+        matterId: String(row.matterId).trim(),
+        role: String(row.role).trim() as PartyRole,
+        displayName: String(row.displayName).trim(),
+        isClient: String(row.isClient ?? "").trim() === "true" || row.isClient === true,
+        clientId,
+        vkn: cleanString(row.vkn),
+        contact: cleanString(row.contact),
+      })
+      .returning({ id: schema.party.id });
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "import.party.create",
+      resourceType: "party",
+      resourceId: created.id,
+      metadata: { jobId },
+    });
+    return created.id;
+  }
+
+  const source = (cleanString(row.source) ?? "manual") as DeadlineSource;
+  await ensureMatterExists(tx, String(row.matterId).trim());
+
+  const [created] = await tx
+    .insert(schema.deadline)
+    .values({
+      tenantId: actor.tenantId,
+      matterId: String(row.matterId).trim(),
+      label: String(row.label).trim(),
+      dueAt: new Date(String(row.dueAt).trim()),
+      basis: cleanString(row.basis),
+      source,
+      confirmation: deadlineConfirmationForSource(source),
+      createdByUserId: actor.userId,
+      createdByJobId: jobId,
+    })
+    .returning({ id: schema.deadline.id });
+
+  await writeAuditEvent(tx, {
+    actorUserId: actor.userId,
+    action: "import.deadline.create",
+    resourceType: "deadline",
+    resourceId: created.id,
+    metadata: { jobId, source },
+  });
+  return created.id;
+}
+
+async function updateImportedRow(
+  tx: Tx,
+  actor: ActorContext,
+  entity: ImportEntity,
+  id: string,
+  row: Record<string, unknown>,
+  jobId: string,
+): Promise<void> {
+  if (entity === "client") {
+    await tx
+      .update(schema.client)
+      .set({
+        kind: String(row.kind).trim() as "person" | "organization",
+        displayName: String(row.displayName).trim(),
+        vkn: cleanString(row.vkn),
+        email: cleanString(row.email),
+        phone: cleanString(row.phone),
+        address: cleanString(row.address),
+        notes: cleanString(row.notes),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.client.id, id));
+  } else if (entity === "matter") {
+    const ownerUserId = cleanString(row.ownerUserId);
+    await ensureClientExists(tx, String(row.clientId).trim());
+    if (ownerUserId) {
+      await ensureUserExists(tx, ownerUserId);
+    }
+
+    await tx
+      .update(schema.matter)
+      .set({
+        clientId: String(row.clientId).trim(),
+        title: String(row.title).trim(),
+        kind: String(row.kind).trim() as MatterKind,
+        referenceCode: cleanString(row.referenceCode),
+        ownerUserId,
+        openedOn: cleanString(row.openedOn),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.matter.id, id));
+  } else if (entity === "party") {
+    const clientId = cleanString(row.clientId);
+    await ensureMatterExists(tx, String(row.matterId).trim());
+    if (clientId) {
+      await ensureClientExists(tx, clientId);
+    }
+
+    await tx
+      .update(schema.party)
+      .set({
+        matterId: String(row.matterId).trim(),
+        role: String(row.role).trim() as PartyRole,
+        displayName: String(row.displayName).trim(),
+        isClient: String(row.isClient ?? "").trim() === "true" || row.isClient === true,
+        clientId,
+        vkn: cleanString(row.vkn),
+        contact: cleanString(row.contact),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.party.id, id));
+  } else {
+    const source = (cleanString(row.source) ?? "manual") as DeadlineSource;
+    await ensureMatterExists(tx, String(row.matterId).trim());
+
+    await tx
+      .update(schema.deadline)
+      .set({
+        matterId: String(row.matterId).trim(),
+        label: String(row.label).trim(),
+        dueAt: new Date(String(row.dueAt).trim()),
+        basis: cleanString(row.basis),
+        source,
+        confirmation: deadlineConfirmationForSource(source),
+        createdByJobId: jobId,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.deadline.id, id));
+  }
+
+  await writeAuditEvent(tx, {
+    actorUserId: actor.userId,
+    action: `import.${entity}.update`,
+    resourceType: entity,
+    resourceId: id,
+    metadata: { jobId },
+  });
 }
 
 // --- Import profiles (saved column mappings) ---
