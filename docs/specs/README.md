@@ -2,7 +2,7 @@
 
 This folder holds the **buildable specifications**: the layer between architecture decisions and code. A developer should be able to implement a slice from its spec without re-deriving design choices.
 
-**Current code status:** the `hukukai/` package is a scaffold. Passing build/typecheck does not mean launch readiness; the production gates are the acceptance criteria in these specs plus `../product/launch-blockers.md`.
+**Current code status:** the `hukukai/` package is a scaffold. Passing build/typecheck does not mean launch readiness; the production gates are the acceptance criteria in these specs plus `../product/launch-blockers.md`. The system operates in **two modes** (ADR-005 §"Phased compliance"): **Mode 1 (current)** — dev/non-compliant with stub providers, no masking, no enforcement gates; **Mode 2** — production/KVKK-compliant with real providers, masking, and enforcement. The specs below describe the Mode 2 target; Mode 1 is the current implementation.
 
 ## The chain
 

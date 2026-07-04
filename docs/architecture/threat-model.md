@@ -270,4 +270,10 @@ API → Yargı MCP / mevzuat.gov.tr (public legal data — no masking needed)
 
 ---
 
+## Mode 1 caveat (ADR-005 §"Phased compliance")
+
+The system currently operates in **Mode 1 (dev/non-compliant)**: PII masking, processing-basis enforcement, and region routing are **not yet active**. The threats marked P1 above (PII masking NER quality, prompt injection) are **not yet exposed** because no real müvekkil data flows through external providers — stub providers return deterministic test output. These threats become live when Mode 2 is activated (gated by `product/launch-blockers.md`). The controls (adapter interfaces, hosting classifications, audit structures) are designed and coded; enforcement is what's deferred.
+
+---
+
 *Update this document when new attack surfaces are introduced (cloud migration, e-Devlet federation, local-helper model, kurumsal_ws). Each new ADR or SPEC that adds an external boundary should include a "Threat surface" section linking back here.*

@@ -1,6 +1,6 @@
 # Frontend Implementation Status
 
-**Status:** backend-agnostic frontend scaffold implemented.  
+**Status:** backend-agnostic frontend scaffold implemented. The system runs in **Mode 1** (dev/non-compliant) — stub providers, no PII masking, no enforcement gates (ADR-005 §"Phased compliance"). Frontend screens render Mode 2 target states (verification badges, data posture notices, OCR confidence) but these are not yet backed by real compliance enforcement.  
 **Applies to:** `hukukai/apps/web`, `docs/specs/018-avukat-dashboard-ui.md`, `docs/product/avukat-dashboard-ui-plan.md`.
 
 ## Implemented Without Backend Wiring

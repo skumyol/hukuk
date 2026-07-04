@@ -168,7 +168,7 @@ Rules:
 - `U (tenant_id, document_id, version)`. RLS on.
 
 **`document_chunk`** — unit of retrieval (FTS + vector)
-- `id` PK · `tenant_id` · `document_id` FK→document · `chunk_index int not null` · `page int` · `text text not null` · `token_count int` · `tsv tsvector` · `embedding vector(1024)` *(dim per chosen model; nullable until embedded)* · `embedding_model_version text` · `low_confidence boolean not null default false` *(SPEC-005 §4b)*
+- `id` PK · `tenant_id` · `document_id` FK→document · `chunk_index int not null` · `page int` · `text text not null` · `token_count int` · `tsv tsvector` · `embedding vector(1024)` *(dim per chosen model; nullable until embedded)* · `embedding_model_version text` · `low_confidence boolean not null default false` *(SPEC-005 §4b)* · `audio_start_sec numeric(10,3)` · `audio_end_sec numeric(10,3)` *(nullable; SPEC-015 timestamped audio chunks)*
 - `U (tenant_id, document_id, chunk_index)`; `IX gin (tsv)`; vector index `ivfflat`/`hnsw` on `embedding` (created per tenant-scale; see §7). RLS on.
 
 **`citation_span`** — where an AI claim points

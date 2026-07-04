@@ -4,9 +4,12 @@
 **Implements:** D30, `system-architecture.md` Layer 3/4
 **Depends on:** SPEC-001 (domain), SPEC-002 (API), SPEC-005 (UDF batch), SPEC-006 (admin/roles), SPEC-008 (jobs)
 
-> Implementation note: the CSV import API/worker path is implemented for `client`, `matter`,
-> `party`, and `deadline`. The document / UDF batch import in §5 still depends on SPEC-005 and
-> is not implemented yet.
+> Implementation note: the CSV import API/worker path is implemented and DB-integration tested
+> for `client`, `matter`, `party`, and `deadline`. The document batch import path is implemented
+> and DB-integration tested for existing matters (presigned slots, server-verified SHA commit,
+> dedupe, per-file failures, audit). `.udf` `meta.xml` matter/court-file suggestions are
+> implemented as `needs_review` document status plus an audit event after worker indexing. The
+> unfiled inbox remains open.
 
 ## 1. Purpose
 

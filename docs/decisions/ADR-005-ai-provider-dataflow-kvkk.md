@@ -17,10 +17,22 @@ The product's differentiator is **sourced, verified AI** over the lawyer's own d
 
 2. **PII-masking gateway (mandatory).** Before any external LLM call on private data, text passes a masking stage that replaces personal identifiers with stable, unique placeholders. Coverage must include structured PII (TCKN w/ checksum, vergi no, IBAN, phone, email, plaka, passport) **and named entities (person/organization/address) via NER** — not regex alone. Responses are de-masked locally. **If masking confidence is low or NER is unavailable, the external call is blocked** and the request is routed to local-helper inference or refused.
 
-3. **External inference = the DeepSeek model family (default) behind a provider adapter**, used for **both chat/agent and OCR**. DeepSeek is chosen for cost + capability + open weights (self-hostable). **Crucially, "DeepSeek" ≠ only the China API:** the same models run self-hosted or via EU-hosted providers. **Provider choice is per data class, not global:**
+3. **External inference behind a provider adapter**, used for **chat/agent, OCR, and voice transcription**. The adapter makes swapping endpoints (or adding a future EU/TR self-hosted model) a config change. On cloud migration, AWS Bedrock / Azure OpenAI (EU) become drop-in providers. **Provider choice is per data class, not global:**
    - *Public data (kararlar/mevzuat)* → any cost-effective endpoint.
    - *Private case data (masked)* → an endpoint with an **acceptable data posture, preferably EU-hosted.** **Caution:** some cheap first-party APIs (e.g., DeepSeek) are **hosted outside the EU (China)** — sending unmasked personal data there is a cross-border transfer to a non-adequate country and is not acceptable by default. Either mask first *and* keep it to an acceptable region, or use the local-helper path.
-   - The adapter makes swapping endpoints (or adding a future EU/TR self-hosted model) a config change. On cloud migration, AWS Bedrock / Azure OpenAI (EU) become drop-in providers.
+
+   **Implemented providers** (centralized registry at `apps/api/src/modules/providers/`, env-based selection):
+
+   | Adapter | Implemented providers | MVP default | Hosting |
+   |---------|----------------------|-------------|---------|
+   | **OCR** | `MistralOcrProvider` (Mistral Document AI, `@mistralai/mistralai`), `TesseractOcrProvider` (local), `StubOcrProvider` | **Mistral OCR** (`mistral-ocr-latest`) | **EU** |
+   | **LLM** | `OpenRouterLlmProvider` (OpenAI-compatible via OpenRouter, `openai` SDK), `StubLlmProvider` | **OpenRouter / DeepSeek** (`deepseek/deepseek-v4-flash`) | non_eu |
+   | **Voice** | `OpenRouterVoiceProvider` (Voxtral via OpenRouter), `StubVoiceProvider` | **OpenRouter / Voxtral** (`mistralai/voxtral-small-24b-2507`) | non_eu |
+
+   - **Mistral OCR** is chosen as the MVP OCR provider because it is **EU-hosted**, satisfying the KVKK requirement for private case documents (which cannot be masked before OCR). DeepSeek-OCR remains a candidate for self-hosting or public-data OCR pending eval benchmarks.
+   - **OpenRouter** is used as the LLM and voice gateway because it provides an OpenAI-compatible API to multiple model families (DeepSeek, Voxtral, etc.) behind a single SDK. The OpenRouter endpoint is `non_eu` — suitable for public data and dev/testing, but **rejected for private data** by the routing rules unless explicitly allow-listed.
+   - **Self-hosted Whisper** (`hosting='local'`) remains the intended production path for private audio transcription; the OpenRouter/Voxtral provider is for dev/testing only in that context.
+   - The original DeepSeek-first-party decision still applies as a design principle; the implementation uses OpenRouter as the transport to access DeepSeek models (and others) without being locked to a single vendor's API.
 
 4. **Local-helper inference for unmasked sensitive work.** Drafting that genuinely needs unmasked party data (e.g., a petition with real names) runs on a **local model via the native helper**, or is blocked. This path keeps data on the user's machine. *(Shipping the local-helper model in MVP vs. deferring is the one business sign-off — see Open.)*
 
@@ -49,6 +61,38 @@ The public/private split is the key unlock: it removes the KVKK constraint from 
 - `AiRun`/`AiCitation`/`AiVerification` tables are first-class and audited.
 - A KVKK *aydınlatma* + processing/transfer-basis flow gates cloud-AI-on-private-data; if the required basis is missing, expired, or revoked, the product degrades to local-helper or public-only AI.
 - Provider/model/region choice is centralized behind an adapter so swapping hosted endpoints, or adding an EU/TR self-hosted model later, is a config change.
+
+## Phased compliance — two modes (deliberate)
+
+The system is designed to operate in **two modes**. This is intentional: functionality is built and validated first, KVKK compliance is layered on before real müvekkil data touches the system.
+
+### Mode 1 — Development / non-compliant (current)
+
+| Aspect | State |
+|--------|-------|
+| **Providers** | Stub providers for OCR, LLM, and voice (`StubOcrProvider`, `StubLlmProvider`, `StubVoiceProvider`). Real providers (Mistral, OpenRouter) are implemented and tested but not the default. |
+| **PII masking gateway** | **Not implemented.** No NER, no structured PII masking, no confidence scoring. |
+| **Processing/transfer-basis gate** | **Not enforced.** No `processing_basis_record` checks, no consent flow. |
+| **Region routing** | **Not enforced.** The `hosting` field exists on providers but the router does not reject `non_eu` providers for private data. |
+| **Audit trail** | Document ingestion and job processing are audited. AI runs are not (no AI consumption yet). |
+| **Data** | Development-gated mock data (`ENABLE_MOCK_DATA=true`). No real müvekkil data. |
+
+**Purpose:** get the full pipeline working end-to-end — upload, extract, OCR, chunk, embed, index, retrieve, view — without the compliance layer blocking development. All provider interfaces, routing rules, and audit structures are designed and coded, but the enforcement gates are not yet active.
+
+### Mode 2 — Production / KVKK-compliant (before real tenant go-live)
+
+| Aspect | State |
+|--------|-------|
+| **Providers** | Real providers with env-based selection. Mistral OCR (EU) for private docs, OpenRouter/DeepSeek for public data, self-hosted Whisper for private audio. |
+| **PII masking gateway** | **Implemented and enforced.** NER + structured PII masking with confidence threshold. Blocks external calls below threshold. |
+| **Processing/transfer-basis gate** | **Enforced.** Every external private-data call checks `processing_basis_record` validity, consent status, and policy version. |
+| **Region routing** | **Enforced.** Router rejects `non_eu` providers for private data (even masked) unless explicitly allow-listed. |
+| **Audit trail** | Every `AiRun` records provider, model, region, masked, data_class, processing_basis, consent. |
+| **Data** | Real müvekkil data. VERBİS registered, aydınlatma metni displayed, DPAs signed. |
+
+**Transition gate:** the switch from Mode 1 to Mode 2 is gated by `docs/product/launch-blockers.md` (items L1–L8). No real tenant goes live until all legal/KVKK blockers are cleared.
+
+> **This is not "compliance as an afterthought":** the adapter interfaces, hosting classifications, audit structures, and routing rules are all designed and coded in Mode 1. Mode 2 activates enforcement — it does not add new architecture. The compliance shape is baked in; the enforcement gates are what's deferred.
 
 ## Open questions (sign-off)
 

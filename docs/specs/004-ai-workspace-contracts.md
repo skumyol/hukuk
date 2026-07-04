@@ -91,14 +91,33 @@ This is broader than "always ask for açık rıza": explicit consent is supporte
 
 ```ts
 interface LlmProvider {
-  id: string;                 // 'deepseek', 'eu-openai-compat', 'local-helper', ...
+  id: string;                 // 'openrouter-llm', 'deepseek', 'eu-openai-compat', 'local-helper', ...
   hosting: 'eu' | 'non_eu' | 'local';
-  chat(messages: Msg[], opts?: { temperature?; maxTokens?; stream?: boolean }): AsyncIterable<Delta> | Promise<Completion>;
+  model: string;              // e.g. 'deepseek/deepseek-v4-flash'
+  chat(messages: Msg[], opts?: ChatOpts): Promise<Completion>;
+  chatStream(messages: Msg[], opts?: ChatOpts): AsyncIterable<Delta>;
 }
+
+type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
+type Completion = { text: string; promptTokens?: number; completionTokens?: number; model: string };
+type Delta = { text: string; done: boolean };
+type ChatOpts = { temperature?: number; maxTokens?: number; stream?: boolean };
 ```
+
+**Implemented providers** (centralized registry at `apps/api/src/modules/providers/`):
+
+| Provider | `id` | `hosting` | SDK / API | Default model |
+|----------|------|-----------|-----------|---------------|
+| `OpenRouterLlmProvider` | `openrouter-llm` | `non_eu` | OpenAI-compatible (OpenRouter) | `deepseek/deepseek-v4-flash` |
+| `StubLlmProvider` | `stub-llm` | `local` | — (dev/test) | `stub-llm-v1` |
+
+Selection is env-based: `LLM_PROVIDER=stub|openrouter` (default: `stub`), `OPENROUTER_API_KEY`, `LLM_MODEL`. Falls back to stub with a warning if the API key is missing. The OpenRouter provider uses the `openai` SDK with `baseURL=https://openrouter.ai/api/v1`, so any OpenAI-compatible endpoint (AWS Bedrock, Azure OpenAI EU, self-hosted vLLM) is a drop-in via `baseURL` override.
+
+> **Note:** The LLM provider is fully implemented and tested but **not yet consumed** in the pipeline. LLM consumption (RAG, contextual retrieval blurbs, drafting) is gated behind Slice 4 (AI Workspace), per the roadmap: "Do not ship AI features until masking, provider routing, verification, and SPEC-017 eval gates are executable."
+
 Routing (enforced centrally):
 - `data_class='public'` → any cost-effective provider.
-- `data_class='private'` + masked → provider with `hosting ∈ {eu, local}` and a valid `processing_basis_record` (a `non_eu` provider — e.g. DeepSeek first-party — is **rejected** for private data, even masked, unless explicitly allow-listed by policy and legal sign-off).
+- `data_class='private'` + masked → provider with `hosting ∈ {eu, local}` and a valid `processing_basis_record` (a `non_eu` provider — e.g. OpenRouter / DeepSeek first-party — is **rejected** for private data, even masked, unless explicitly allow-listed by policy and legal sign-off).
 - Unmasked sensitive drafting → `hosting='local'` only, or blocked.
 - The model **never emits citation strings**; it returns claims + chunk references; the system formats citations (next section).
 

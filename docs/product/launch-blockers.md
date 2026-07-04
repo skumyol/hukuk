@@ -2,6 +2,8 @@
 
 Items that **must** be resolved before onboarding a real tenant with real müvekkil data. These are not "open questions" — they gate go-live. Owner + status to be tracked.
 
+> **This checklist is the Mode 1 → Mode 2 transition gate** (ADR-005 §"Phased compliance"). The system currently runs in **Mode 1** (dev/non-compliant: stub providers, no masking, no enforcement). Clearing the items below activates **Mode 2** (production/KVKK-compliant). No real tenant goes live until all items are closed.
+
 ## Legal / KVKK (hard gates)
 
 | # | Item | Why it blocks | Owner | Status |

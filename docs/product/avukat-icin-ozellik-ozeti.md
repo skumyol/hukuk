@@ -2,7 +2,7 @@
 
 > Bu doküman, HukukAI'nin neler yapabileceğini teknik detaya girmeden anlatmak için hazırlanmıştır.
 >
-> **Durum notu:** Bu doküman hedef ürün deneyimini anlatır. Mevcut kod hâlâ scaffold aşamasındadır; gerçek müvekkil verisiyle pilot başlamadan önce `docs/product/launch-blockers.md` kapatılmalıdır.
+> **Durum notu:** Bu doküman hedef ürün deneyimini anlatır. Mevcut kod hâlâ scaffold aşamasındadır; gerçek müvekkil verisiyle pilot başlamadan önce `docs/product/launch-blockers.md` kapatılmalıdır. Sistem şu anda **Mode 1**'de çalışıyor — geliştirme/KVKK uyumlu olmayan mod (stub provider'lar, maskeleme yok, denetim kapıları aktif değil). Tüm fonksiyonlar uçtan uca çalışıyor ama KVKK uyum katmanı henüz devrede değil. **Mode 2** (KVKK uyumlu, gerçek provider'lar, maskeleme, denetim) pilot öncesi aktif edilecek (ADR-005 §"Phased compliance").
 
 ---
 

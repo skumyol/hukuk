@@ -42,32 +42,49 @@ OCR is an **adapter** behind one interface, selected by **data class + region** 
 
 ```ts
 interface OcrProvider {
-  id: string;                 // 'deepseek-ocr-api' | 'deepseek-ocr-selfhost' | 'paddleocr' | 'tesseract' | ...
+  id: string;                 // 'mistral-ocr' | 'tesseract-tr' | 'stub-ocr' | ...
   hosting: 'eu' | 'non_eu' | 'local';
-  extract(image: Bytes, opts?: { lang?: 'tr'; layout?: boolean }): { pages: { page:number; text:string; confidence:number }[]; markup?: 'markdown'|'html' };
+  extract(image: Bytes, opts?: { lang?: 'tr'; layout?: boolean }): Promise<{
+    pages: { page: number; text: string; confidence: number }[];
+    markup?: 'markdown' | 'html';
+    providerId: string;
+  }>;
 }
 ```
 
-**MVP default:** **DeepSeek-OCR via API endpoint** (cheap, strong, ~100 languages incl. Turkish, emits text/Markdown/HTML/JSON, near-lossless tables). Per the current decision, the agent/LLM and OCR run on the **DeepSeek API endpoint for now**.
+**Implemented providers** (centralized registry at `apps/api/src/modules/providers/`):
 
-**Critical KVKK caveat (OCR is the riskiest external call):** you **cannot mask before OCR** — the input is the raw document image, which for case files is maximum-PII. DeepSeek's first-party API is **China-hosted** (ADR-005). Therefore:
-- **Private case documents** → an **EU-hosted DeepSeek-OCR endpoint** or a **self-hosted** DeepSeek-OCR (open weights), gated by the SPEC-001 processing/transfer-basis model. Explicit consent is required only when that is the selected/required basis. Not the China API by default.
-- **Public documents** (mevzuat PDFs, published kararlar) → any cost-effective endpoint, incl. the China API.
+| Provider | `id` | `hosting` | SDK / API | Default model |
+|----------|------|-----------|-----------|---------------|
+| `MistralOcrProvider` | `mistral-ocr` | `eu` | `@mistralai/mistralai` (Mistral Document AI) | `mistral-ocr-latest` |
+| `TesseractOcrProvider` | `tesseract-tr` | `local` | CLI stub (production: `tesseract` CLI, `tur` lang) | — |
+| `StubOcrProvider` | `stub-ocr` | `local` | — (dev/test) | — |
+
+Selection is env-based: `OCR_PROVIDER=stub|mistral|tesseract` (default: `stub`), `MISTRAL_API_KEY`, `OCR_MODEL`. Falls back to Tesseract (with a warning) if `OCR_PROVIDER=mistral` but `MISTRAL_API_KEY` is missing.
+
+**MVP default (implemented):** **Mistral Document AI OCR** (`mistral-ocr-latest`) — EU-hosted, high-quality multilingual OCR with Markdown output and per-page confidence scores. Supports both image (base64) and PDF (document URL) input. This satisfies the KVKK requirement for private case documents: the endpoint is **EU-hosted**, not China.
+
+**Original spec default (deferred):** DeepSeek-OCR via API endpoint (cheap, strong, ~100 languages incl. Turkish, near-lossless tables). DeepSeek-OCR remains a candidate for self-hosting or public-data OCR once the eval harness benchmarks it against Mistral on Turkish legal samples.
+
+**Critical KVKK caveat (OCR is the riskiest external call):** you **cannot mask before OCR** — the input is the raw document image, which for case files is maximum-PII. Therefore:
+- **Private case documents** → **Mistral OCR (EU-hosted)** or a **self-hosted** engine (Tesseract-tr, PaddleOCR-VL, DeepSeek-OCR open weights), gated by the SPEC-001 processing/transfer-basis model. Not a China-hosted API by default.
+- **Public documents** (mevzuat PDFs, published kararlar) → any cost-effective endpoint.
 - The single-avukat pilot may use a hosted endpoint only with a recorded lawful basis; production private OCR should be EU/self-hosted.
 
 **Turkish-OCR candidate set (benchmark on real Turkish legal samples via the eval harness, SPEC-004 §11b):**
 
 | Engine | Type | Why consider | Hosting |
 |--------|------|--------------|---------|
+| **Mistral OCR** ✅ implemented | VLM (EU-hosted API) | EU-hosted, Markdown output, per-page confidence, multilingual | EU API |
 | **DeepSeek-OCR** | VLM (open weights) | cheap, efficient, strong tables/layout, multilingual | API or self-host |
 | **Chandra** (Qwen3-VL 9B FT) | VLM | top open-source olmOCR-Bench (Oct 2025) | self-host (GPU) |
 | **PaddleOCR-VL** (0.9B) | VLM | tiny/efficient, 109 langs | self-host (modest GPU) |
 | **MinerU 2.5** | VLM | best for complex layout/tables/formulas | self-host |
-| **Tesseract (tr)** | classic | fully-local baseline/fallback, best classic for Turkish | local CPU |
+| **Tesseract (tr)** ✅ implemented | classic | fully-local baseline/fallback, best classic for Turkish | local CPU |
 
 **Turkish gotchas (encode in QA):** the **ğ breve** and **ç/ş cedilla** are lost in low-res scans → require/expect **≥300 DPI**; handwritten annotations score lower; Ottoman-script (Arabic) documents are out of scope. Validate with an OCRTurk-style Turkish set. There is **no public Turkish-legal VLM benchmark**, so the choice is decided by our own eval on real samples, not vendor claims.
 
-**Fully-local fallback** (KVKK / no valid external basis / offline): self-hosted PaddleOCR-VL or Tesseract-tr — no document bytes leave the tenant boundary.
+**Fully-local fallback** (KVKK / no valid external basis / offline): `TesseractOcrProvider` (implemented) or self-hosted PaddleOCR-VL — no document bytes leave the tenant boundary.
 
 ## 4b. OCR quality floor & human-in-the-loop (mandatory)
 
@@ -79,7 +96,7 @@ Bad OCR → bad chunks → bad retrieval → bad AI answers. Low-quality extract
   - All pages OK → continue to chunk/embed normally.
   - Some pages `low_quality` → document still becomes `ready`, but flagged `needs_review`; low-quality pages are excluded from embedding **or** included but marked so retrieval can down-weight/annotate them. Affected chunks carry a `low_confidence` flag.
   - Mostly/all low quality → `document.status='needs_review'` (a value added to `doc_status`), **not** indexed for AI until corrected.
-- **Correction path:** a reviewer (avukat/katip) can, per document: (a) accept as-is, (b) re-run OCR with a different engine/settings, (c) **manually paste/correct text** for flagged pages (stored as a `document_version` + re-chunk), or (d) mark the document non-AI (searchable by filename/metadata only).
+- **Correction path:** a reviewer (avukat/katip) can, per document: (a) accept as-is, (b) re-run OCR with a different engine/settings, (c) **manually paste/correct text** for flagged pages (stored as a `document_version` + re-chunk), or (d) mark the document non-AI (searchable by filename/metadata only). **Implemented backend:** `document.applyCorrection` stores corrected text as a new `document_version`, clears old chunks, resets review confidence fields, enqueues `document_process`, and audits the action. The review UI remains a Slice 2 completion task.
 - **Surface in UI:** a "documents needing review" queue; AI answers must visibly note when they rely on `low_confidence` chunks.
 - **Audit:** OCR confidence, the gate decision, and any manual correction are recorded (`audit_event`).
 
@@ -124,7 +141,8 @@ interface UdfParser {
 
 - Job carries `attempts`; transient failures (OCR model download, storage blip) retry with backoff; permanent failures (corrupt file) stop at `failed`.
 - Re-running a job resumes from the last completed stage (stage checkpoints in `job.payload`/`result_ref`).
-- A reprocess request (e.g. better OCR) creates a new job and a new `document_version` rather than mutating prior chunks in place.
+- A reprocess request (e.g. better OCR) creates a new job and a new `document_version` rather than mutating prior chunks in place. **Implemented backend:** `document.reprocess` snapshots the current document into `document_version`, clears stale chunks, resets status/confidence fields, enqueues `document_process`, and audits the request.
+- UDF `meta.xml` matter/court-file hints are carried through the extraction checkpoint. When present, stage 7 still indexes chunks, sets the document to `needs_review`, and writes `document.udfMetaSuggestion` with the raw metadata and normalized suggestions.
 
 ## 9. Acceptance criteria (testable)
 
@@ -141,8 +159,8 @@ interface UdfParser {
 
 ## 10. Open questions
 
-- OCR is an adapter (§4a); the *winning* engine per data class is decided by the Turkish-legal eval (SPEC-004 §11b), not upfront. MVP default = DeepSeek-OCR endpoint (EU/self-host for private).
+- OCR is an adapter (§4a); the *winning* engine per data class is decided by the Turkish-legal eval (SPEC-004 §11b), not upfront. MVP default = **Mistral OCR (EU-hosted)**, implemented and wired. DeepSeek-OCR remains a candidate for self-hosting or public-data OCR pending eval benchmarks.
 - DeepSeek public API (China) for *public* document OCR — needs the same business sign-off as ADR-005's public-data routing.
 - Turkish lemmatizer choice (Zemberek vs alternatives) and where it runs.
 - Token budget / overlap tuning — validate against the eval set (SPEC-004).
-- Whether `meta.xml` fields from UDF map to `court_file`/`matter` auto-suggestions (as `needs_review`).
+- **Contextual retrieval blurb (§6):** spec calls for an LLM-generated context blurb prepended to each chunk before embedding. The `LlmProvider` is implemented (SPEC-004 §7) but not yet wired into the chunker — deferred to Slice 4 with the rest of LLM consumption.

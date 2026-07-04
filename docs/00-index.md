@@ -4,7 +4,13 @@ Single entry point for all project documentation. **Start at the top, follow the
 
 ## Current implementation status
 
-The repository is at **architecture/specification + scaffold** maturity. The active code under `hukukai/` builds and typechecks, and Slice 0 now has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. Fast unit/contract tests are separated from DB-backed RLS/PgBouncer tests; the DB gates run in the infra-backed CI job and require Postgres/PgBouncer locally. Dev and prod Docker Compose files are split (`docker-compose.dev.yml` with Mailpit, `docker-compose.prod.yml` with env-based secrets and `127.0.0.1`-bound ports), orchestrated by `run_dev.sh` (infra + Web + API + worker) and `run_prod.sh` (start/stop/restart/logs/migrate/--check). It is **not production-safe** yet: secrets management (SOPS), prod deploy/ops, restore drill, AI masking/verification, UYAP bridge security, and legal calculators remain open. Mock scaffold data is development-gated behind `ENABLE_MOCK_DATA=true`. Treat the specs below as the build contract and `product/launch-blockers.md` as the go-live gate.
+The repository is at **architecture/specification + scaffold** maturity. The active code under `hukukai/` builds and typechecks, and Slice 0 now has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. Fast unit/contract tests are separated from DB-backed RLS/PgBouncer tests; the DB gates run in the infra-backed CI job and require Postgres/PgBouncer locally. Dev and prod Docker Compose files are split (`docker-compose.dev.yml` with Mailpit, `docker-compose.prod.yml` with env-based secrets and `127.0.0.1`-bound ports), orchestrated by `run_dev.sh` (infra + Web + API + worker) and `run_prod.sh` (start/stop/restart/logs/migrate/--check).
+
+**The system operates in two modes (ADR-005 §"Phased compliance"):**
+- **Mode 1 — Development / non-compliant (current):** stub providers, no PII masking, no processing-basis enforcement, no region routing. The full pipeline works end-to-end with mock data. All compliance interfaces (adapter pattern, hosting classifications, audit structures) are designed and coded — but enforcement gates are not yet active.
+- **Mode 2 — Production / KVKK-compliant (before real tenant go-live):** real providers with region routing, PII masking gateway, processing/transfer-basis enforcement, consent records, full audit trail. Transition is gated by `product/launch-blockers.md` (L1–L8).
+
+It is **not production-safe** yet: secrets management (SOPS), prod deploy/ops, restore drill, AI masking/verification, UYAP bridge security, and legal calculators remain open. Mock scaffold data is development-gated behind `ENABLE_MOCK_DATA=true`. Treat the specs below as the build contract and `product/launch-blockers.md` as the go-live gate.
 
 ## Read in this order
 
@@ -30,7 +36,7 @@ Code ownership for every SPEC-001..018 is tracked in `hukukai/packages/contracts
 | [ADR-002](decisions/ADR-002-uyap-portal-assist.md) | UYAP portal-assist boundaries; `portal_assist` (MVP) + `kurumsal_ws` (enterprise) | Accepted |
 | [ADR-003](decisions/ADR-003-helper-web-bridge-security.md) | Native helper ↔ web bridge security (loopback, origin+token) | Accepted |
 | [ADR-004](decisions/ADR-004-multitenancy-rls.md) | Multi-tenancy via PostgreSQL Row-Level Security | Accepted |
-| [ADR-005](decisions/ADR-005-ai-provider-dataflow-kvkk.md) | AI provider (DeepSeek default family), data flow & KVKK | Accepted (1 sign-off) |
+| [ADR-005](decisions/ADR-005-ai-provider-dataflow-kvkk.md) | AI provider adapter (Mistral OCR EU, OpenRouter LLM/Voice), data flow & KVKK | Accepted (1 sign-off) |
 | [ADR-006](decisions/ADR-006-data-residency.md) | Data residency (EU/Hetzner default + TR-resident enterprise tier) | Accepted (sign-off pending) |
 | [ADR-007](decisions/ADR-007-money-and-ledger.md) | Money & ledger model (bigint kuruş, append-only ledger) | Accepted |
 
