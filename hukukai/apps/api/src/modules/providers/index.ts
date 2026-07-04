@@ -8,7 +8,7 @@
 //   OCR_MODEL=mistral-ocr-latest
 //   VOICE_MODEL=mistralai/voxtral-small-24b-2507
 //   LLM_MODEL=deepseek/deepseek-v4-flash
-//   EMBEDDING_PROVIDER=stub|openai        (default: stub)
+//   EMBEDDING_PROVIDER=stub|openai|ollama (default: stub)
 //   EMBEDDING_API_KEY=
 //   EMBEDDING_MODEL=text-embedding-3-small
 //   EMBEDDING_DIMENSION=1536
@@ -17,6 +17,7 @@
 
 import { type EmbeddingProvider, StubEmbeddingProvider } from "../documents/embedding";
 import { type OcrProvider, StubOcrProvider, TesseractOcrProvider } from "../documents/ocr";
+import { OllamaEmbeddingProvider } from "./embedding/ollama";
 import { OpenAIEmbeddingProvider } from "./embedding/openai";
 import { OpenRouterLlmProvider } from "./llm/openrouter";
 import { StubLlmProvider } from "./llm/stub";
@@ -158,7 +159,12 @@ export function getEmbeddingProvider(): EmbeddingProvider {
   switch (kind) {
     case "openai":
       if (apiKey) {
-        embeddingProvider = new OpenAIEmbeddingProvider({ apiKey, model, dimension });
+        embeddingProvider = new OpenAIEmbeddingProvider({
+          apiKey,
+          model,
+          dimension,
+          baseURL: process.env.EMBEDDING_BASE_URL,
+        });
       } else {
         console.warn(
           "[providers] EMBEDDING_PROVIDER=openai but no API key set, falling back to stub",
@@ -166,6 +172,19 @@ export function getEmbeddingProvider(): EmbeddingProvider {
         embeddingProvider = new StubEmbeddingProvider();
       }
       break;
+    case "ollama": {
+      const ollamaModel = model ?? "batiai/qwen3-embedding:0.6b";
+      const ollamaBaseUrl = process.env.OLLAMA_BASE_URL ?? "http://localhost:11434";
+      embeddingProvider = new OllamaEmbeddingProvider({
+        baseUrl: ollamaBaseUrl,
+        model: ollamaModel,
+        dimension: dimension ?? 1024,
+      });
+      console.info(
+        `[providers] Embedding: Ollama (${ollamaModel}) at ${ollamaBaseUrl}, dim=${dimension ?? 1024}`,
+      );
+      break;
+    }
     case "stub":
       embeddingProvider = new StubEmbeddingProvider();
       break;

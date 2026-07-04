@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+  getEmbeddingProvider,
   getLlmProvider,
   getOcrProvider,
   getVoiceProvider,
+  setEmbeddingProvider,
   setLlmProvider,
   setOcrProvider,
   setVoiceProvider,
@@ -11,6 +13,7 @@ import { OpenRouterLlmProvider } from "./llm/openrouter";
 import { StubLlmProvider } from "./llm/stub";
 import type { Msg } from "./llm/types";
 import { MistralOcrProvider } from "./ocr/mistral";
+import { OllamaEmbeddingProvider } from "./embedding/ollama";
 import { OpenRouterVoiceProvider } from "./voice/openrouter";
 import { StubVoiceProvider } from "./voice/stub";
 
@@ -168,5 +171,43 @@ describe("Provider registry — env-based selection", () => {
 
     if (orig) process.env.OCR_PROVIDER = orig;
     else delete process.env.OCR_PROVIDER;
+  });
+});
+
+describe("Ollama embedding provider", () => {
+  test("constructs with correct defaults", () => {
+    const provider = new OllamaEmbeddingProvider({ model: "batiai/qwen3-embedding:0.6b" });
+    expect(provider.id).toBe("ollama-embedding");
+    expect(provider.modelVersion).toBe("batiai/qwen3-embedding:0.6b");
+    expect(provider.dimension).toBe(1024);
+  });
+
+  test("constructs with custom dimension and base URL", () => {
+    const provider = new OllamaEmbeddingProvider({
+      model: "batiai/qwen3-embedding:4b",
+      dimension: 2560,
+      baseUrl: "http://gpu-box:11434",
+    });
+    expect(provider.modelVersion).toBe("batiai/qwen3-embedding:4b");
+    expect(provider.dimension).toBe(2560);
+  });
+
+  test("provider registry selects ollama when configured", () => {
+    setEmbeddingProvider(null as any);
+    const orig = process.env.EMBEDDING_PROVIDER;
+    const origModel = process.env.EMBEDDING_MODEL;
+    process.env.EMBEDDING_PROVIDER = "ollama";
+    process.env.EMBEDDING_MODEL = "batiai/qwen3-embedding:0.6b";
+
+    const provider = getEmbeddingProvider();
+    expect(provider.id).toBe("ollama-embedding");
+    expect(provider.modelVersion).toBe("batiai/qwen3-embedding:0.6b");
+    expect(provider.dimension).toBe(1024);
+
+    if (orig) process.env.EMBEDDING_PROVIDER = orig;
+    else delete process.env.EMBEDDING_PROVIDER;
+    if (origModel) process.env.EMBEDDING_MODEL = origModel;
+    else delete process.env.EMBEDDING_MODEL;
+    setEmbeddingProvider(null as any);
   });
 });
