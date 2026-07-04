@@ -34,7 +34,8 @@ export async function withTenantContext<T>(
   }
 
   return db.transaction(async (tx) => {
-    await tx.execute(sql`set local app.current_tenant = ${tenantId}`);
+    // SET LOCAL doesn't support parameterized values ($1) — use raw SQL with safe quoting
+    await tx.execute(sql.raw(`set local app.current_tenant = '${tenantId.replace(/'/g, "''")}'`));
     return fn(tx);
   });
 }

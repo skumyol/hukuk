@@ -1,4 +1,4 @@
-import { exportJWK, importPKCS8, importSPKI, jwtVerify, SignJWT } from "jose";
+import { exportJWK, jwtVerify, SignJWT } from "jose";
 
 const ALG = "EdDSA";
 const KID = process.env.JWT_KID ?? "hukukai-dev-key-1";
@@ -15,13 +15,24 @@ async function getKeys() {
   const pem = process.env.JWT_PRIVATE_KEY;
 
   if (pem) {
-    privateKey = await importPKCS8(pem, ALG);
-    // Extract public key from private
-    const jwk = await exportJWK(privateKey);
-    publicKey = await importSPKI(
-      // For EdDSA, we can derive public from JWK
-      JSON.stringify({ ...jwk, key_ops: ["verify"] }),
-      ALG,
+    // Parse PEM to get raw key bytes, then import as extractable CryptoKey
+    const pemContents = pem
+      .replace(/-----BEGIN PRIVATE KEY-----/, "")
+      .replace(/-----END PRIVATE KEY-----/, "")
+      .replace(/\s/g, "");
+    const der = Buffer.from(pemContents, "base64");
+
+    privateKey = await crypto.subtle.importKey("pkcs8", der, { name: "Ed25519" }, true, ["sign"]);
+
+    // Derive public key from the private key's JWK (remove private 'd' field)
+    const privJwk = await crypto.subtle.exportKey("jwk", privateKey);
+    const { d: _d, ...pubJwk } = privJwk as Record<string, unknown>;
+    publicKey = await crypto.subtle.importKey(
+      "jwk",
+      { ...pubJwk, key_ops: ["verify"], use: "sig" },
+      { name: "Ed25519" },
+      true,
+      ["verify"],
     );
   } else {
     // Dev fallback: generate Ed25519 key pair

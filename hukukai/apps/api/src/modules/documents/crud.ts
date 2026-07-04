@@ -18,7 +18,7 @@ import type {
   DocumentRequestUploadRequest,
   DocumentRequestUploadResponse,
 } from "@hukukai/contracts";
-import { and, desc, eq, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, ne } from "drizzle-orm";
 import { schema, withTenantContext } from "../../db";
 import { enqueue } from "../../queue";
 import { writeAuditEvent } from "../audit/writer";
@@ -40,6 +40,16 @@ const ALLOWED_MIMES = new Set([
   "text/plain",
   "application/vnd.ufp",
   "application/x-udf",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/mp4",
+  "audio/m4a",
+  "audio/x-m4a",
+  "audio/ogg",
+  "audio/webm",
+  "audio/flac",
 ]);
 
 const MAX_BYTE_SIZE = 100 * 1024 * 1024; // 100 MB
@@ -122,6 +132,8 @@ export async function commitUpload(
   actor: ActorContext,
   input: DocumentCommitUploadRequest,
 ): Promise<DocumentCommitUploadResponse> {
+  const storage = getStorage();
+
   return withTenantContext(actor.tenantId, async (tx) => {
     const [doc] = await tx
       .select()
@@ -131,6 +143,22 @@ export async function commitUpload(
 
     if (!doc) {
       throw notFound("document");
+    }
+    if (!doc.storageKey.startsWith(`${actor.tenantId}/`)) {
+      throw new ApiErrorException(
+        ErrorCodes.FORBIDDEN,
+        "document storage key is outside tenant scope",
+        undefined,
+        403,
+      );
+    }
+    if (!(await storage.exists(doc.storageKey))) {
+      throw validation("uploaded object does not exist", ["documentId"]);
+    }
+
+    const actualSha256 = await storage.sha256(doc.storageKey);
+    if (actualSha256 !== input.sha256) {
+      throw validation("sha256 does not match uploaded object", ["sha256"]);
     }
 
     // Check for dedup: (tenant_id, content_sha256) unique
@@ -143,7 +171,7 @@ export async function commitUpload(
             eq(schema.document.tenantId, actor.tenantId),
             eq(schema.document.contentSha256, input.sha256),
             isNull(schema.document.deletedAt),
-            lt(schema.document.id, input.documentId), // only match earlier docs
+            ne(schema.document.id, input.documentId),
           ),
         )
         .limit(1);
@@ -281,14 +309,12 @@ export async function getDocument(
 
 // --- SPEC-011 §5: batch document import — create upload slots for multiple files ---
 
-const UNFILED_MATTER_ID = "00000000-0000-0000-0000-000000000000";
-
 export async function batchDocumentImport(
   actor: ActorContext,
   input: BatchDocumentImportRequest,
 ): Promise<BatchDocumentImportResponse> {
   const batchId = crypto.randomUUID();
-  const matterId = input.matterId ?? UNFILED_MATTER_ID;
+  const matterId = input.matterId;
   const results: BatchDocumentImportFileResult[] = [];
   let successCount = 0;
   let failedCount = 0;
@@ -353,7 +379,7 @@ export async function batchDocumentImport(
 
   return {
     batchId,
-    matterId: input.matterId,
+    matterId,
     results,
     totalFiles: input.files.length,
     successCount,
@@ -367,7 +393,7 @@ export async function batchDocumentCommit(
   actor: ActorContext,
   input: BatchDocumentCommitRequest,
 ): Promise<BatchDocumentCommitResponse> {
-  const matterId = input.matterId ?? UNFILED_MATTER_ID;
+  const matterId = input.matterId;
   const results: BatchDocumentCommitFileResult[] = [];
   let successCount = 0;
   let failedCount = 0;
@@ -380,15 +406,12 @@ export async function batchDocumentCommit(
         sha256: commit.sha256,
       });
 
-      // Update matterId if a different one was provided at batch level
-      if (input.matterId && input.matterId !== UNFILED_MATTER_ID) {
-        await withTenantContext(actor.tenantId, async (tx) => {
-          await tx
-            .update(schema.document)
-            .set({ matterId: input.matterId! })
-            .where(eq(schema.document.id, commit.documentId));
-        });
-      }
+      await withTenantContext(actor.tenantId, async (tx) => {
+        await tx
+          .update(schema.document)
+          .set({ matterId })
+          .where(eq(schema.document.id, commit.documentId));
+      });
 
       results.push({
         documentId: result.documentId,

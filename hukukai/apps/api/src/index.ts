@@ -10,6 +10,7 @@ import {
   presignDownload,
   requestUpload,
 } from "./modules/documents/crud";
+import { getStorage, verifyStorageSignature } from "./modules/documents/storage";
 import { startNotifyListener } from "./modules/events/bridge";
 import { eventHub } from "./modules/events/hub";
 import {
@@ -848,10 +849,14 @@ export const routes: RouteDef[] = [
     permission: "matter:write",
     handler: async (req) => {
       const actor = actorFromRequest(req);
-      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
-        | { matterId?: string; filename?: string; mime?: string; byteSize?: number }
-        | undefined;
-      if (!body?.matterId || !body?.filename || !body?.mime || !body?.byteSize) {
+      const body = await req.json().catch(() => ({}));
+      const { matterId, filename, mime, byteSize } = body as {
+        matterId?: string;
+        filename?: string;
+        mime?: string;
+        byteSize?: number;
+      };
+      if (!matterId || !filename || !mime || !byteSize) {
         return Response.json(
           error(ErrorCodes.VALIDATION_ERROR, "matterId, filename, mime, and byteSize required"),
           { status: 422 },
@@ -860,10 +865,10 @@ export const routes: RouteDef[] = [
       return Response.json(
         success(
           await requestUpload(actor, {
-            matterId: body.matterId,
-            filename: body.filename,
-            mime: body.mime,
-            byteSize: body.byteSize,
+            matterId,
+            filename,
+            mime,
+            byteSize,
           }),
         ),
       );
@@ -875,10 +880,9 @@ export const routes: RouteDef[] = [
     permission: "matter:write",
     handler: async (req) => {
       const actor = actorFromRequest(req);
-      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
-        | { documentId?: string; sha256?: string }
-        | undefined;
-      if (!body?.documentId || !body?.sha256) {
+      const body = await req.json().catch(() => ({}));
+      const { documentId, sha256 } = body as { documentId?: string; sha256?: string };
+      if (!documentId || !sha256) {
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "documentId and sha256 required"), {
           status: 422,
         });
@@ -886,8 +890,8 @@ export const routes: RouteDef[] = [
       return Response.json(
         success(
           await commitUpload(actor, {
-            documentId: body.documentId,
-            sha256: body.sha256,
+            documentId,
+            sha256,
           }),
         ),
       );
@@ -939,13 +943,14 @@ export const routes: RouteDef[] = [
     permission: "matter:read",
     handler: async (req) => {
       const actor = actorFromRequest(req);
-      const body = await req.json();
-      if (!body.documentId) {
+      const body = await req.json().catch(() => ({}));
+      const documentId = (body as { documentId?: string }).documentId;
+      if (!documentId) {
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "documentId required"), {
           status: 422,
         });
       }
-      return Response.json(success(await presignDownload(actor, body.documentId)));
+      return Response.json(success(await presignDownload(actor, documentId)));
     },
   },
   {
@@ -974,12 +979,21 @@ export const routes: RouteDef[] = [
     permission: "matter:write",
     handler: async (req) => {
       const actor = actorFromRequest(req);
-      const body = await req.json();
+      const body = await req.json().catch(() => ({}));
+      const { matterId, files } = body as {
+        matterId?: string;
+        files?: Array<{ filename: string; mime: string; byteSize: number }>;
+      };
+      if (!matterId || !files) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "invalid batch import request"), {
+          status: 422,
+        });
+      }
       return Response.json(
         success(
           await batchDocumentImport(actor, {
-            matterId: body.matterId,
-            files: body.files,
+            matterId,
+            files,
           }),
         ),
       );
@@ -991,13 +1005,23 @@ export const routes: RouteDef[] = [
     permission: "matter:write",
     handler: async (req) => {
       const actor = actorFromRequest(req);
-      const body = await req.json();
+      const body = await req.json().catch(() => ({}));
+      const { batchId, matterId, commits } = body as {
+        batchId?: string;
+        matterId?: string;
+        commits?: Array<{ documentId: string; sha256: string }>;
+      };
+      if (!batchId || !matterId || !commits) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "invalid batch commit request"), {
+          status: 422,
+        });
+      }
       return Response.json(
         success(
           await batchDocumentCommit(actor, {
-            batchId: body.batchId,
-            matterId: body.matterId,
-            commits: body.commits,
+            batchId,
+            matterId,
+            commits,
           }),
         ),
       );
@@ -1105,6 +1129,48 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
         return Response.json(error(err.code, err.message), { status: 401 });
       }
       throw err;
+    }
+  }
+
+  // Local storage adapter endpoints. Production S3/R2 adapters should return real signed URLs.
+  if (
+    (method === "PUT" && path === "/api/storage.upload") ||
+    (method === "GET" && path === "/api/storage.download")
+  ) {
+    try {
+      const key = url.searchParams.get("key") ?? "";
+      const exp = url.searchParams.get("exp") ?? "";
+      const sig = url.searchParams.get("sig") ?? "";
+      if (!key || !verifyStorageSignature(key, exp, sig)) {
+        return Response.json(error(ErrorCodes.FORBIDDEN, "Invalid or expired storage URL"), {
+          status: 403,
+        });
+      }
+
+      const storage = getStorage();
+      if (method === "PUT") {
+        const bytes = new Uint8Array(await req.arrayBuffer());
+        await storage.putBytes(key, bytes);
+        return Response.json(success({ key, byteSize: bytes.byteLength }));
+      }
+
+      if (!(await storage.exists(key))) {
+        return Response.json(error(ErrorCodes.NOT_FOUND, "Object not found"), { status: 404 });
+      }
+
+      return new Response(Buffer.from(await storage.getBytes(key)), {
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Cache-Control": "private, max-age=300",
+        },
+      });
+    } catch (err) {
+      if (err instanceof AuthError) {
+        const status = err.code === "UNAUTHENTICATED" ? 401 : 403;
+        return Response.json(error(err.code, err.message), { status });
+      }
+      const { status, body } = handleError(err);
+      return Response.json(body, { status });
     }
   }
 
