@@ -15,6 +15,13 @@
       "when": 1782731847761,
       "tag": "0001_steep_maelstrom",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1782994388433,
+      "tag": "0002_dark_doctor_doom",
+      "breakpoints": true
     }
   ]
 }
