@@ -1,6 +1,6 @@
 // SPEC-005 §4a — OCR as a provider adapter (not hard-wired)
 // Selected by data class + region (same rules as LLM, ADR-005) and document difficulty.
-// MVP default: DeepSeek-OCR via API endpoint (EU/self-host for private).
+// MVP default: Mistral OCR (EU-hosted) via API endpoint.
 // Fully-local fallback: Tesseract-tr or PaddleOCR-VL.
 
 export type OcrHosting = "eu" | "non_eu" | "local";
