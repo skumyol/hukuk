@@ -8,10 +8,16 @@
 //   OCR_MODEL=mistral-ocr-latest
 //   VOICE_MODEL=mistralai/voxtral-small-24b-2507
 //   LLM_MODEL=deepseek/deepseek-v4-flash
+//   EMBEDDING_PROVIDER=stub|openai        (default: stub)
+//   EMBEDDING_API_KEY=
+//   EMBEDDING_MODEL=text-embedding-3-small
+//   EMBEDDING_DIMENSION=1536
 //   OPENROUTER_SITE_URL=http://localhost:3000
 //   OPENROUTER_SITE_TITLE=HukukAI
 
+import { type EmbeddingProvider, StubEmbeddingProvider } from "../documents/embedding";
 import { type OcrProvider, StubOcrProvider, TesseractOcrProvider } from "../documents/ocr";
+import { OpenAIEmbeddingProvider } from "./embedding/openai";
 import { OpenRouterLlmProvider } from "./llm/openrouter";
 import { StubLlmProvider } from "./llm/stub";
 import type { LlmProvider } from "./llm/types";
@@ -133,4 +139,43 @@ export function getLlmProvider(): LlmProvider {
 
 export function setLlmProvider(p: LlmProvider): void {
   llmProvider = p;
+}
+
+// --- Embedding ---
+
+let embeddingProvider: EmbeddingProvider | null = null;
+
+export function getEmbeddingProvider(): EmbeddingProvider {
+  if (embeddingProvider) return embeddingProvider;
+
+  const kind = process.env.EMBEDDING_PROVIDER ?? "stub";
+  const apiKey = process.env.EMBEDDING_API_KEY ?? process.env.OPENROUTER_API_KEY;
+  const model = process.env.EMBEDDING_MODEL;
+  const dimension = process.env.EMBEDDING_DIMENSION
+    ? Number.parseInt(process.env.EMBEDDING_DIMENSION, 10)
+    : undefined;
+
+  switch (kind) {
+    case "openai":
+      if (apiKey) {
+        embeddingProvider = new OpenAIEmbeddingProvider({ apiKey, model, dimension });
+      } else {
+        console.warn(
+          "[providers] EMBEDDING_PROVIDER=openai but no API key set, falling back to stub",
+        );
+        embeddingProvider = new StubEmbeddingProvider();
+      }
+      break;
+    case "stub":
+      embeddingProvider = new StubEmbeddingProvider();
+      break;
+    default:
+      embeddingProvider = new StubEmbeddingProvider();
+  }
+
+  return embeddingProvider;
+}
+
+export function setEmbeddingProvider(p: EmbeddingProvider): void {
+  embeddingProvider = p;
 }

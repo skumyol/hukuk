@@ -46,7 +46,13 @@ export class StubEmbeddingProvider implements EmbeddingProvider {
 let provider: EmbeddingProvider | null = null;
 
 export function getEmbeddingProvider(): EmbeddingProvider {
-  if (!provider) {
+  if (provider) return provider;
+  try {
+    // Delegate to centralized registry (env-based selection)
+    const { getEmbeddingProvider: getFromRegistry } = require("../providers");
+    provider = getFromRegistry() as EmbeddingProvider;
+  } catch {
+    // Fallback if providers module not available (e.g. circular dep in tests)
     provider = new StubEmbeddingProvider();
   }
   return provider;
