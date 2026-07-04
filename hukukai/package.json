@@ -14,6 +14,8 @@
     "build": "bun run --filter '*' build",
     "typecheck": "bun run --filter '*' typecheck",
     "test": "bun test packages apps/api/src/modules",
+    "test:integration:import": "RUN_DB_INTEGRATION=1 bun test apps/api/src/modules/import/import.integration.test.ts",
+    "test:integration:documents": "RUN_DB_INTEGRATION=1 bun test apps/api/src/modules/documents/document.integration.test.ts",
     "test:contracts": "bun test packages/contracts",
     "test:db": "bun test apps/api/src/db",
     "test:db:tenant": "bun test apps/api/src/db/tenant-isolation.test.ts",
