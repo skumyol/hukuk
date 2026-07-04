@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { schema, withTenantContext } from "../../db";
+import { writeAuditEvent } from "../audit/writer";
 import { type Chunk, chunkText } from "./chunker";
 import { getEmbeddingProvider, vectorToPg } from "./embedding";
 import {
@@ -17,6 +18,10 @@ import {
   normalizeText,
 } from "./pipeline";
 import { getStorage } from "./storage";
+import {
+  deriveUdfMetaSuggestions,
+  type UdfMetaSuggestion,
+} from "./udf-meta-suggestions";
 
 // SPEC-005 §4 — Full document processing pipeline
 // Stages: detect → extract → ocr-fallback → normalize → chunk → embed → index
@@ -51,7 +56,10 @@ export type StageCheckpoint = {
     pageCount: number;
     detectedType: string;
     needsOcr: boolean;
+    meta?: Record<string, string>;
+    malformed?: boolean;
   };
+  udfMetaSuggestions?: UdfMetaSuggestion[];
   ocrPages?: OcrPage[];
   normalizedText?: string;
   chunks?: Chunk[];
@@ -110,7 +118,10 @@ export async function processDocument(
       pageCount: extraction.pageCount,
       detectedType: extraction.detectedType,
       needsOcr: extraction.needsOcr,
+      meta: extraction.meta,
+      malformed: extraction.malformed,
     };
+    checkpoint.udfMetaSuggestions = deriveUdfMetaSuggestions(extraction.meta);
     checkpoint.lastCompletedStage = "extract";
     await persistCheckpoint(payload, checkpoint);
     logger.info(
@@ -124,7 +135,10 @@ export async function processDocument(
       pageCount: e.pageCount,
       detectedType: e.detectedType as ExtractionResult["detectedType"],
       needsOcr: e.needsOcr,
+      meta: e.meta,
+      malformed: e.malformed,
     };
+    checkpoint.udfMetaSuggestions ??= deriveUdfMetaSuggestions(extraction.meta);
   }
 
   // Stage 3: OCR fallback
@@ -162,8 +176,8 @@ export async function processDocument(
   }
 
   // OCR quality floor check
-  const needsReview = extraction.needsOcr && shouldFlagNeedsReview(ocrPages);
-  if (needsReview) {
+  const ocrNeedsReview = extraction.needsOcr && shouldFlagNeedsReview(ocrPages);
+  if (ocrNeedsReview) {
     logger.info("document_process: OCR quality below threshold, marking needs_review");
     await updateDocumentStatus(
       tenantId,
@@ -227,6 +241,8 @@ export async function processDocument(
       .filter((c) => c.page !== undefined && lowConfidencePages.has(c.page))
       .map((c) => c.chunkIndex),
   );
+  const udfMetaSuggestions = checkpoint.udfMetaSuggestions ?? [];
+  const udfMetaNeedsReview = udfMetaSuggestions.length > 0;
 
   // Stage 6: Embed
   const embeddingProvider = getEmbeddingProvider();
@@ -262,7 +278,7 @@ export async function processDocument(
     }
 
     // Update document status
-    const status = needsReview ? "needs_review" : "ready";
+    const status = udfMetaNeedsReview ? "needs_review" : "ready";
     await tx
       .update(schema.document)
       .set({
@@ -271,12 +287,27 @@ export async function processDocument(
         ocrConfidence: ocrConfidence?.toString() ?? null,
       })
       .where(eq(schema.document.id, documentId));
+
+    if (udfMetaNeedsReview) {
+      await writeAuditEvent(tx, {
+        actorUserId: null,
+        action: "document.udfMetaSuggestion",
+        resourceType: "document",
+        resourceId: documentId,
+        metadata: {
+          documentId,
+          originalFilename: payload.originalFilename,
+          suggestions: udfMetaSuggestions,
+          meta: extraction.meta ?? {},
+        },
+      });
+    }
   });
 
   checkpoint.lastCompletedStage = "index";
   await persistCheckpoint(payload, checkpoint);
   logger.info(
-    `document_process: complete, document ${documentId} status=${needsReview ? "needs_review" : "ready"}`,
+    `document_process: complete, document ${documentId} status=${udfMetaNeedsReview ? "needs_review" : "ready"}`,
   );
 }
 

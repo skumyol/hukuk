@@ -7,7 +7,7 @@ import { schema } from "../../db";
 // The app DB role has INSERT-only on audit_event (no UPDATE/DELETE).
 
 export type AuditEventInput = {
-  actorUserId: string;
+  actorUserId?: string | null;
   action: string; // e.g. "matter.create", "auth.login"
   resourceType: string;
   resourceId?: string;
@@ -34,7 +34,7 @@ async function computeHashes(
   // Compute row hash: SHA-256 of canonical representation
   const canonical = JSON.stringify({
     tenantId,
-    actorUserId: input.actorUserId,
+    actorUserId: input.actorUserId ?? null,
     action: input.action,
     resourceType: input.resourceType,
     resourceId: input.resourceId ?? null,
@@ -67,7 +67,7 @@ export async function writeAuditEvent(tx: Tx, input: AuditEventInput): Promise<v
 
   await tx.insert(schema.auditEvent).values({
     tenantId,
-    actorUserId: input.actorUserId,
+    actorUserId: input.actorUserId ?? null,
     action: input.action,
     resourceType: input.resourceType,
     resourceId: input.resourceId,
