@@ -38,3 +38,4 @@ Thumbs.db
 # pnpm store
 .pnpm-store/
 TaskA/
+hukukai/apps/storage/
