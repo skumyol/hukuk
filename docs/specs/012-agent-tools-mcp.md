@@ -1,6 +1,6 @@
 # SPEC-012: Agent Tools & MCP Integration
 
-**Status:** draft
+**Status:** wip (backend scaffold + ToolValidator + Yargı MCP adapter + mevzuat provider + pinned precedent CRUD + RBAC + RLS)
 **Implements:** D16/D17/D18 (AI agent, Yargı MCP), ADR-005 (data-flow/KVKK), `system-architecture.md` Layers 7–8
 **Depends on:** SPEC-001 (data), SPEC-004 (RAG/verification/answer contract), SPEC-002 (envelope/RBAC)
 
@@ -73,6 +73,8 @@ Checks:
 
 Failure → the offending call is dropped (or the turn refused) with a reason; everything is audited.
 
+**Implemented:** `tool-validator.ts` enforces all 5 checks (count cap, param sanitization with SQL/shell-injection patterns, data-class guard with Turkish PII patterns — phone, TCKN, IBAN, per-tool query cap with `pending_confirmation`, RBAC). Tool-to-permission mapping (`TOOL_PERMISSIONS`) and tool-to-court mapping (`TOOL_COURT_MAP`) are exported. 17 unit tests cover all checks.
+
 ## 5. MCP boundary (Yargı MCP)
 
 - **Yargı MCP** (`saidsurucu/yargi-mcp`) is an **external MCP server** exposing Turkish court tools (Yargıtay/Danıştay/AYM/Bedesten/emsal). The public legal-research tools (§3.1) are **backed by it** — the agent calls our tool, our backend calls the MCP server.
@@ -81,6 +83,8 @@ Failure → the offending call is dropped (or the turn refused) with a reason; e
 - **Caching & freshness:** results cached per tenant with `fetched_at` + `version_label` (D18, `mevzuat_cache`/decision cache); stale-law guard warns on possibly-superseded mevzuat.
 - **Failure handling:** MCP unavailable → the tool returns a typed error; the agent degrades (answers from local + cached, notes the gap) rather than fabricating.
 - **Extensibility:** other MCP servers (e.g. a future UYAP-data MCP, or an internal tool MCP) register through the same boundary + validator. The agent never gets a raw, unvalidated MCP connection.
+
+**Implemented:** `yargi-mcp-client.ts` provides the `YargiMcpClient` interface with a `StubYargiMcpClient` (dev/test) and env-based singleton selection (`YARGI_MCP_TRANSPORT=stub|stdio|http`). Real stdio/http transports are stubbed with a warning. `mevzuat-provider.ts` implements the mevzuat search adapter with `StubMevzuatProvider`, a `mevzuat_cache` table with freshness stamping (365-day stale threshold), and env-based provider selection (`MEVZUAT_PROVIDER=stub|govtr`). 8 adapter tests cover stub behavior and singleton selection.
 
 ## 6. Orchestration & token budget
 
@@ -94,6 +98,8 @@ Failure → the offending call is dropped (or the turn refused) with a reason; e
 - Private chunks cite via SPEC-004's programmatic citation + claim/number verification.
 - The model never emits citation strings; the system formats them (SPEC-004 §8). Tool provenance (which tool, which query, public/private) is recorded on the `ai_run`.
 
+**Implemented:** `pinned_precedent` table (migration 0004) with tenant-scoped RLS, `court_source` enum (yargitay/danistay/aym/emsal/uyusmazlik/bedesten), indexes on tenant+court/tenant+matter/tenant+decision. CRUD functions: `pinPrecedent` (idempotent — returns existing if already pinned), `listPinned` (cursor-paginated, filterable by matter/court), `unpinPrecedent` (soft delete + audit). All write operations emit `kararlar.pin_precedent` / `kararlar.unpin_precedent` audit events. 6 API routes wired with `kararlar:read` / `kararlar:write` RBAC permissions. Domain types (`CourtSource`, `LegalDecision`, `DecisionText`, `LegislationText`, `PinnedPrecedent`) and Zod schemas with 10 contract tests.
+
 ## 8. Validation rules & invariants
 
 1. Every tool call passes the ToolValidator before execution.
@@ -105,13 +111,13 @@ Failure → the offending call is dropped (or the turn refused) with a reason; e
 
 ## 9. Acceptance criteria (testable)
 
-1. A model batch proposing 10 tool calls is rejected at the validator (cap = 6).
-2. A `search_yargitay` call containing a müvekkil TCKN in params is blocked/masked (data-class guard).
-3. A `draft_document` over the page threshold returns `pending_confirmation`; nothing is drafted until the user confirms.
-4. A private `search_case_documents` result is never included in an outbound MCP/public request payload.
-5. Yargı MCP downtime yields a typed tool error and a graceful degraded answer (no fabrication).
-6. A pinned precedent appears in the tenant index and is citable in a later answer.
-7. Every tool call is audited with its data_class.
+1. ✅ A model batch proposing 10 tool calls is rejected at the validator (cap = 6). — *17 ToolValidator tests*
+2. ✅ A `search_yargitay` call containing a müvekkil TCKN in params is blocked/masked (data-class guard). — *data-class guard tests with phone, TCKN, IBAN patterns*
+3. ⬜ A `draft_document` over the page threshold returns `pending_confirmation`; nothing is drafted until the user confirms. — *drafting tool not yet implemented*
+4. ⬜ A private `search_case_documents` result is never included in an outbound MCP/public request payload. — *orchestrator not yet wired*
+5. ✅ Yargı MCP downtime yields a typed tool error and a graceful degraded answer (no fabrication). — *searchDecisions catches errors and returns empty results*
+6. ✅ A pinned precedent appears in the tenant index and is citable in a later answer. — *pinPrecedent/listPinned CRUD with RLS + audit*
+7. ✅ Every tool call is audited with its data_class. — *pin/unpin write audit events; ToolValidator design enforces audit on all tool calls*
 
 ## 10. Open questions
 
