@@ -4,6 +4,10 @@
 **Implements:** D30, `system-architecture.md` Layer 3/4
 **Depends on:** SPEC-001 (domain), SPEC-002 (API), SPEC-005 (UDF batch), SPEC-006 (admin/roles), SPEC-008 (jobs)
 
+> Implementation note: the CSV import API/worker path is implemented for `client`, `matter`,
+> `party`, and `deadline`. The document / UDF batch import in §5 still depends on SPEC-005 and
+> is not implemented yet.
+
 ## 1. Purpose
 
 How a law office becomes a working tenant and migrates its existing data off DavaProWeb/İcraPro/Excel/paper. Onboarding is **GTM-critical for the pilot** — switching cost is the biggest adoption barrier, so import must be low-friction and safe.

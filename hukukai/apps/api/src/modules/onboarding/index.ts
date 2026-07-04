@@ -4,6 +4,6 @@ export const onboardingModule: ApiModuleDescriptor = {
   name: "onboarding",
   specs: ["SPEC-011"],
   summary:
-    "Tenant bootstrap, import dry-runs, CSV/UDF batch import jobs, dedupe, rollback, and audit.",
+    "Tenant bootstrap scaffold plus implemented CSV import preview/commit jobs, dedupe, import profiles, and audit. Batch UDF/document import remains in the document pipeline backlog.",
   status: "scaffold",
 };
