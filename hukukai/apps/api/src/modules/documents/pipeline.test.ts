@@ -1,5 +1,137 @@
 import { describe, expect, test } from "bun:test";
+import { deflateRawSync } from "node:zlib";
 import { computeSha256, detectType, extract, normalizeText } from "./pipeline";
+
+function makeZip(files: { name: string; data: Uint8Array; compress?: boolean }[]): Uint8Array {
+  const localHeaders: number[] = [];
+  const centralDirEntries: number[] = [];
+  let offset = 0;
+
+  for (const file of files) {
+    const nameBytes = new TextEncoder().encode(file.name);
+    const compressed = file.compress ? deflateRawSync(Buffer.from(file.data)) : file.data;
+    const compressionMethod = file.compress ? 8 : 0;
+    const compSize = compressed.length;
+    const uncompSize = file.data.length;
+    const localHeaderOffset = offset;
+
+    const localHeader: number[] = [
+      0x50,
+      0x4b,
+      0x03,
+      0x04,
+      0x14,
+      0x00,
+      0x00,
+      0x00,
+      compressionMethod & 0xff,
+      (compressionMethod >> 8) & 0xff,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      compSize & 0xff,
+      (compSize >> 8) & 0xff,
+      (compSize >> 16) & 0xff,
+      (compSize >> 24) & 0xff,
+      uncompSize & 0xff,
+      (uncompSize >> 8) & 0xff,
+      (uncompSize >> 16) & 0xff,
+      (uncompSize >> 24) & 0xff,
+      nameBytes.length & 0xff,
+      (nameBytes.length >> 8) & 0xff,
+      0x00,
+      0x00,
+    ];
+    localHeader.push(...nameBytes, ...compressed);
+    localHeaders.push(...localHeader);
+    offset += localHeader.length;
+
+    const cd: number[] = [
+      0x50,
+      0x4b,
+      0x01,
+      0x02,
+      0x14,
+      0x00,
+      0x14,
+      0x00,
+      0x00,
+      0x00,
+      compressionMethod & 0xff,
+      (compressionMethod >> 8) & 0xff,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      compSize & 0xff,
+      (compSize >> 8) & 0xff,
+      (compSize >> 16) & 0xff,
+      (compSize >> 24) & 0xff,
+      uncompSize & 0xff,
+      (uncompSize >> 8) & 0xff,
+      (uncompSize >> 16) & 0xff,
+      (uncompSize >> 24) & 0xff,
+      nameBytes.length & 0xff,
+      (nameBytes.length >> 8) & 0xff,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      localHeaderOffset & 0xff,
+      (localHeaderOffset >> 8) & 0xff,
+      (localHeaderOffset >> 16) & 0xff,
+      (localHeaderOffset >> 24) & 0xff,
+    ];
+    cd.push(...nameBytes);
+    centralDirEntries.push(...cd);
+  }
+
+  const cdOffset = offset;
+  const cdSize = centralDirEntries.length;
+  const eocd = [
+    0x50,
+    0x4b,
+    0x05,
+    0x06,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    files.length & 0xff,
+    (files.length >> 8) & 0xff,
+    files.length & 0xff,
+    (files.length >> 8) & 0xff,
+    cdSize & 0xff,
+    (cdSize >> 8) & 0xff,
+    (cdSize >> 16) & 0xff,
+    (cdSize >> 24) & 0xff,
+    cdOffset & 0xff,
+    (cdOffset >> 8) & 0xff,
+    (cdOffset >> 16) & 0xff,
+    (cdOffset >> 24) & 0xff,
+    0x00,
+    0x00,
+  ];
+
+  return new Uint8Array([...localHeaders, ...centralDirEntries, ...eocd]);
+}
 
 describe("Document pipeline — detectType", () => {
   test("detects PDF by magic bytes", () => {
@@ -64,19 +196,49 @@ describe("Document pipeline — extract", () => {
     expect(result.text).toBe("");
   });
 
-  test("extracts text from PDF with Tj operators", async () => {
+  test("flags invalid PDF as needing OCR (pdf-parse fallback)", async () => {
+    // This is not a valid PDF (no cross-reference table, no trailer)
+    // pdf-parse will throw, and the fallback should flag needsOcr
     const pdfContent = `%PDF-1.4
 BT
 /F1 12 Tf
 100 700 Td
 (Hello World) Tj
 ET`;
-    const _bytes = new TextEncoder().encode(pdfContent);
-    // Need to use latin1 to preserve the %PDF header
     const latin1Bytes = new Uint8Array(Buffer.from(pdfContent, "latin1"));
     const result = await extract(latin1Bytes, "pdf");
-    expect(result.text).toContain("Hello World");
+    expect(result.needsOcr).toBe(true);
+  });
+
+  test("carries UDF meta.xml through extraction", async () => {
+    const contentXml = new TextEncoder().encode(
+      `<?xml version="1.0"?><template><content><![CDATA[Test content]]></content></template>`,
+    );
+    const metaXml = new TextEncoder().encode(
+      `<?xml version="1.0"?><meta><property name="caseNo">2026/123</property><property name="referenceCode" value="M-42"/></meta>`,
+    );
+    const result = await extract(
+      makeZip([
+        { name: "content.xml", data: contentXml },
+        { name: "meta.xml", data: metaXml },
+      ]),
+      "udf",
+    );
+
+    expect(result.text).toContain("Test content");
+    expect(result.meta).toEqual({ caseNo: "2026/123", referenceCode: "M-42" });
+    expect(result.malformed).toBe(false);
+  });
+
+  test("extracts text from DOCX fixture via mammoth", async () => {
+    const file = Bun.file(
+      new URL("./test-fixtures/talimat-talep-dilekcesi.docx", import.meta.url),
+    );
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const result = await extract(bytes, "docx");
+    expect(result.detectedType).toBe("docx");
     expect(result.needsOcr).toBe(false);
+    expect(result.text.length).toBeGreaterThan(0);
   });
 });
 

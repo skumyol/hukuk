@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import mammoth from "mammoth";
+import { PDFParse } from "pdf-parse";
 import { parseUdf } from "./udf-parser";
 
 // SPEC-005 §4 — Pipeline stages: detect, extract, normalize
@@ -18,6 +20,8 @@ export type ExtractionResult = {
   pageCount: number;
   detectedType: DetectedType;
   needsOcr: boolean;
+  meta?: Record<string, string>;
+  malformed?: boolean;
 };
 
 // --- Stage 1: Detect ---
@@ -108,70 +112,52 @@ function extractTxt(bytes: Uint8Array): ExtractionResult {
   };
 }
 
-function extractPdf(bytes: Uint8Array): ExtractionResult {
-  // MVP: extract text from PDF by finding text streams
-  // A production implementation would use pdf-parse or unpdf
-  // For now, we do a basic text extraction from PDF content streams
-  const text = extractPdfText(bytes);
-  const hasText = text.trim().length > 0;
+async function extractPdf(bytes: Uint8Array): Promise<ExtractionResult> {
+  try {
+    const parser = new PDFParse({ data: Buffer.from(bytes) });
+    const result = await parser.getText();
+    await parser.destroy();
+    const text = result.text.trim();
+    const hasText = text.length > 0;
+    const pageCount = result.total;
 
-  return {
-    text,
-    pages: hasText ? [{ page: 1, text }] : [],
-    pageCount: hasText ? 1 : 0,
-    detectedType: "pdf",
-    needsOcr: !hasText,
-  };
-}
+    const pages = hasText
+      ? result.pages.map((p) => ({ page: p.num, text: p.text.trim() }))
+      : [];
 
-function extractPdfText(bytes: Uint8Array): string {
-  // Basic PDF text extraction: find text in BT...ET blocks
-  const decoder = new TextDecoder("latin1");
-  const raw = decoder.decode(bytes);
-  const textParts: string[] = [];
-
-  // Match text in parentheses within BT/ET blocks (Tj and TJ operators)
-  const btEtRegex = /BT\s*(.*?)\s*ET/gs;
-  let btMatch: RegExpExecArray | null = btEtRegex.exec(raw);
-  while (btMatch !== null) {
-    const block = btMatch[1];
-    // Extract text from Tj operator: (text) Tj
-    const tjRegex = /\(([^)]*)\)\s*Tj/g;
-    let tjMatch: RegExpExecArray | null = tjRegex.exec(block);
-    while (tjMatch !== null) {
-      textParts.push(tjMatch[1]);
-      tjMatch = tjRegex.exec(block);
-    }
-    // Extract text from TJ operator: [(text1) -100 (text2)] TJ
-    const tjArrayRegex = /\[([^\]]*)\]\s*TJ/g;
-    let tjArrayMatch: RegExpExecArray | null = tjArrayRegex.exec(block);
-    while (tjArrayMatch !== null) {
-      const arrayContent = tjArrayMatch[1];
-      const textRegex = /\(([^)]*)\)/g;
-      let textMatch: RegExpExecArray | null = textRegex.exec(arrayContent);
-      while (textMatch !== null) {
-        textParts.push(textMatch[1]);
-        textMatch = textRegex.exec(arrayContent);
-      }
-      tjArrayMatch = tjArrayRegex.exec(block);
-    }
-    btMatch = btEtRegex.exec(raw);
+    return {
+      text,
+      pages,
+      pageCount,
+      detectedType: "pdf",
+      needsOcr: !hasText,
+    };
+  } catch {
+    // Fallback: if pdf-parse fails, flag for OCR
+    return {
+      text: "",
+      pages: [],
+      pageCount: 0,
+      detectedType: "pdf",
+      needsOcr: true,
+    };
   }
-
-  return textParts.join(" ");
 }
 
-function extractDocx(bytes: Uint8Array): ExtractionResult {
-  // DOCX is a ZIP containing word/document.xml
-  // MVP: we do a basic extraction by finding <w:t> elements in the XML
-  // A production implementation would use mammoth or docx-parser
-  const decoder = new TextDecoder("latin1");
-  const raw = decoder.decode(bytes);
+async function extractDocx(bytes: Uint8Array): Promise<ExtractionResult> {
+  try {
+    const result = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
+    const text = result.value.trim();
+    const hasText = text.length > 0;
 
-  // Find document.xml content in the ZIP
-  const docXmlMarker = "word/document.xml";
-  const markerIdx = raw.indexOf(docXmlMarker);
-  if (markerIdx === -1) {
+    return {
+      text,
+      pages: hasText ? [{ page: 1, text }] : [],
+      pageCount: hasText ? 1 : 0,
+      detectedType: "docx",
+      needsOcr: !hasText,
+    };
+  } catch {
     return {
       text: "",
       pages: [],
@@ -180,40 +166,6 @@ function extractDocx(bytes: Uint8Array): ExtractionResult {
       needsOcr: false,
     };
   }
-
-  // Find XML content after the ZIP local header
-  // This is a simplified approach — production should use a proper ZIP parser
-  const xmlStart = raw.indexOf("<?xml", markerIdx);
-  if (xmlStart === -1) {
-    return {
-      text: "",
-      pages: [],
-      pageCount: 0,
-      detectedType: "docx",
-      needsOcr: false,
-    };
-  }
-
-  // Extract text from <w:t> elements
-  const wtRegex = /<w:t[^>]*>([^<]*)<\/w:t>/g;
-  const textParts: string[] = [];
-  const xmlChunk = raw.slice(xmlStart, xmlStart + 500000); // limit to 500KB
-  let match: RegExpExecArray | null = wtRegex.exec(xmlChunk);
-  while (match !== null) {
-    textParts.push(match[1]);
-    match = wtRegex.exec(xmlChunk);
-  }
-
-  // Add paragraph breaks
-  const text = textParts.join("");
-
-  return {
-    text,
-    pages: [{ page: 1, text }],
-    pageCount: 1,
-    detectedType: "docx",
-    needsOcr: false,
-  };
 }
 
 function extractUdf(bytes: Uint8Array): ExtractionResult {
@@ -224,6 +176,8 @@ function extractUdf(bytes: Uint8Array): ExtractionResult {
     pageCount: result.pages.length,
     detectedType: "udf",
     needsOcr: false,
+    meta: result.meta,
+    malformed: result.malformed,
   };
 }
 
