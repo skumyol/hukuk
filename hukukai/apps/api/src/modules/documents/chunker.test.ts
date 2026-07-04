@@ -49,7 +49,7 @@ describe("Document chunker — legal structure", () => {
     const maddeChunk = chunks.find((c) => c.text.includes("Madde 1"));
     expect(maddeChunk).toBeDefined();
     // The chunk should contain the Madde 1 marker (may have overlap prefix)
-    expect(maddeChunk!.text).toContain("Madde 1");
+    expect(maddeChunk?.text).toContain("Madde 1");
   });
 });
 

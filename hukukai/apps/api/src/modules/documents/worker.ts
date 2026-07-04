@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { schema, withTenantContext } from "../../db";
 import { type Chunk, chunkText } from "./chunker";
 import { getEmbeddingProvider, vectorToPg } from "./embedding";
@@ -59,6 +59,7 @@ export type StageCheckpoint = {
 };
 
 export type DocumentProcessPayload = {
+  jobId?: string;
   documentId: string;
   storageKey: string;
   mimeType?: string;
@@ -90,6 +91,7 @@ export async function processDocument(
     detectedType = detectType(bytes, mimeType);
     checkpoint.detectedType = detectedType;
     checkpoint.lastCompletedStage = "detect";
+    await persistCheckpoint(payload, checkpoint);
     logger.info(`document_process: detected type=${detectedType}`);
   } else {
     detectedType = checkpoint.detectedType ?? "unknown";
@@ -110,6 +112,7 @@ export async function processDocument(
       needsOcr: extraction.needsOcr,
     };
     checkpoint.lastCompletedStage = "extract";
+    await persistCheckpoint(payload, checkpoint);
     logger.info(
       `document_process: extracted ${extraction.text.length} chars, needsOcr=${extraction.needsOcr}`,
     );
@@ -145,6 +148,7 @@ export async function processDocument(
       logger.info("document_process: OCR not needed, skipping");
     }
     checkpoint.lastCompletedStage = "ocr";
+    await persistCheckpoint(payload, checkpoint);
   } else if (checkpoint.ocrPages) {
     ocrPages = checkpoint.ocrPages;
     ocrConfidence = checkpoint.ocrConfidence;
@@ -165,9 +169,10 @@ export async function processDocument(
       tenantId,
       documentId,
       "needs_review",
-      extraction.pageCount,
+      extraction.pageCount || ocrPages.length,
       ocrConfidence,
     );
+    return;
   }
 
   // Merge OCR text with extraction text
@@ -183,6 +188,7 @@ export async function processDocument(
     normalized = normalizeText(fullText);
     checkpoint.normalizedText = normalized;
     checkpoint.lastCompletedStage = "normalize";
+    await persistCheckpoint(payload, checkpoint);
     logger.info(`document_process: normalized to ${normalized.length} chars`);
   } else {
     normalized = checkpoint.normalizedText ?? normalizeText(fullText);
@@ -200,6 +206,7 @@ export async function processDocument(
     chunks = chunkText(normalized, { page: extraction.pages[0]?.page });
     checkpoint.chunks = chunks;
     checkpoint.lastCompletedStage = "chunk";
+    await persistCheckpoint(payload, checkpoint);
     logger.info(`document_process: chunked into ${chunks.length} chunks`);
   } else {
     chunks = checkpoint.chunks ?? chunkText(normalized);
@@ -226,6 +233,7 @@ export async function processDocument(
   const texts = chunks.map((c) => c.text);
   const embeddings = await embeddingProvider.embed(texts);
   checkpoint.lastCompletedStage = "embed";
+  await persistCheckpoint(payload, checkpoint);
   logger.info(
     `document_process: embedded ${embeddings.length} chunks with ${embeddingProvider.id}`,
   );
@@ -246,6 +254,7 @@ export async function processDocument(
         page: chunk.page ?? null,
         text: chunk.text,
         tokenCount: chunk.tokenCount,
+        tsv: sql`to_tsvector('turkish', ${chunk.text})`,
         embedding: vectorToPg(embedding),
         embeddingModelVersion: embeddingProvider.modelVersion,
         lowConfidence: lowConfidenceChunkIndices.has(chunk.chunkIndex),
@@ -265,9 +274,34 @@ export async function processDocument(
   });
 
   checkpoint.lastCompletedStage = "index";
+  await persistCheckpoint(payload, checkpoint);
   logger.info(
     `document_process: complete, document ${documentId} status=${needsReview ? "needs_review" : "ready"}`,
   );
+}
+
+async function persistCheckpoint(
+  payload: DocumentProcessPayload,
+  checkpoint: StageCheckpoint,
+): Promise<void> {
+  if (!payload.jobId) return;
+
+  await withTenantContext(payload.tenantId, async (tx) => {
+    await tx
+      .update(schema.job)
+      .set({
+        payload: {
+          documentId: payload.documentId,
+          storageKey: payload.storageKey,
+          mimeType: payload.mimeType,
+          originalFilename: payload.originalFilename,
+          tenantId: payload.tenantId,
+          checkpoint,
+        },
+        lastHeartbeatAt: new Date(),
+      })
+      .where(eq(schema.job.id, payload.jobId!));
+  });
 }
 
 async function updateDocumentStatus(

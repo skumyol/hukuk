@@ -203,6 +203,7 @@ const taskHandlers: Record<string, TaskHandler> = {
     const { processDocument } = await import("../modules/documents/worker");
     await processDocument(
       {
+        jobId: String(payload.jobId),
         documentId: String(payload.documentId),
         storageKey: String(payload.storageKey),
         mimeType: payload.mimeType as string | undefined,
