@@ -105,6 +105,15 @@ import {
   success,
   validateWithSchema,
 } from "./modules/shared/error-envelope";
+import {
+  getDecision,
+  listPinned,
+  parseListPinned,
+  pinPrecedent,
+  searchDecisions,
+  searchMevzuatHandler,
+  unpinPrecedent,
+} from "./modules/kararlar/crud";
 import { workerRegistry } from "./workers";
 
 const port = Number(process.env.PORT ?? 4000);
@@ -1082,6 +1091,149 @@ export const routes: RouteDef[] = [
           }),
         ),
       );
+    },
+  },
+  // SPEC-012 / D18 — Kararlar (İçtihat & Mevzuat)
+  {
+    method: "POST",
+    pattern: /^\/api\/kararlar\.search$/,
+    permission: "kararlar:read",
+    handler: async (req) => {
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { court?: string; keywords?: string; daire?: string; dateFrom?: string; dateTo?: string; exactPhrase?: string; page?: number }
+        | undefined;
+      if (!body?.court || !body?.keywords) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "court and keywords required"), {
+          status: 422,
+        });
+      }
+      return Response.json(
+        success(
+          await searchDecisions({
+            court: body.court as "yargitay" | "danistay" | "aym" | "emsal" | "uyusmazlik" | "bedesten",
+            keywords: body.keywords,
+            daire: body.daire,
+            dateFrom: body.dateFrom,
+            dateTo: body.dateTo,
+            exactPhrase: body.exactPhrase,
+            page: body.page,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/kararlar\.getDecision$/,
+    permission: "kararlar:read",
+    handler: async (req) => {
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { decisionId?: string; court?: string }
+        | undefined;
+      if (!body?.decisionId || !body?.court) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "decisionId and court required"), {
+          status: 422,
+        });
+      }
+      return Response.json(
+        success(
+          await getDecision({
+            decisionId: body.decisionId,
+            court: body.court as "yargitay" | "danistay" | "aym" | "emsal" | "uyusmazlik" | "bedesten",
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/kararlar\.searchMevzuat$/,
+    permission: "kararlar:read",
+    handler: async (req) => {
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { kanun?: string; madde?: string; query?: string }
+        | undefined;
+      if (!body?.kanun && !body?.madde && !body?.query) {
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "at least one of kanun, madde, or query required"),
+          { status: 422 },
+        );
+      }
+      return Response.json(
+        success(
+          await searchMevzuatHandler({
+            kanun: body.kanun,
+            madde: body.madde,
+            query: body.query,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/kararlar\.pinPrecedent$/,
+    permission: "kararlar:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | {
+            decisionId?: string;
+            court?: string;
+            daire?: string;
+            date?: string;
+            esasNo?: string;
+            kararNo?: string;
+            snippet?: string;
+            sourceUrl?: string;
+            matterId?: string;
+          }
+        | undefined;
+      if (!body?.decisionId || !body?.court || !body?.snippet) {
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "decisionId, court, and snippet required"),
+          { status: 422 },
+        );
+      }
+      return Response.json(
+        success(
+          await pinPrecedent(actor, {
+            decisionId: body.decisionId,
+            court: body.court as "yargitay" | "danistay" | "aym" | "emsal" | "uyusmazlik" | "bedesten",
+            daire: body.daire,
+            date: body.date,
+            esasNo: body.esasNo,
+            kararNo: body.kararNo,
+            snippet: body.snippet,
+            sourceUrl: body.sourceUrl,
+            matterId: body.matterId,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/kararlar\.listPinned$/,
+    permission: "kararlar:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(
+        success(await listPinned(actor, parseListPinned(paramsObject(req)))),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/kararlar\.unpinPrecedent$/,
+    permission: "kararlar:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const id = (body as Record<string, unknown>).id;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await unpinPrecedent(actor, String(id))));
     },
   },
 ];

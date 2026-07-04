@@ -369,6 +369,60 @@ export type AuditEvent = {
   rowHash?: string;
 };
 
+// SPEC-012 / D18 — Kararlar (İçtihat & Mevzuat)
+
+export type CourtSource =
+  | "yargitay"
+  | "danistay"
+  | "aym"
+  | "emsal"
+  | "uyusmazlik"
+  | "bedesten";
+
+export type LegalDecision = {
+  id: string;
+  court: CourtSource;
+  daire?: string;
+  date?: string;
+  esasNo?: string;
+  kararNo?: string;
+  snippet: string;
+  url?: string;
+};
+
+export type DecisionText = {
+  id: string;
+  court: CourtSource;
+  markdown: string;
+  url?: string;
+};
+
+export type LegislationText = {
+  title: string;
+  articleNo?: string;
+  text: string;
+  versionLabel?: string;
+  sourceUrl?: string;
+  fetchedAt: ISODateTime;
+  staleWarning?: boolean;
+};
+
+export type PinnedPrecedent = {
+  id: UUID;
+  tenantId: UUID;
+  matterId?: UUID;
+  decisionId: string;
+  court: CourtSource;
+  daire?: string;
+  date?: string;
+  esasNo?: string;
+  kararNo?: string;
+  snippet: string;
+  sourceUrl?: string;
+  pinnedByUserId: UUID;
+  createdAt: ISODateTime;
+};
+
 // SPEC-006 — Auth types
 export type JwtClaims = {
   sub: string;

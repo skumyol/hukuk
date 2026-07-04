@@ -22,6 +22,8 @@ export type PermissionScope =
   | "document:read"
   | "document:write"
   | "document:export"
+  | "kararlar:read"
+  | "kararlar:write"
   | "user:manage"
   | "admin:*";
 
@@ -467,6 +469,48 @@ export const routeRegistry: RouteContract[] = [
     pattern: /^\/api\/document\.batchCommit$/,
     permission: "matter:write",
     requestSchema: schemas.batchDocumentCommitSchema,
+  },
+  // SPEC-012 / D18 — Kararlar (İçtihat & Mevzuat)
+  {
+    method: "kararlar.search",
+    httpMethod: "POST",
+    pattern: /^\/api\/kararlar\.search$/,
+    permission: "kararlar:read",
+    requestSchema: schemas.kararlarSearchRequestSchema,
+  },
+  {
+    method: "kararlar.getDecision",
+    httpMethod: "POST",
+    pattern: /^\/api\/kararlar\.getDecision$/,
+    permission: "kararlar:read",
+    requestSchema: schemas.kararlarGetDecisionRequestSchema,
+  },
+  {
+    method: "kararlar.searchMevzuat",
+    httpMethod: "POST",
+    pattern: /^\/api\/kararlar\.searchMevzuat$/,
+    permission: "kararlar:read",
+    requestSchema: schemas.kararlarSearchMevzuatRequestSchema,
+  },
+  {
+    method: "kararlar.pinPrecedent",
+    httpMethod: "POST",
+    pattern: /^\/api\/kararlar\.pinPrecedent$/,
+    permission: "kararlar:write",
+    requestSchema: schemas.kararlarPinPrecedentRequestSchema,
+  },
+  {
+    method: "kararlar.listPinned",
+    httpMethod: "GET",
+    pattern: /^\/api\/kararlar\.listPinned$/,
+    permission: "kararlar:read",
+    requestSchema: schemas.kararlarListPinnedRequestSchema,
+  },
+  {
+    method: "kararlar.unpinPrecedent",
+    httpMethod: "POST",
+    pattern: /^\/api\/kararlar\.unpinPrecedent$/,
+    permission: "kararlar:write",
   },
 ];
 

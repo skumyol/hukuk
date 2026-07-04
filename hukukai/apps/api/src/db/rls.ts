@@ -40,6 +40,7 @@ export const TENANT_OWNED_TABLES = [
   "enforcement_file",
   "ledger_account",
   "ledger_entry",
+  "pinned_precedent",
 ] as const;
 
 // Global tables with NO RLS (SPEC-001 §6.12)

@@ -5,5 +5,5 @@ export const kararlarModule: ApiModuleDescriptor = {
   specs: ["SPEC-012"],
   summary:
     "Yargi MCP and mevzuat tooling for public legal source retrieval, freshness stamps, and precedent pinning.",
-  status: "scaffold",
+  status: "wip",
 };

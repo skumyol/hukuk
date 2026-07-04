@@ -25,6 +25,8 @@ export type PermissionScope =
   | "document:read"
   | "document:write"
   | "document:export"
+  | "kararlar:read"
+  | "kararlar:write"
   | "user:manage"
   | "admin:*";
 
@@ -50,6 +52,8 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "document:read",
     "document:write",
     "document:export",
+    "kararlar:read",
+    "kararlar:write",
     "user:manage",
   ],
   avukat: [
@@ -69,6 +73,8 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "document:read",
     "document:write",
     "document:export",
+    "kararlar:read",
+    "kararlar:write",
   ],
   katip: [
     "client:read",
@@ -82,6 +88,7 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "notification:read",
     "document:read",
     "document:write",
+    "kararlar:read",
   ],
   stajyer: [
     "client:read",
@@ -92,8 +99,9 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "note:write",
     "notification:read",
     "document:read",
+    "kararlar:read",
   ],
-  muhasebe: ["matter:read", "finance:read", "finance:write", "notification:read", "document:read"],
+  muhasebe: ["matter:read", "finance:read", "finance:write", "notification:read", "document:read", "kararlar:read"],
 };
 
 export function hasPermission(claims: JwtClaims, scope: PermissionScope): boolean {

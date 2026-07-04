@@ -405,3 +405,52 @@ export const batchDocumentCommitSchema = z.object({
     .min(1)
     .max(200),
 });
+
+// SPEC-012 / D18 — Kararlar (İçtihat & Mevzuat)
+
+const courtSourceEnum = z.enum([
+  "yargitay",
+  "danistay",
+  "aym",
+  "emsal",
+  "uyusmazlik",
+  "bedesten",
+]);
+
+export const kararlarSearchRequestSchema = z.object({
+  court: courtSourceEnum,
+  keywords: z.string().min(1),
+  daire: z.string().optional(),
+  dateFrom: z.string().optional(),
+  dateTo: z.string().optional(),
+  exactPhrase: z.string().optional(),
+  page: z.number().int().min(1).optional(),
+});
+
+export const kararlarGetDecisionRequestSchema = z.object({
+  decisionId: z.string().min(1),
+  court: courtSourceEnum,
+});
+
+export const kararlarSearchMevzuatRequestSchema = z.object({
+  kanun: z.string().optional(),
+  madde: z.string().optional(),
+  query: z.string().optional(),
+});
+
+export const kararlarPinPrecedentRequestSchema = z.object({
+  decisionId: z.string().min(1),
+  court: courtSourceEnum,
+  daire: z.string().optional(),
+  date: z.string().optional(),
+  esasNo: z.string().optional(),
+  kararNo: z.string().optional(),
+  snippet: z.string().min(1),
+  sourceUrl: z.string().optional(),
+  matterId: uuidSchema.optional(),
+});
+
+export const kararlarListPinnedRequestSchema = listParamsSchema.extend({
+  matterId: uuidSchema.optional(),
+  court: courtSourceEnum.optional(),
+});

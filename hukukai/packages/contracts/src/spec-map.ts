@@ -18,7 +18,7 @@ export type SpecId =
   | "SPEC-017"
   | "SPEC-018";
 
-export type ImplementationStatus = "scaffold" | "blocked_legal" | "blocked_signoff" | "deferred";
+export type ImplementationStatus = "scaffold" | "wip" | "active" | "blocked_legal" | "blocked_signoff" | "deferred";
 
 export type SpecCodeMap = {
   spec: SpecId;
@@ -112,7 +112,7 @@ export const specCodeMap: SpecCodeMap[] = [
     title: "Agent tools & MCP",
     docPath: "docs/specs/012-agent-tools-mcp.md",
     ownerPaths: ["apps/api/src/modules/ai", "apps/api/src/modules/kararlar"],
-    status: "scaffold",
+    status: "wip",
   },
   {
     spec: "SPEC-013",

@@ -4,18 +4,22 @@ import type {
   Client,
   ClientKind,
   CourtFile,
+  CourtSource,
   Deadline,
   DeadlineConfirmation,
   DeadlineSource,
+  DecisionText,
   Hearing,
   Job,
   JobKind,
   JobStatus,
   JudicialBranch,
   JwtClaims,
+  LegalDecision,
   LedgerAccount,
   LedgerEntry,
   LedgerEntryType,
+  LegislationText,
   LoginResult,
   Matter,
   MatterKind,
@@ -24,6 +28,7 @@ import type {
   NoteType,
   Notification,
   NotificationPref,
+  PinnedPrecedent,
   Party,
   PartyRole,
   Task,
@@ -767,6 +772,70 @@ export const mockDashboard: DashboardResponse = {
   recentMatters: [],
   jobs: [],
 };
+
+// SPEC-012 / D18 — Kararlar (İçtihat & Mevzuat)
+
+export type KararlarSearchRequest = {
+  court: CourtSource;
+  keywords: string;
+  daire?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  exactPhrase?: string;
+  page?: number;
+};
+
+export type KararlarSearchResponse = {
+  items: LegalDecision[];
+  total?: number;
+  page: number;
+};
+
+export type KararlarGetDecisionRequest = {
+  decisionId: string;
+  court: CourtSource;
+};
+
+export type KararlarGetDecisionResponse = DecisionText;
+
+export type KararlarSearchMevzuatRequest = {
+  kanun?: string;
+  madde?: string;
+  query?: string;
+};
+
+export type KararlarSearchMevzuatResponse = LegislationText;
+
+export type KararlarPinPrecedentRequest = {
+  decisionId: string;
+  court: CourtSource;
+  daire?: string;
+  date?: string;
+  esasNo?: string;
+  kararNo?: string;
+  snippet: string;
+  sourceUrl?: string;
+  matterId?: string;
+};
+
+export type KararlarPinPrecedentResponse = {
+  id: string;
+  pinned: true;
+  createdAt: string;
+};
+
+export type KararlarListPinnedRequest = ListParams & {
+  matterId?: string;
+  court?: CourtSource;
+};
+
+export type KararlarListPinnedResponse = Page<PinnedPrecedent>;
+
+export type KararlarUnpinPrecedentRequest = {
+  id: string;
+};
+
+export type KararlarUnpinPrecedentResponse = { deleted: true };
 
 export * from "./route-registry";
 export * from "./schemas";
