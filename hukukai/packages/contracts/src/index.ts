@@ -646,7 +646,7 @@ export type BatchDocumentFile = {
 };
 
 export type BatchDocumentImportRequest = {
-  matterId?: string;
+  matterId: string;
   files: BatchDocumentFile[];
 };
 
@@ -670,7 +670,7 @@ export type BatchDocumentImportResponse = {
 
 export type BatchDocumentCommitRequest = {
   batchId: string;
-  matterId?: string;
+  matterId: string;
   commits: { documentId: string; sha256: string }[];
 };
 

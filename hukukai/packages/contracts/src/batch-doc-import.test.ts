@@ -13,11 +13,11 @@ describe("Batch document import — Zod schema validation", () => {
     expect(result.success).toBe(true);
   });
 
-  test("accepts valid batch import request without matterId (unfiled inbox)", () => {
+  test("rejects batch import request without matterId", () => {
     const result = batchDocumentImportSchema.safeParse({
       files: [{ filename: "dilekçe.pdf", mime: "application/pdf", byteSize: 1024 }],
     });
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
   });
 
   test("rejects empty files array", () => {
@@ -73,12 +73,12 @@ describe("Batch document commit — Zod schema validation", () => {
     expect(result.success).toBe(true);
   });
 
-  test("accepts batch commit without matterId", () => {
+  test("rejects batch commit without matterId", () => {
     const result = batchDocumentCommitSchema.safeParse({
       batchId: "batch-456",
       commits: [{ documentId: "550e8400-e29b-41d4-a716-446655440001", sha256: "a".repeat(64) }],
     });
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
   });
 
   test("rejects empty commits array", () => {

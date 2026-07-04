@@ -368,7 +368,7 @@ export const citationListRequestSchema = listParamsSchema.extend({
 
 // SPEC-011 §5 — Batch document import
 export const batchDocumentImportSchema = z.object({
-  matterId: uuidSchema.optional(),
+  matterId: uuidSchema,
   files: z
     .array(
       z.object({
@@ -383,7 +383,7 @@ export const batchDocumentImportSchema = z.object({
 
 export const batchDocumentCommitSchema = z.object({
   batchId: z.string().min(1),
-  matterId: uuidSchema.optional(),
+  matterId: uuidSchema,
   commits: z
     .array(
       z.object({
