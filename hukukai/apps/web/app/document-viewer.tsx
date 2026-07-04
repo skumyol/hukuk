@@ -5,7 +5,6 @@ import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 import type { CitationSpanItem } from "@hukukai/contracts";
-import { fetchCitations, fetchPresignDownload } from "./document-viewer-api";
 
 // Configure PDF.js worker — use CDN matching installed pdfjs-dist version
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
@@ -14,48 +13,22 @@ type DocumentViewerProps = {
   documentId: string;
   initialPage?: number;
   highlightSnippet?: string;
+  initialDownloadUrl?: string;
+  initialCitations?: CitationSpanItem[];
 };
 
 export function DocumentViewer({
   documentId,
   initialPage = 1,
   highlightSnippet,
+  initialDownloadUrl,
+  initialCitations = [],
 }: DocumentViewerProps) {
   const [numPages, setNumPages] = useState<number | null>(null);
   const [pageNumber, setPageNumber] = useState(initialPage);
-  const [fileUrl, setFileUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [citations, setCitations] = useState<CitationSpanItem[]>([]);
+  const [fileUrl] = useState<string | null>(initialDownloadUrl ?? null);
+  const [citations] = useState<CitationSpanItem[]>(initialCitations);
   const [searchText, setSearchText] = useState(highlightSnippet ?? "");
-
-  // Fetch presigned download URL
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setFileUrl(null);
-
-    fetchPresignDownload(documentId).then((result) => {
-      if (cancelled) return;
-      if (!result) {
-        setError("Belge yüklenemedi. Yetki eksik veya belge bulunamadı.");
-        setLoading(false);
-        return;
-      }
-      setFileUrl(result.downloadUrl);
-      setLoading(false);
-    });
-
-    fetchCitations(documentId).then((items) => {
-      if (cancelled) return;
-      setCitations(items);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [documentId]);
 
   // Reset page when document changes
   useEffect(() => {
@@ -110,26 +83,10 @@ export function DocumentViewer({
     [citations],
   );
 
-  if (loading) {
-    return (
-      <div className="viewer-loading">
-        <p>Belge yükleniyor…</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="viewer-error">
-        <p>{error}</p>
-      </div>
-    );
-  }
-
   if (!file) {
     return (
       <div className="viewer-error">
-        <p>Belge içeriği alınamadı.</p>
+        <p>Belge yüklenemedi. Yetki eksik veya belge bulunamadı.</p>
       </div>
     );
   }
