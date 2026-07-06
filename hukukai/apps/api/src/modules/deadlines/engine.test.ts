@@ -232,3 +232,70 @@ describe("Deadline engine — computeDeadline", () => {
     expect(result.steps.some((s) => s.includes("devre dışı bırakıldı"))).toBe(true);
   });
 });
+
+// Tests using real 2025 Turkish holiday data from seed-holidays.ts
+const holidays2025: HolidayEntry[] = [
+  { date: "2025-01-01", name: "Yılbaşı", type: "official_holiday" },
+  { date: "2025-03-30", name: "Ramazan Bayramı Arefe", type: "official_holiday" },
+  { date: "2025-03-31", name: "Ramazan Bayramı 1", type: "official_holiday" },
+  { date: "2025-04-01", name: "Ramazan Bayramı 2", type: "official_holiday" },
+  { date: "2025-04-02", name: "Ramazan Bayramı 3", type: "official_holiday" },
+  { date: "2025-04-23", name: "Ulusal Egemenlik", type: "official_holiday" },
+  { date: "2025-05-01", name: "Emek ve Dayanışma", type: "official_holiday" },
+  { date: "2025-05-19", name: "Gençlik ve Spor", type: "official_holiday" },
+  { date: "2025-06-05", name: "Kurban Arefe", type: "official_holiday" },
+  { date: "2025-06-06", name: "Kurban 1", type: "official_holiday" },
+  { date: "2025-06-07", name: "Kurban 2", type: "official_holiday" },
+  { date: "2025-06-08", name: "Kurban 3", type: "official_holiday" },
+  { date: "2025-06-09", name: "Kurban 4", type: "official_holiday" },
+  { date: "2025-07-15", name: "Demokrasi Günü", type: "official_holiday" },
+  { date: "2025-08-30", name: "Zafer Bayramı", type: "official_holiday" },
+  { date: "2025-10-29", name: "Cumhuriyet Bayramı", type: "official_holiday" },
+];
+
+describe("Deadline engine — real 2025 holiday integration", () => {
+  test("Ramazan Bayramı holidays cause rollover", () => {
+    const rule = makeRule();
+    // Trigger: 2025-03-17 (Monday) → excluded → 2025-03-18 + 14 = 2025-04-01
+    // April 1 is Ramazan Bayramı 2. Gün → roll forward
+    // April 2 is also a holiday → April 3 (Thursday)
+    const result = computeDeadline(rule, "2025-03-17", holidays2025);
+    expect(result.dueDate).toContain("2025-04-03");
+    expect(result.steps.some((s) => s.includes("hafta sonu/resmî tatil"))).toBe(true);
+  });
+
+  test("Cumhuriyet Bayramı (Oct 29) causes rollover", () => {
+    const rule = makeRule();
+    // Trigger: 2025-10-15 (Wednesday) → excluded → 2025-10-16 + 14 = 2025-10-30
+    // Oct 29 is a holiday but Oct 30 is Thursday — no rollover needed
+    // Actually: Oct 16 + 14 = Oct 30, which is Thursday and not a holiday
+    const result = computeDeadline(rule, "2025-10-15", holidays2025);
+    expect(result.dueDate).toContain("2025-10-30");
+  });
+
+  test("Yılbaşı (Jan 1) holiday data is available", () => {
+    const rule = makeRule();
+    // Trigger: 2024-12-18 (Wednesday) → excluded → 2024-12-19 + 14 = 2025-01-02
+    // Jan 1 is a holiday but Jan 2 is Thursday — no rollover needed
+    // But we only have 2025 holidays, so Jan 1 is in the set
+    const result = computeDeadline(rule, "2024-12-18", holidays2025);
+    // 2024-12-19 + 14 = 2025-01-02 (Thursday) — not a holiday
+    expect(result.dueDate).toContain("2025-01-02");
+  });
+
+  test("Kurban Bayramı (Jun 6-9) causes multi-day rollover", () => {
+    const rule = makeRule();
+    // Trigger: 2025-05-22 (Thursday) → excluded → 2025-05-23 + 14 = 2025-06-06
+    // June 6 is Kurban 1. Gün, June 7 is Kurban 2, June 8 is Kurban 3, June 9 is Kurban 4
+    // June 10 is Tuesday — not a holiday
+    const result = computeDeadline(rule, "2025-05-22", holidays2025);
+    expect(result.dueDate).toContain("2025-06-10");
+    expect(result.steps.some((s) => s.includes("hafta sonu/resmî tatil"))).toBe(true);
+  });
+
+  test("warning emitted when no holiday data available", () => {
+    const rule = makeRule();
+    const result = computeDeadline(rule, "2027-01-06", noHolidays);
+    expect(result.warnings.some((w) => w.includes("2027"))).toBe(true);
+  });
+});

@@ -9,6 +9,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { appUser, tenant } from "./identity";
@@ -111,6 +112,7 @@ export const legalHolidayCalendar = pgTable(
   (t) => ({
     dateIdx: index("legal_holiday_calendar_date_idx").on(t.date),
     yearTypeIdx: index("legal_holiday_calendar_year_type_idx").on(t.year, t.type),
+    dateUnique: unique("legal_holiday_calendar_date_unique").on(t.date),
   }),
 );
 
