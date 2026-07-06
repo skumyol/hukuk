@@ -941,6 +941,89 @@ export type AiMaskPreviewResponse = {
   thresholdPassed: boolean;
 };
 
+// --- SPEC-014 §10 — Template CRUD ---
+
+export type TemplateItem = {
+  id: string;
+  tenantId: string | null;
+  name: string;
+  category: string;
+  body: string;
+  variables: Record<string, unknown>;
+  jurisdiction?: string;
+  version: number;
+  isActive: boolean;
+  lawyerReviewed: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TemplateListRequest = ListParams & {
+  category?: string;
+  isActive?: boolean;
+};
+
+export type TemplateListResponse = Page<TemplateItem>;
+
+export type TemplateGetRequest = {
+  id: string;
+};
+
+export type TemplateGetResponse = TemplateItem;
+
+export type TemplateCreateRequest = {
+  name: string;
+  category: string;
+  body: string;
+  variables?: Record<string, unknown>;
+  jurisdiction?: string;
+};
+
+export type TemplateCreateResponse = TemplateItem;
+
+export type TemplateUpdateRequest = {
+  id: string;
+  name?: string;
+  category?: string;
+  body?: string;
+  variables?: Record<string, unknown>;
+  jurisdiction?: string;
+  isActive?: boolean;
+};
+
+export type TemplateUpdateResponse = TemplateItem;
+
+export type TemplateCloneRequest = {
+  sourceId: string;
+  name: string;
+};
+
+export type TemplateCloneResponse = TemplateItem;
+
+export type TemplateRenderRequest = {
+  templateId: string;
+  matterId?: string;
+  bindings?: Record<string, string>;
+};
+
+export type TemplateRenderResponse = {
+  filled: string;
+  missing: string[];
+  aiSections: string[];
+};
+
+export type TemplateExportRequest = {
+  templateId: string;
+  format: "docx" | "pdf" | "udf";
+  matterId?: string;
+  bindings?: Record<string, string>;
+};
+
+export type TemplateExportResponse = {
+  jobId: string;
+  status: "queued";
+};
+
 // --- SPEC-013 — Deadline engine ---
 
 export type DeadlineComputeRequest = {

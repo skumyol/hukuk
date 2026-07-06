@@ -490,6 +490,53 @@ export const aiMaskPreviewRequestSchema = z.object({
   matterId: uuidSchema.optional(),
 });
 
+// SPEC-014 §10 — Template CRUD APIs
+
+export const templateListRequestSchema = listParamsSchema.extend({
+  category: z.string().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const templateGetRequestSchema = z.object({
+  id: uuidSchema,
+});
+
+export const templateCreateRequestSchema = z.object({
+  name: z.string().min(1),
+  category: z.string().min(1),
+  body: z.string().min(1),
+  variables: z.record(z.string(), z.unknown()).optional(),
+  jurisdiction: z.string().optional(),
+});
+
+export const templateUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  name: z.string().optional(),
+  category: z.string().optional(),
+  body: z.string().optional(),
+  variables: z.record(z.string(), z.unknown()).optional(),
+  jurisdiction: z.string().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const templateCloneRequestSchema = z.object({
+  sourceId: uuidSchema,
+  name: z.string().min(1),
+});
+
+export const templateRenderRequestSchema = z.object({
+  templateId: uuidSchema,
+  matterId: uuidSchema.optional(),
+  bindings: z.record(z.string(), z.string()).optional(),
+});
+
+export const templateExportRequestSchema = z.object({
+  templateId: uuidSchema,
+  format: z.enum(["docx", "pdf", "udf"]),
+  matterId: uuidSchema.optional(),
+  bindings: z.record(z.string(), z.string()).optional(),
+});
+
 // SPEC-013 — Deadline engine
 
 const jurisdictionEnum = z.enum(["HMK", "CMK", "IYUK", "IIK", "custom"]);

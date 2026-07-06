@@ -26,6 +26,8 @@ export type PermissionScope =
   | "kararlar:write"
   | "ai:read"
   | "ai:write"
+  | "templates:read"
+  | "templates:write"
   | "user:manage"
   | "admin:*";
 
@@ -587,6 +589,56 @@ export const routeRegistry: RouteContract[] = [
     pattern: /^\/api\/ai\.mask\.preview$/,
     permission: "ai:write",
     requestSchema: schemas.aiMaskPreviewRequestSchema,
+  },
+  // SPEC-014 §10 — Template CRUD
+  {
+    method: "template.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/template\.list$/,
+    permission: "templates:read",
+    requestSchema: schemas.templateListRequestSchema,
+  },
+  {
+    method: "template.get",
+    httpMethod: "GET",
+    pattern: /^\/api\/template\.get$/,
+    permission: "templates:read",
+    requestSchema: schemas.templateGetRequestSchema,
+  },
+  {
+    method: "template.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/template\.create$/,
+    permission: "templates:write",
+    requestSchema: schemas.templateCreateRequestSchema,
+  },
+  {
+    method: "template.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/template\.update$/,
+    permission: "templates:write",
+    requestSchema: schemas.templateUpdateRequestSchema,
+  },
+  {
+    method: "template.clone",
+    httpMethod: "POST",
+    pattern: /^\/api\/template\.clone$/,
+    permission: "templates:write",
+    requestSchema: schemas.templateCloneRequestSchema,
+  },
+  {
+    method: "template.render",
+    httpMethod: "POST",
+    pattern: /^\/api\/template\.render$/,
+    permission: "templates:read",
+    requestSchema: schemas.templateRenderRequestSchema,
+  },
+  {
+    method: "template.export",
+    httpMethod: "POST",
+    pattern: /^\/api\/template\.export$/,
+    permission: "templates:read",
+    requestSchema: schemas.templateExportRequestSchema,
   },
 ];
 
