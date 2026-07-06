@@ -221,6 +221,23 @@ Later money calculators:
 
 - Official-source validation for every seeded deadline rule.
 - Exact adli tatil/çalışmaya ara verme edge cases for each jurisdiction and procedure.
-- Annual holiday calendar maintenance process.
+- ~~Annual holiday calendar maintenance process.~~ **Resolved:** iCal sync via Graphile Worker fetches Google Calendar `tr.turkish#holiday` feed weekly; static seed remains as dev/offline fallback.
 - Money calculator details: day-count basis, partial-payment allocation order, tariff source ingestion, and update ownership.
 - Admin UI rollout sequence after backend rules are fixture-tested.
+
+## 10. Implementation Status
+
+**Deadline v0 — implemented:**
+- 15 versioned legal deadline rules seeded (HMK, CMK, İYUK, İİK) with `requires_lawyer_review=true`
+- Pure date-math engine: trigger-day exclusion, weekend/holiday rollover, judicial vacation policies (HMK/İYUK/CMK/İİK extensions)
+- API routes: `deadline.compute`, `deadline.createFromComputation`, `deadline.override`, `legalRule.list`, `holiday.list`
+- Minimal UI compute panel with jurisdiction/rule selection and persist-as-needs-review
+- 19 engine tests + 14 contract schema tests
+- Turkish official holidays 2025-2026 seeded (36 entries: fixed, religious per Diyanet, judicial vacation markers)
+- iCal-based holiday sync via Graphile Worker (`holiday_sync` system-level job, weekly scheduling, `POST /api/holiday.sync` manual trigger, pure iCal parser with 10 tests)
+
+**Remaining (blocked on lawyer sign-off):**
+- 20-50 lawyer-approved fixture scenarios for production use
+- Official-source validation for every seeded rule
+- Money calculators (faiz, harç, gider avansı, AAÜT)
+- Admin UI for rule/tariff/calendar management
