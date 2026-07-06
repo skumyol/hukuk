@@ -136,3 +136,26 @@ jobs:
       - name: Contract tests
         working-directory: hukukai
         run: bun run test:contracts
+
+  ai-eval:
+    name: AI Eval Harness (SPEC-017)
+    runs-on: ubuntu-latest
+    needs: lint-typecheck-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        working-directory: hukukai
+        run: bun install
+
+      - name: Run AI eval suite
+        working-directory: hukukai
+        run: bun test apps/api/src/modules/ai/eval-runner.test.ts
+        env:
+          LLM_PROVIDER: stub
+          EMBEDDING_PROVIDER: stub
+          RERANKER_PROVIDER: stub

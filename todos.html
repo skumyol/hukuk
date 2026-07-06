@@ -69,7 +69,7 @@
       <li><span class="tag blocked">sign-off</span> AI: DeepSeek per data class (China API public-only, EU/self-host private); ship local-helper in MVP?; NER bar <span class="ref">(ADR-005)</span></li>
       <li><span class="tag blocked">legal</span> KVKK processing/transfer-basis taxonomy: explicit consent where required, but also standard contracts/safeguards and processor registry <span class="ref">(SPEC-001, ADR-005)</span></li>
       <li><span class="tag blocked">legal</span> VERBİS registration applicability — confirm with counsel <span class="ref">(launch-blockers L1)</span></li>
-      <li><span class="tag blocked">lawyer</span> Waiting for avukat answers: süre/calculator rules and dilekçe template priorities <span class="ref">(product/*.md)</span></li>
+      <li><span class="tag wip">lawyer draft</span> Avukat draft received for süre/calculator rules and dilekçe priorities; implementation starts with deadline engine v0, while production legal approval still requires official-source validation and fixture scenarios <span class="ref">(product/*.md, SPEC-013/014)</span></li>
     </ul>
   </section>
 
@@ -104,7 +104,7 @@
       <li><span class="tag done">done</span> Deadlines carry <code>source</code> + <code>confirmation</code>; manual entries are confirmed, UYAP/UETS/AI entries start as needs-review <span class="ref">(L4)</span></li>
       <li><span class="tag done">done</span> Notes API (<code>note.add</code>, <code>note.list</code>) with legal_source vs operational types; audit writes <span class="ref">(SPEC-001 §6.5)</span></li>
       <li><span class="tag done">done</span> Fee/Expense ledger in <strong>bigint kuruş</strong> — account create, entry add (fee/expense/collection/adjustment), entry list, derived balance; Finans tab wired with live data <span class="ref">(ADR-007)</span></li>
-      <li><span class="tag blocked">lawyer</span> Deadline (süre) engine + legal calculators (harç/masraf/faiz/vekalet) — deterministic; blocked on lawyer rule/tariff fixtures <span class="ref">(D31, SPEC-013)</span></li>
+      <li><span class="tag wip">in progress</span> Deadline (süre) engine v0 — deterministic, versioned, draft lawyer fixtures, compute/persist split, structured override assumptions; money calculators follow later <span class="ref">(D31, SPEC-013)</span></li>
       <li><span class="tag done">done</span> Minimal web login/logout: <code>/login</code> exchanges a Kratos session token for API JWT cookies; app shell can clear the session <span class="ref">(SPEC-006)</span></li>
       <li><span class="tag done">done</span> Web route protection redirects app routes to <code>/login</code> unless a session cookie, dev access token, or explicit mock mode is present <span class="ref">(SPEC-006, SPEC-018)</span></li>
       <li><span class="tag done">done</span> Web dashboard consumes <code>dashboard.summary</code> through a server-side API adapter using <code>hukukai_access_token</code> or <code>HUKUKAI_DEV_ACCESS_TOKEN</code> <span class="ref">(L9, SPEC-018)</span></li>
@@ -151,15 +151,25 @@
     <div class="slice-head"><h2>Slice 4 — AI Workspace</h2><span class="layers">L7 · RAG + verification</span></div>
     <p class="goal">Sourced, verified answers — not a chat toy.</p>
     <ul>
-      <li><span class="tag todo">todo</span> Retrieval: query transform → hybrid (top ~50, RRF) → <strong>multilingual reranker → top-5</strong> <span class="ref">(SPEC-004 §5)</span></li>
-      <li><span class="tag todo">todo</span> <strong>PII masking gateway</strong> (NER + regex) before any external private-data call <span class="ref">(ADR-005)</span></li>
-      <li><span class="tag todo">todo</span> Processing/transfer-basis gate: provider, region, processor, policy version, consent when applicable <span class="ref">(SPEC-001, SPEC-004)</span></li>
-      <li><span class="tag todo">todo</span> Provider adapter (<strong>DeepSeek default</strong>); route by data class and legal basis; local-helper for sensitive <span class="ref">(D17, ADR-005)</span></li>
-      <li><span class="tag todo">todo</span> Agent + tools/MCP via TS AI SDK; ToolValidator; token budget <span class="ref">(SPEC-012)</span></li>
-      <li><span class="tag todo">todo</span> Programmatic citations + claim/number/date verification + answer contract <span class="ref">(SPEC-004 §8–9)</span></li>
-      <li><span class="tag todo">todo</span> <strong>Eval harness + golden Turkish-legal QA set</strong> — CI metric gate <span class="ref">(SPEC-017)</span></li>
-      <li><span class="tag blocked">lawyer</span> Dilekçe templates: variable fill + AI sections + DOCX/PDF/<strong>UDF</strong> export; system templates blocked on lawyer catalog review <span class="ref">(SPEC-014)</span></li>
-      <li><span class="tag todo">todo</span> <code>AiRun</code> provenance: provider, model, region, masked, data_class, confidence</li>
+      <li><span class="tag done">done</span> Retrieval: hybrid FTS+vector retrieve with RRF fusion; public precedent retrieval from <code>pinned_precedent</code> integrated into RRF <span class="ref">(SPEC-004 §5)</span></li>
+      <li><span class="tag done">done</span> <strong>PII masking gateway</strong> — two-stage: regex (TCKN, IBAN, phone, email, VKN, plate, passport) + async NER via Ollama local model; confidence scoring with NER availability check; threshold gate (0.85) routes to local-only when NER unavailable and names detected <span class="ref">(ADR-005, SPEC-004 §6)</span></li>
+      <li><span class="tag done">done</span> Processing/transfer-basis gate: basis check with consent flow, region routing enforced (non_eu rejected for private data) <span class="ref">(SPEC-001, SPEC-004 §6b)</span></li>
+      <li><span class="tag done">done</span> Provider adapter with centralized registry; route by data class and legal basis; stub fallback; error handling with graceful degradation <span class="ref">(D17, ADR-005)</span></li>
+      <li><span class="tag wip">scaffold</span> Agent + tools/MCP — scaffold with typed interfaces; ToolValidator implemented; multi-turn agent flow deferred <span class="ref">(SPEC-012, D33)</span></li>
+      <li><span class="tag done">done</span> Programmatic citations + claim/number/date verification + answer contract — raised overlap threshold (0.15), bigram-enhanced Jaccard, Turkish number normalization, confidence-gated accept/warn/reject <span class="ref">(SPEC-004 §8–9)</span></li>
+      <li><span class="tag done">done</span> <strong>Eval harness</strong> — real pipeline execution via <code>aiAsk</code>, 20+ golden cases, metrics (retrieval recall, citation correctness, hallucination, refusal calibration, number accuracy), CI gate via <code>eval:run</code> CLI <span class="ref">(SPEC-017)</span></li>
+      <li><span class="tag done">done</span> Streaming — <code>aiAskStream</code> generator + SSE route <code>ai.ask.stream</code> with text/done/error deltas <span class="ref">(SPEC-004 §11)</span></li>
+      <li><span class="tag done">done</span> Audit events for <code>ai.ask</code>, <code>ai.run.list</code>, <code>ai.run.get</code> — all AI actions audited <span class="ref">(SPEC-004 §10)</span></li>
+      <li><span class="tag done">done</span> <code>AiRun</code> provenance: provider, model, region, masked, data_class, confidence, processing_basis_id, consent_id persisted per run <span class="ref">(SPEC-004 §10)</span></li>
+      <li><span class="tag done">done</span> Matter AI page — <code>MatterAiChat</code> client component with SSE streaming, verification badges, confidence display <span class="ref">(SPEC-018)</span></li>
+      <li><span class="tag done">done</span> Prompt assembly extracted to <code>prompt-assembly.ts</code> module — system prompt with masking note, context formatting with chunk metadata <span class="ref">(SPEC-004 §7)</span></li>
+      <li><span class="tag todo">todo</span> <strong>Masking preview &amp; avukat consent</strong> — pre-flight <code>ai.mask.preview</code> route returns detected PII types/counts + masked text preview before LLM call; UI shows masking plan for avukat verification before confirming send <span class="ref">(SPEC-004 §6c — new)</span></li>
+      <li><span class="tag wip">draft</span> Dilekçe templates: first 5-template draft set identified; scaffold metadata/renderer, keep HukukAI system templates <code>lawyer_reviewed=false</code> until samples are reviewed; SPEC-014 updated with risk levels (<code>low</code>|<code>medium</code>|<code>high</code>), structured <code>schema</code> JSONB (sections, recipientType, tone, legalReviewRequired), 3-layer prompt architecture (master → template-specific → data extraction), and export pipeline spec (DOCX/PDF/UDF via async <code>JobKind="export"</code>) <span class="ref">(SPEC-014)</span></li>
+      <li><span class="tag todo">todo</span> Template CRUD APIs + Zod contracts — <code>template.list/get/create/update/clone/render/export</code> routes with RLS, audit writes, system-vs-tenant scoping <span class="ref">(SPEC-014 §10)</span></li>
+      <li><span class="tag todo">todo</span> 3-layer prompt architecture implementation — <code>petition-prompts.ts</code> with Layer A (static master), Layer B (dynamic from <code>schema</code> + <code>variables</code>), Layer C (fixed extraction); <code>draftPetition()</code> function wired to AI orchestrator with risk-level routing <span class="ref">(SPEC-014 §5)</span></li>
+      <li><span class="tag todo">todo</span> DOCX/PDF/UDF export pipeline — TypeScript DOCX library, headless PDF rendering, UDF write-side (SPEC-005 §5), async <code>export</code> job via Graphile Worker, generated document stored as <code>document</code> with <code>source_kind='generated'</code> <span class="ref">(SPEC-014 §6)</span></li>
+      <li><span class="tag blocked">blocked</span> Risk level + structured schema DB migration — <code>riskLevel</code> column, <code>schema</code> JSONB column on <code>document_template</code>; awaiting lawyer risk classification sign-off <span class="ref">(SPEC-014 §3, dilekce-sablonlari.md)</span></li>
+      <li><span class="tag todo">todo</span> Competitor research crawler (optional) — standalone script for dilekcehane.com public template taxonomy mapping; not integrated into TypeScript codebase <span class="ref">(dilekce-sablonlari.md)</span></li>
     </ul>
   </section>
 
