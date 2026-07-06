@@ -1,6 +1,6 @@
 import type { SpecId } from "@hukukai/contracts";
 
-type ScreenStatus = "scaffold" | "blocked_legal" | "deferred";
+type ScreenStatus = "scaffold" | "wip" | "blocked_legal" | "deferred";
 
 type ScreenState =
   | "loading"
@@ -65,9 +65,7 @@ export const webScreenMap: WebScreenDescriptor[] = [
     purpose: "Prevent missed deadlines with source, confirmation, and calculation visibility.",
     specs: ["SPEC-002", "SPEC-009", "SPEC-013", "SPEC-018"],
     requiredStates: allRequiredStates,
-    status: "blocked_legal",
-    blockedBy:
-      "Awaiting lawyer-approved fixtures for docs/product/avukat-gorusme-sure-hesaplama.md",
+    status: "wip",
   },
   {
     route: "/durusmalar",
@@ -99,7 +97,7 @@ export const webScreenMap: WebScreenDescriptor[] = [
     purpose: "Verified AI workbench with citations, confidence, masking, and refusal states.",
     specs: ["SPEC-004", "SPEC-012", "SPEC-017", "SPEC-018"],
     requiredStates: allRequiredStates,
-    status: "scaffold",
+    status: "wip",
   },
   {
     route: "/raporlar",

@@ -56,7 +56,7 @@ export const specCodeMap: SpecCodeMap[] = [
     title: "AI workspace contracts",
     docPath: "docs/specs/004-ai-workspace-contracts.md",
     ownerPaths: ["apps/api/src/modules/ai", "packages/contracts/src"],
-    status: "scaffold",
+    status: "wip",
   },
   {
     spec: "SPEC-005",
@@ -119,8 +119,7 @@ export const specCodeMap: SpecCodeMap[] = [
     title: "Deadline engine & legal calculators",
     docPath: "docs/specs/013-deadline-legal-calculators.md",
     ownerPaths: ["apps/api/src/modules/deadlines"],
-    status: "blocked_legal",
-    blocker: "Awaiting docs/product/avukat-gorusme-sure-hesaplama.md",
+    status: "wip",
   },
   {
     spec: "SPEC-014",
@@ -149,7 +148,7 @@ export const specCodeMap: SpecCodeMap[] = [
     title: "AI evaluation harness",
     docPath: "docs/specs/017-eval-harness.md",
     ownerPaths: ["apps/api/src/modules/ai"],
-    status: "scaffold",
+    status: "wip",
   },
   {
     spec: "SPEC-018",

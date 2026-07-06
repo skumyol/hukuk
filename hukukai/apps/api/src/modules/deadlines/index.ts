@@ -5,5 +5,5 @@ export const deadlinesModule: ApiModuleDescriptor = {
   specs: ["SPEC-013"],
   summary:
     "Deterministic legal deadline engine and legal calculators over lawyer-validated rule/tariff fixtures.",
-  status: "blocked_legal",
+  status: "wip",
 };

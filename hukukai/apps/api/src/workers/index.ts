@@ -10,7 +10,7 @@ export const workerRegistry: WorkerDescriptor[] = [
   { name: "document-process", specs: ["SPEC-005", "SPEC-008"], status: "scaffold" },
   { name: "uyap-job", specs: ["SPEC-003", "SPEC-008"], status: "scaffold" },
   { name: "ai-run", specs: ["SPEC-004", "SPEC-017"], status: "scaffold" },
-  { name: "deadline-calc", specs: ["SPEC-013"], status: "blocked_legal" },
+  { name: "deadline-calc", specs: ["SPEC-013"], status: "scaffold" },
   { name: "transcribe", specs: ["SPEC-015"], status: "deferred" },
   { name: "backup-restore-drill", specs: ["SPEC-007", "SPEC-008"], status: "scaffold" },
   { name: "queue-infrastructure", specs: ["SPEC-008"], status: "scaffold" },

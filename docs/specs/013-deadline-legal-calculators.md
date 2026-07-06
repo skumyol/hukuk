@@ -1,92 +1,226 @@
 # SPEC-013: Deadline & Legal Calculators Engine
 
-**Status:** draft
+**Status:** wip
 **Implements:** D31 (legal computation), supports SPEC-012 `calculate_deadline`, `system-architecture.md` Layer 4
-**Depends on:** SPEC-001 (`deadline`, money/ledger), SPEC-009 (alerts fire off computed deadlines)
+**Depends on:** SPEC-001 (`deadline`, money/ledger), SPEC-009 (alerts fire off confirmed deadlines)
 
-**Legal-content status:** framework only. The rule/tariff content is blocked on practicing-avukat input in `docs/product/avukat-gorusme-sure-hesaplama.md`; no production deadline/calculator feature may ship until those answers are encoded as fixtures and pass tests.
+**Legal-content status:** lawyer draft received in `docs/product/avukat-gorusme-sure-hesaplama.md`. This unblocks a **deadline-first v0 implementation**, not production legal sign-off. All seeded rules remain `requires_lawyer_review=true` until official-source validation and 20-50 lawyer-approved fixture scenarios pass.
 
 ## 1. Purpose
 
-A **deterministic** engine that computes legal **deadlines (süreler)** and common **legal money calculations** (harç, gider avansı, masraf, **faiz**, vekalet ücreti). A missed süre is malpractice, so this must be exact, auditable, and explainable — and it's the single biggest day-to-day trust feature. **All logic is deterministic code over a versioned rule table — never an LLM.** The AI may *invoke* it as a tool and *explain* results, but never *computes* them.
+A **deterministic** engine that computes legal **deadlines (süreler)** and, in later slices, common legal money calculations (faiz, harç, gider avansı, masraf, vekalet ücreti). A missed süre is malpractice, so this surface must be exact, auditable, versioned, and explainable.
 
-## 2. Why deterministic (not AI)
+This is not an AI legal-answer feature. **No LLM computes a date or amount.** AI may invoke the deterministic tool and explain the returned basis, but the arithmetic and rule selection are pure code over versioned legal data.
 
-LLMs miscount days and hallucinate rules. Deadlines and money must be reproducible and defensible in front of a client or bar. The engine is pure functions + a rule table validated by a lawyer; the AI's role is to *surface* ("you have 7 days left on X") and *cite the basis*, not to do arithmetic.
+## 2. Implementation Sequence
 
-## 3. Deadline (süre) engine
+Build in this order:
 
-### 3.1 Inputs
+1. **Deadline engine v0:** versioned deadline rules, official-holiday calendar, pure date math, compute API, optional persist-as-needs-review flow, tests.
+2. **Case override layer:** structured assumption overrides with audit trail; no direct editing of computed final result.
+3. **Money calculators:** faiz first, then harç/gider avansı/AAÜT, each with effective-dated rate/tariff tables and official-source validation.
+4. **Admin/legal ops UI:** rule/tariff/calendar management after backend rules and validation exist.
+5. **Template integration:** SPEC-014 may consume computed fields only after the relevant calculator is implemented.
+
+Do not implement the full reference plan as one large task. Deadline v0 is the pickup point for developers.
+
+## 3. Deadline Engine
+
+### 3.1 Request and Response
+
+`deadline.compute` is a pure calculation endpoint and does **not** persist by default.
+
 ```ts
 type DeadlineComputeRequest = {
-  procedure: 'HMK' | 'CMK' | 'IYUK' | 'IIK' | 'custom';
-  ruleKey: string;          // e.g. 'istinaf_temyiz', 'cevap_dilekcesi', 'itiraz'
-  trigger: { kind: 'tebligat' | 'karar' | 'durusma' | 'manual'; date: ISODate };
-  params?: Record<string, unknown>;  // rule-specific (e.g. miktar for thresholded periods)
+  matterId?: string;
+  jurisdiction: 'HMK' | 'CMK' | 'IYUK' | 'IIK' | 'custom';
+  ruleKey: string;
+  triggerEvent:
+    | 'tebligat'
+    | 'tefhim'
+    | 'gerekceli_karar_tebligi'
+    | 'ilan'
+    | 'ogrenme'
+    | 'mahkeme_karari';
+  triggerDate: ISODate;
+  assumptions?: {
+    courtGrantedExtensionDays?: number;
+    judicialVacationApplicableOverride?: boolean;
+    specialProcedureCode?: string;
+  };
 };
-```
 
-### 3.2 Rules table (versioned, lawyer-validated)
-- A data table `legal_deadline_rule(procedure, rule_key, period_days, basis_citation, counting: 'calendar'|'working', tebligat_offset_days?, notes, effective_from, effective_to)`.
-- **Counting rules:** calendar vs working days; **adli tatil** (judicial recess, ~20 Jul–31 Aug) handling per procedure; if the last day is a **resmî tatil / hafta sonu**, roll to the next working day (per HMK/CMK rules).
-- **Official-holiday calendar:** a maintained `holiday_calendar(date, name)` (resmî tatiller + adli tatil span) — updated yearly.
-- Each computed result carries its **`basis_citation`** (e.g. "HMK m.345") so the answer is explainable.
-
-### 3.3 Output
-```ts
 type DeadlineComputeResult = {
   dueDate: ISODate;
-  counting: 'calendar' | 'working';
-  basis: string;            // citation
-  steps: string[];          // human-readable derivation (audit/explain)
-  warnings?: string[];      // e.g. 'adli tatil uzatması uygulandı'
+  ruleVersionId: UUID;
+  confidenceLevel: 'lawyer_validated' | 'lawyer_draft' | 'system_estimate';
+  requiresLawyerReview: boolean;
+  basis: string;
+  steps: string[];
+  warnings: string[];
 };
 ```
-- The result can be **persisted as a `deadline`** (SPEC-001) with `source='ai_suggested'` → `confirmation='needs_review'` (a human confirms before it's a binding legal deadline). The engine never silently creates confirmed deadlines.
 
-## 4. Legal calculators
+Persisting uses a separate action such as `deadline.createFromComputation`, which stores the result as `source='ai_suggested'` or another explicit computed source and `confirmation='needs_review'`. A computed deadline is never created as `confirmed`.
 
-All money in **kuruş** (ADR-007); all deterministic; each result carries its basis + derivation steps.
+### 3.2 Versioned Rule Table
 
-| Calculator | Inputs | Output | Basis |
-|---|---|---|---|
-| **Faiz (interest)** | principal_kurus, rate type (yasal/avans/temerrüt), start/end dates, optional rate overrides | accrued interest (kuruş) + breakdown | rate tables (TCMB/yasal), per-period |
-| **Harç** | dava türü, dava değeri (kuruş), harç türü (başvurma/karar-ilam/peşin) | harç (kuruş) | yıllık Harçlar Tarifesi |
-| **Gider avansı / masraf** | dava türü, taraf sayısı, tebligat sayısı, bilirkişi? | tahmini avans (kuruş) | yıllık gider avansı tarifesi |
-| **Vekalet ücreti** | dava değeri/türü, sonuç | tarife ücreti (kuruş) | AAÜT (Avukatlık Asgari Ücret Tarifesi) |
+Add a global/reference table:
 
-- **Rate/tariff tables are versioned by year** (`effective_from/effective_to`), because they change annually. A calculation records *which version* it used (reproducibility).
-- Faiz uses the §3 working-day/holiday calendar for period boundaries where relevant; partial-payment interaction uses the SPEC-001 ledger.
+```text
+legal_deadline_rule
+  id
+  rule_key
+  jurisdiction
+  procedure_type
+  trigger_event
+  duration_value
+  duration_unit: day | week | month | year | working_day
+  counting_method: calendar | working
+  trigger_day_included
+  last_day_holiday_policy
+  judicial_vacation_policy
+  legal_basis
+  effective_from
+  effective_to
+  exceptions
+  status: draft | active | deprecated
+  requires_lawyer_review
+  confidence_level: lawyer_validated | lawyer_draft | system_estimate
+  source_ref
+  created_at / updated_at
+```
 
-## 5. Integration
+Rules are versioned. Never overwrite an old legal rule. For example, CMK istinaf has an old rule effective until `2024-05-31` and a new rule effective from `2024-06-01`.
 
-- Exposed to the agent as the `calculate_deadline` tool (SPEC-012 §3.3) and analogous `calculate_*` tools; `data_class: private` (no external), deterministic, no confirmation needed to *compute*, confirmation needed to *persist a binding deadline*.
-- Deadlines feed **notifications/calendar** (SPEC-009): once persisted+confirmed, the alert windows (T-7/3/1/0) and iCal feed apply.
-- Surfaced proactively in the UI ("Bu kararın istinaf süresi: 2 hafta — son gün 14.07.2026") with the basis citation and a one-click "add to deadlines (needs review)".
+Rule selection filters by `jurisdiction + rule_key + trigger_event` where `effective_from <= triggerDate` and `effective_to is null or triggerDate <= effective_to`. If no rule matches, the engine refuses instead of guessing.
 
-## 6. Validation rules & invariants
+### 3.3 Calendar Table
 
-1. **No LLM computes a date or amount.** The engine is pure code over versioned tables.
-2. Every result carries a **basis citation** + **derivation steps** (explainable, auditable).
-3. Computed deadlines persist as `needs_review`; a human confirms before they bind.
-4. Money is kuruş; tariff/rate versions are recorded with each calculation.
-5. Holiday/adli-tatil rolling is applied per procedure.
-6. Rule/tariff tables carry effective dates; an out-of-range date refuses rather than guesses.
+Add a global/reference table:
 
-## 7. Acceptance criteria (testable)
+```text
+legal_holiday_calendar
+  id
+  date
+  name
+  type: official_holiday | judicial_vacation | icra_special | weekend_override
+  year
+  source_ref
+```
 
-1. A known HMK istinaf scenario computes the correct `dueDate` with the right basis; a fixture suite (lawyer-provided) passes.
-2. A deadline whose last day is a Sunday/resmî tatil rolls to the next working day.
-3. A period spanning adli tatil is extended per the rule; the warning is emitted.
-4. A faiz calculation over a date range reproduces an expected amount to the kuruş, using the correct annual rate version.
-5. A harç/vekalet calc uses the year-correct tariff and records the version.
-6. Computing a deadline persists it as `needs_review`, never `confirmed`.
-7. A date outside any rule's effective range returns a refusal, not a guess.
-8. The fixture suite includes at least 5-10 lawyer-provided examples from `docs/product/avukat-gorusme-sure-hesaplama.md`, covering süre counting, adli tatil, weekend/official-holiday rollover, and at least one money calculation.
+Weekend detection can be code-based; official holidays and court recess periods come from maintained annual data. Missing current-year holiday data should produce a warning or refusal depending on the rule's holiday policy.
 
-## 8. Open questions (need legal input)
+### 3.4 Counting Rules
 
-- The actual HMK/CMK/İYUK/İİK rule table (periods, counting, tebligat offsets) — **must be authored/validated by a practicing avukat**; this spec is the framework, not the legal content.
-- Adli tatil exact spans + per-procedure applicability.
-- Sourcing + update cadence for annual tariffs (Harçlar, gider avansı, AAÜT) and TCMB/yasal faiz rates.
-- Whether tariff/rate tables are seeded data, an admin-editable table, or fetched.
+Lawyer-draft defaults:
+
+- Default durations are calendar days; working days apply only when the rule explicitly says so.
+- For day-based rules, the trigger day is excluded unless the rule says otherwise.
+- Week/month/year rules use corresponding-day logic.
+- Official holidays and weekends are included while counting, but if the last day lands on one, roll to the first working day.
+- Judicial vacation is not a global pause. It is modeled per jurisdiction:
+  - `hmk_extension`: HMK adli tatil handling, generally one-week extension when applicable.
+  - `iyuk_extension`: İYUK çalışmaya ara verme handling, generally 7-day extension when applicable.
+  - `cmk_extension`: CMK-specific handling, generally 3-day extension when applicable.
+  - `does_not_apply`: no judicial vacation adjustment.
+  - `icra_special`: İİK/enforcement-specific treatment; do not apply HMK adli tatil automatically.
+
+Exact policy behavior must be encoded as fixture-tested pure functions, not scattered conditionals in handlers.
+
+### 3.5 v0 Seed Rules
+
+Seed the 12+ rules listed in `docs/product/avukat-gorusme-sure-hesaplama.md` as lawyer draft fixtures:
+
+- HMK: cevap dilekçesi, cevaba cevap/ikinci cevap, istinaf, temyiz, bilirkişi raporuna itiraz.
+- CMK: istinaf and temyiz old/new versions split at `2024-06-01`.
+- İYUK: idare iptal, vergi iptal, istinaf.
+- İİK: ödeme emrine itiraz, itirazın iptali, istihkak iddiası.
+
+Every seeded v0 rule must use `requires_lawyer_review=true` and `confidence_level='lawyer_draft'`.
+
+## 4. Case Override Model
+
+The final computed due date is not manually editable. Users may override **assumptions**, then the engine recalculates.
+
+Tenant-scoped table:
+
+```text
+deadline_override
+  id
+  tenant_id
+  deadline_id
+  override_kind:
+    trigger_date | trigger_event | rule_version | extension_days |
+    judicial_vacation_applicability | special_procedure
+  old_value
+  new_value
+  reason
+  legal_basis
+  before_due_date
+  after_due_date
+  actor_user_id
+  created_at
+```
+
+Every override writes an `audit_event`. Override APIs require a permission such as `deadline:confirm`. The UI must show system-calculated result, lawyer override, reason, user, timestamp, and before/after calculation.
+
+## 5. Money Calculators (Later Slices)
+
+Money calculators follow the same deterministic, versioned pattern but are not part of deadline v0.
+
+| Calculator | Data model | Core behavior |
+|---|---|---|
+| Faiz | effective-dated rate table | Split date range at rate changes; compute each period separately; record day-count basis. |
+| Harç | yearly tariff snapshot | Select tariff by filing date; support nispî/maktû and min/max where applicable. |
+| Gider avansı | yearly item tariff | Parameterized items such as tebligat, taraf, tanık, bilirkişi, keşif, posta. |
+| AAÜT | yearly bracket table | Kademeli/bracket calculation; record tariff version. |
+
+Do not seed current rates or tariffs from informal notes alone. Values must be verified from official/current sources at implementation time and stored with `source_ref`, `effective_from`, and `effective_to`.
+
+## 6. Integration
+
+- SPEC-012 exposes `calculate_deadline` as a private deterministic tool. No external provider call is needed.
+- SPEC-009 notifications and iCal feed only treat deadlines as binding after user confirmation.
+- SPEC-014 templates may bind `{{deadline.dueAt}}` or calculator outputs only from persisted/reviewed computed values or explicit user-selected compute results.
+- Imported UYAP/UETS/AI-suggested deadlines continue to start as `needs_review`.
+
+## 7. Validation Rules & Invariants
+
+1. No LLM computes a date or amount.
+2. Every result includes basis citation, rule version, derivation steps, warnings, and review requirement.
+3. Compute and persist are separate operations.
+4. Persisted computed deadlines are `needs_review`, never `confirmed`.
+5. Old legal rules are retained with `effective_from/effective_to`.
+6. Out-of-range or ambiguous rule selection refuses rather than guesses.
+7. Final deadline result is not directly editable; structured assumptions are editable with audit.
+8. Money uses bigint kuruş and versioned rate/tariff records.
+9. Global legal rule/tariff tables are write-restricted and audited even if they are not tenant-scoped.
+
+## 8. Acceptance Criteria
+
+Deadline v0:
+
+1. `deadline.compute` selects the correct rule version by trigger date.
+2. CMK istinaf/temyiz old and new versions select differently before and after `2024-06-01`.
+3. Trigger-day exclusion works for day-based tebliğ scenarios.
+4. Weekend and official-holiday last-day rollover works.
+5. HMK, İYUK, CMK, and İİK vacation policies are tested separately.
+6. No matching effective rule returns a refusal/error, not a fallback date.
+7. `deadline.createFromComputation` persists `needs_review` and stores rule version + steps.
+8. Override actions require structured assumption changes, reason, legal basis, before/after due dates, and audit event.
+9. Fixture suite starts with synthetic cases and must reach 20-50 lawyer-approved scenarios before production use.
+
+Later money calculators:
+
+1. Faiz calculation splits periods at rate changes and records rate versions.
+2. Harç, gider avansı, and AAÜT select tariff versions by relevant date.
+3. All calculator outputs carry basis and derivation steps.
+
+## 9. Open Questions
+
+- Official-source validation for every seeded deadline rule.
+- Exact adli tatil/çalışmaya ara verme edge cases for each jurisdiction and procedure.
+- Annual holiday calendar maintenance process.
+- Money calculator details: day-count basis, partial-payment allocation order, tariff source ingestion, and update ownership.
+- Admin UI rollout sequence after backend rules are fixture-tested.
