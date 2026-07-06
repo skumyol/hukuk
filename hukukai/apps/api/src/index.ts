@@ -126,6 +126,15 @@ import { aiAsk, aiAskStream } from "./modules/ai/orchestrator";
 import { listAiRuns, getAiRun } from "./modules/ai/runs";
 import { maskPreview } from "./modules/ai/masking-preview";
 import {
+  listTemplates,
+  getTemplate,
+  createTemplate,
+  updateTemplate,
+  cloneTemplate,
+  renderTemplate,
+  exportTemplate,
+} from "./modules/templates/crud";
+import {
   computeDeadlineAction,
   createFromComputationAction,
   overrideDeadlineAction,
@@ -1476,6 +1485,158 @@ export const routes: RouteDef[] = [
           await maskPreview({
             message: body.message,
             matterId: body.matterId,
+          }),
+        ),
+      );
+    },
+  },
+  // SPEC-014 §10 — Template CRUD
+  {
+    method: "GET",
+    pattern: /^\/api\/template\.list$/,
+    permission: "templates:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const validated = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as
+        | { category?: string; isActive?: boolean; limit?: number; cursor?: string }
+        | undefined;
+      return Response.json(
+        success(
+          await listTemplates(actor, {
+            category: validated?.category,
+            isActive: validated?.isActive,
+            limit: validated?.limit,
+            cursor: validated?.cursor,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/template\.get$/,
+    permission: "templates:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const validated = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as
+        | { id?: string }
+        | undefined;
+      if (!validated?.id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await getTemplate(actor, { id: validated.id })));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/template\.create$/,
+    permission: "templates:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { name?: string; category?: string; body?: string; variables?: Record<string, unknown>; jurisdiction?: string }
+        | undefined;
+      if (!body?.name || !body?.category || !body?.body)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "name, category, and body are required"), { status: 422 });
+      return Response.json(
+        success(
+          await createTemplate(actor, {
+            name: body.name,
+            category: body.category,
+            body: body.body,
+            variables: body.variables,
+            jurisdiction: body.jurisdiction,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/template\.update$/,
+    permission: "templates:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { id?: string; name?: string; category?: string; body?: string; variables?: Record<string, unknown>; jurisdiction?: string; isActive?: boolean }
+        | undefined;
+      if (!body?.id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(
+        success(
+          await updateTemplate(actor, {
+            id: body.id,
+            name: body.name,
+            category: body.category,
+            body: body.body,
+            variables: body.variables,
+            jurisdiction: body.jurisdiction,
+            isActive: body.isActive,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/template\.clone$/,
+    permission: "templates:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { sourceId?: string; name?: string }
+        | undefined;
+      if (!body?.sourceId || !body?.name)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "sourceId and name are required"), { status: 422 });
+      return Response.json(
+        success(
+          await cloneTemplate(actor, {
+            sourceId: body.sourceId,
+            name: body.name,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/template\.render$/,
+    permission: "templates:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { templateId?: string; matterId?: string; bindings?: Record<string, string> }
+        | undefined;
+      if (!body?.templateId)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "templateId required"), { status: 422 });
+      return Response.json(
+        success(
+          await renderTemplate(actor, {
+            templateId: body.templateId,
+            matterId: body.matterId,
+            bindings: body.bindings,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/template\.export$/,
+    permission: "templates:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { templateId?: string; format?: string; matterId?: string; bindings?: Record<string, string> }
+        | undefined;
+      if (!body?.templateId || !body?.format)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "templateId and format are required"), { status: 422 });
+      return Response.json(
+        success(
+          await exportTemplate(actor, {
+            templateId: body.templateId,
+            format: body.format as "docx" | "pdf" | "udf",
+            matterId: body.matterId,
+            bindings: body.bindings,
           }),
         ),
       );
