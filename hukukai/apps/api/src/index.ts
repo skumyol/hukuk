@@ -1,4 +1,13 @@
-import { mockDashboard, routeRegistry, type WebEvent } from "@hukukai/contracts";
+import {
+  mockDashboard,
+  routeRegistry,
+  type WebEvent,
+  deadlineComputeRequestSchema,
+  deadlineCreateFromComputationRequestSchema,
+  deadlineOverrideRequestSchema,
+  legalRuleListRequestSchema,
+  holidayListRequestSchema,
+} from "@hukukai/contracts";
 import { apiModuleRegistry } from "./modules";
 import {
   applyCorrection,
@@ -106,14 +115,25 @@ import {
   validateWithSchema,
 } from "./modules/shared/error-envelope";
 import {
-  getDecision,
+  executeGetDecision,
+  executePinPrecedent,
+  executeSearchDecisions,
+  executeSearchMevzuat,
   listPinned,
-  parseListPinned,
-  pinPrecedent,
-  searchDecisions,
-  searchMevzuatHandler,
   unpinPrecedent,
 } from "./modules/kararlar/crud";
+import { aiAsk, aiAskStream } from "./modules/ai/orchestrator";
+import { listAiRuns, getAiRun } from "./modules/ai/runs";
+import { maskPreview } from "./modules/ai/masking-preview";
+import {
+  computeDeadlineAction,
+  createFromComputationAction,
+  overrideDeadlineAction,
+  listLegalRulesAction,
+  listHolidaysAction,
+  NoMatchingRuleError,
+  AmbiguousRuleError,
+} from "./modules/deadlines/crud";
 import { workerRegistry } from "./workers";
 
 const port = Number(process.env.PORT ?? 4000);
@@ -452,7 +472,92 @@ export const routes: RouteDef[] = [
       return Response.json(success(await removeDeadline(actor, String(id))));
     },
   },
-  // Hearing update/remove
+  // SPEC-013 — Deadline engine
+  {
+    method: "POST",
+    pattern: /^\/api\/deadline\.compute$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      try {
+        return Response.json(
+          success(
+            await computeDeadlineAction(actor, validateWithSchema(deadlineComputeRequestSchema, body) as import("@hukukai/contracts").DeadlineComputeRequest),
+          ),
+        );
+      } catch (e) {
+        if (e instanceof NoMatchingRuleError) {
+          return Response.json(
+            error(ErrorCodes.NOT_FOUND, e.message),
+            { status: 404 },
+          );
+        }
+        if (e instanceof AmbiguousRuleError) {
+          return Response.json(
+            error(ErrorCodes.CONFLICT, e.message),
+            { status: 409 },
+          );
+        }
+        throw e;
+      }
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/deadline\.createFromComputation$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      return Response.json(
+        success(
+          await createFromComputationAction(
+            actor,
+            validateWithSchema(deadlineCreateFromComputationRequestSchema, body) as import("@hukukai/contracts").DeadlineCreateFromComputationRequest,
+          ),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/deadline\.override$/,
+    permission: "deadline:confirm",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      return Response.json(
+        success(
+          await overrideDeadlineAction(actor, validateWithSchema(deadlineOverrideRequestSchema, body) as import("@hukukai/contracts").DeadlineOverrideRequest),
+        ),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/legalRule\.list$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const params = paramsObject(req);
+      return Response.json(
+        success(await listLegalRulesAction(actor, validateWithSchema(legalRuleListRequestSchema, params) as import("@hukukai/contracts").LegalRuleListRequest)),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/holiday\.list$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const params = paramsObject(req);
+      return Response.json(
+        success(await listHolidaysAction(actor, validateWithSchema(holidayListRequestSchema, params) as import("@hukukai/contracts").HolidayListRequest)),
+      );
+    },
+  },
   {
     method: "POST",
     pattern: /^\/api\/hearing\.update$/,
@@ -1099,6 +1204,7 @@ export const routes: RouteDef[] = [
     pattern: /^\/api\/kararlar\.search$/,
     permission: "kararlar:read",
     handler: async (req) => {
+      const actor = actorFromRequest(req);
       const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
         | { court?: string; keywords?: string; daire?: string; dateFrom?: string; dateTo?: string; exactPhrase?: string; page?: number }
         | undefined;
@@ -1109,7 +1215,7 @@ export const routes: RouteDef[] = [
       }
       return Response.json(
         success(
-          await searchDecisions({
+          await executeSearchDecisions(actor, {
             court: body.court as "yargitay" | "danistay" | "aym" | "emsal" | "uyusmazlik" | "bedesten",
             keywords: body.keywords,
             daire: body.daire,
@@ -1127,6 +1233,7 @@ export const routes: RouteDef[] = [
     pattern: /^\/api\/kararlar\.getDecision$/,
     permission: "kararlar:read",
     handler: async (req) => {
+      const actor = actorFromRequest(req);
       const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
         | { decisionId?: string; court?: string }
         | undefined;
@@ -1137,7 +1244,7 @@ export const routes: RouteDef[] = [
       }
       return Response.json(
         success(
-          await getDecision({
+          await executeGetDecision(actor, {
             decisionId: body.decisionId,
             court: body.court as "yargitay" | "danistay" | "aym" | "emsal" | "uyusmazlik" | "bedesten",
           }),
@@ -1150,6 +1257,7 @@ export const routes: RouteDef[] = [
     pattern: /^\/api\/kararlar\.searchMevzuat$/,
     permission: "kararlar:read",
     handler: async (req) => {
+      const actor = actorFromRequest(req);
       const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
         | { kanun?: string; madde?: string; query?: string }
         | undefined;
@@ -1161,7 +1269,7 @@ export const routes: RouteDef[] = [
       }
       return Response.json(
         success(
-          await searchMevzuatHandler({
+          await executeSearchMevzuat(actor, {
             kanun: body.kanun,
             madde: body.madde,
             query: body.query,
@@ -1197,7 +1305,7 @@ export const routes: RouteDef[] = [
       }
       return Response.json(
         success(
-          await pinPrecedent(actor, {
+          await executePinPrecedent(actor, {
             decisionId: body.decisionId,
             court: body.court as "yargitay" | "danistay" | "aym" | "emsal" | "uyusmazlik" | "bedesten",
             daire: body.daire,
@@ -1218,8 +1326,18 @@ export const routes: RouteDef[] = [
     permission: "kararlar:read",
     handler: async (req) => {
       const actor = actorFromRequest(req);
+      const validated = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as
+        | { limit?: number; cursor?: string; matterId?: string; court?: string }
+        | undefined;
       return Response.json(
-        success(await listPinned(actor, parseListPinned(paramsObject(req)))),
+        success(
+          await listPinned(actor, {
+            limit: validated?.limit ?? 25,
+            cursor: validated?.cursor,
+            matterId: validated?.matterId,
+            court: validated?.court,
+          }),
+        ),
       );
     },
   },
@@ -1229,11 +1347,138 @@ export const routes: RouteDef[] = [
     permission: "kararlar:write",
     handler: async (req) => {
       const actor = actorFromRequest(req);
-      const body = await req.json().catch(() => ({}));
-      const id = (body as Record<string, unknown>).id;
-      if (!id)
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { id?: string }
+        | undefined;
+      if (!body?.id)
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
-      return Response.json(success(await unpinPrecedent(actor, String(id))));
+      return Response.json(success(await unpinPrecedent(actor, String(body.id))));
+    },
+  },
+  // SPEC-004 — AI Workspace
+  {
+    method: "POST",
+    pattern: /^\/api\/ai\.ask$/,
+    permission: "ai:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { matterId?: string; mode?: string; message?: string; options?: { maxChunks?: number; draftType?: string } }
+        | undefined;
+      if (!body?.message || !body?.mode)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "message and mode required"), { status: 422 });
+      return Response.json(
+        success(
+          await aiAsk(actor, {
+            matterId: body.matterId,
+            mode: body.mode as "qa" | "draft" | "missing_doc_check",
+            message: body.message,
+            options: body.options,
+          }),
+        ),
+      );
+    },
+  },
+  // SPEC-004 §11 — AI streaming (SSE)
+  {
+    method: "POST",
+    pattern: /^\/api\/ai\.ask\.stream$/,
+    permission: "ai:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { matterId?: string; mode?: string; message?: string; options?: { maxChunks?: number } }
+        | undefined;
+      if (!body?.message || !body?.mode)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "message and mode required"), { status: 422 });
+
+      const stream = new ReadableStream({
+        async start(controller) {
+          const encoder = new TextEncoder();
+          try {
+            for await (const delta of aiAskStream(actor, {
+              matterId: body.matterId,
+              mode: body.mode as "qa" | "draft" | "missing_doc_check",
+              message: body.message!,
+              options: body.options,
+            })) {
+              const data = JSON.stringify(delta);
+              controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+            }
+          } catch (err) {
+            const errMsg = err instanceof Error ? err.message : String(err);
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "error", message: errMsg })}\n\n`));
+          } finally {
+            controller.close();
+          }
+        },
+      });
+
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive",
+        },
+      });
+    },
+  },
+  // SPEC-004 — AI run history
+  {
+    method: "GET",
+    pattern: /^\/api\/ai\.run\.list$/,
+    permission: "ai:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const validated = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as
+        | { matterId?: string; mode?: string; limit?: number; cursor?: string }
+        | undefined;
+      return Response.json(
+        success(
+          await listAiRuns(actor, {
+            matterId: validated?.matterId,
+            mode: validated?.mode,
+            limit: validated?.limit,
+            cursor: validated?.cursor,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/ai\.run\.get$/,
+    permission: "ai:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const validated = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as
+        | { id?: string }
+        | undefined;
+      if (!validated?.id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await getAiRun(actor, validated.id)));
+    },
+  },
+  // SPEC-004 §6c — Masking preview (pre-flight before LLM call)
+  {
+    method: "POST",
+    pattern: /^\/api\/ai\.mask\.preview$/,
+    permission: "ai:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { message?: string; matterId?: string }
+        | undefined;
+      if (!body?.message)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "message required"), { status: 422 });
+      return Response.json(
+        success(
+          await maskPreview({
+            message: body.message,
+            matterId: body.matterId,
+          }),
+        ),
+      );
     },
   },
 ];
@@ -1423,6 +1668,34 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
         const validated = validateWithSchema(schema, body);
         // Attach validated body to request for handler use
         (req as AuthedRequest & { validatedBody?: unknown }).validatedBody = validated;
+      } catch (err) {
+        const { status, body } = handleError(err);
+        return Response.json(body, { status });
+      }
+    }
+  }
+
+  // Pre-validate GET query params against contract schema
+  if (method === "GET") {
+    const schema = schemaByPattern.get(route.pattern);
+    if (schema) {
+      try {
+        const rawQuery = paramsObject(req);
+        // Coerce numeric strings to numbers for Zod schemas that expect number types
+        const query: Record<string, unknown> = {};
+        for (const [key, value] of Object.entries(rawQuery)) {
+          if (/^\d+$/.test(value)) {
+            query[key] = Number(value);
+          } else if (value === "true") {
+            query[key] = true;
+          } else if (value === "false") {
+            query[key] = false;
+          } else {
+            query[key] = value;
+          }
+        }
+        const validated = validateWithSchema(schema, query);
+        (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery = validated;
       } catch (err) {
         const { status, body } = handleError(err);
         return Response.json(body, { status });
