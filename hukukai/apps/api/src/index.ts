@@ -569,6 +569,20 @@ export const routes: RouteDef[] = [
   },
   {
     method: "POST",
+    pattern: /^\/api\/holiday\.sync$/,
+    permission: "admin:*",
+    handler: async (_req) => {
+      const { makeWorkerUtils } = await import("graphile-worker");
+      const connectionString =
+        process.env.DATABASE_URL ?? "postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai";
+      const utils = await makeWorkerUtils({ connectionString });
+      await utils.migrate();
+      const job = await utils.addJob("holiday_sync", {});
+      return Response.json(success({ jobId: job.id, message: "Holiday sync enqueued" }));
+    },
+  },
+  {
+    method: "POST",
     pattern: /^\/api\/hearing\.update$/,
     permission: "matter:write",
     handler: async (req) => {

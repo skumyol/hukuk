@@ -73,6 +73,7 @@ export const jobKindEnum = pgEnum("job_kind", [
   "transcribe",
   "export",
   "backup",
+  "holiday_sync",
 ]);
 export const jobStatusEnum = pgEnum("job_status", [
   "draft",

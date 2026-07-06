@@ -77,6 +77,7 @@ const kindConfigs: Partial<Record<JobKind, JobKindConfig>> = {
   transcribe: { maxAttempts: 2, concurrency: 1, leaseTimeoutMs: 30 * 60 * 1000 },
   export: { maxAttempts: 3, concurrency: 1 },
   backup: { maxAttempts: 2, concurrency: 1 },
+  holiday_sync: { maxAttempts: 3, concurrency: 1 },
 };
 
 export function getKindConfig(kind: string): JobKindConfig {
@@ -262,6 +263,18 @@ const taskHandlers: Record<string, TaskHandler> = {
   },
   backup: async (payload, helpers) => {
     helpers.logger.info(`backup: ${JSON.stringify(payload)}`);
+  },
+};
+
+// SPEC-008 §3 — System-level task handlers (no tenant context, no job row)
+// These bypass wrapHandler since they operate on global reference data.
+const systemTaskHandlers: Record<string, TaskHandler> = {
+  holiday_sync: async (_payload, helpers) => {
+    const { syncHolidays } = await import("../modules/deadlines/holiday-sync");
+    const result = await syncHolidays();
+    helpers.logger.info(
+      `holiday_sync complete: fetched=${result.fetched} inserted=${result.inserted} skipped=${result.skipped}`,
+    );
   },
 };
 
@@ -514,6 +527,10 @@ function buildTaskList(): TaskList {
   const wrapped: Record<string, TaskHandler> = {};
   for (const [kind, handler] of Object.entries(taskHandlers)) {
     wrapped[kind] = wrapHandler(handler);
+  }
+  // System-level handlers are not wrapped (no tenant context, no job row)
+  for (const [kind, handler] of Object.entries(systemTaskHandlers)) {
+    wrapped[kind] = handler;
   }
   return wrapped as unknown as TaskList;
 }
