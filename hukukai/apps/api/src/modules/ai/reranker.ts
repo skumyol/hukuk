@@ -54,19 +54,17 @@ let rerankerProvider: RerankerProvider | null = null;
 
 export function getRerankerProvider(): RerankerProvider {
   if (rerankerProvider) return rerankerProvider;
-
-  const kind = process.env.RERANKER_PROVIDER ?? "stub";
-  switch (kind) {
-    case "stub":
-      rerankerProvider = new StubRerankerProvider();
-      break;
-    default:
-      rerankerProvider = new StubRerankerProvider();
+  try {
+    // Delegate to centralized registry (env-based selection)
+    const { getRerankerProvider: getFromRegistry } = require("../providers");
+    rerankerProvider = getFromRegistry() as RerankerProvider;
+  } catch {
+    // Fallback if providers module not available (e.g. circular dep in tests)
+    rerankerProvider = new StubRerankerProvider();
   }
-
   return rerankerProvider;
 }
 
-export function setRerankerProvider(p: RerankerProvider): void {
+export function setRerankerProvider(p: RerankerProvider | null): void {
   rerankerProvider = p;
 }

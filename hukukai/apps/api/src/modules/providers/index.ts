@@ -32,6 +32,8 @@ import { MistralOcrProvider } from "./ocr/mistral";
 import { OpenRouterVoiceProvider } from "./voice/openrouter";
 import { StubVoiceProvider } from "./voice/stub";
 import type { VoiceProvider } from "./voice/types";
+import { OllamaRerankerProvider } from "./reranker/ollama";
+import { StubRerankerProvider, type RerankerProvider } from "../ai/reranker";
 
 // --- OCR ---
 
@@ -240,4 +242,36 @@ export function setNerProvider(p: NerProvider): void {
 export function isNerAvailable(): boolean {
   const kind = process.env.NER_PROVIDER ?? "stub";
   return kind !== "stub";
+}
+
+// --- Reranker ---
+
+let rerankerProvider: RerankerProvider | null = null;
+
+export function getRerankerProvider(): RerankerProvider {
+  if (rerankerProvider) return rerankerProvider;
+
+  const kind = process.env.RERANKER_PROVIDER ?? "stub";
+  const model = process.env.RERANKER_MODEL ?? "qllama/bge-reranker-v2-m3";
+  const ollamaBaseUrl = process.env.OLLAMA_BASE_URL ?? "http://localhost:11434";
+
+  switch (kind) {
+    case "ollama":
+      rerankerProvider = new OllamaRerankerProvider({ baseUrl: ollamaBaseUrl, model });
+      console.info(
+        `[providers] Reranker: Ollama (${model}) at ${ollamaBaseUrl}`,
+      );
+      break;
+    case "stub":
+      rerankerProvider = new StubRerankerProvider();
+      break;
+    default:
+      rerankerProvider = new StubRerankerProvider();
+  }
+
+  return rerankerProvider;
+}
+
+export function setRerankerProvider(p: RerankerProvider | null): void {
+  rerankerProvider = p;
 }
