@@ -24,6 +24,8 @@ export type PermissionScope =
   | "document:export"
   | "kararlar:read"
   | "kararlar:write"
+  | "ai:read"
+  | "ai:write"
   | "user:manage"
   | "admin:*";
 
@@ -220,6 +222,42 @@ export const routeRegistry: RouteContract[] = [
     httpMethod: "POST",
     pattern: /^\/api\/deadline\.remove$/,
     permission: "matter:write",
+  },
+  // SPEC-013 — Deadline engine
+  {
+    method: "deadline.compute",
+    httpMethod: "POST",
+    pattern: /^\/api\/deadline\.compute$/,
+    permission: "matter:read",
+    requestSchema: schemas.deadlineComputeRequestSchema,
+  },
+  {
+    method: "deadline.createFromComputation",
+    httpMethod: "POST",
+    pattern: /^\/api\/deadline\.createFromComputation$/,
+    permission: "matter:write",
+    requestSchema: schemas.deadlineCreateFromComputationRequestSchema,
+  },
+  {
+    method: "deadline.override",
+    httpMethod: "POST",
+    pattern: /^\/api\/deadline\.override$/,
+    permission: "deadline:confirm",
+    requestSchema: schemas.deadlineOverrideRequestSchema,
+  },
+  {
+    method: "legalRule.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/legalRule\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.legalRuleListRequestSchema,
+  },
+  {
+    method: "holiday.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/holiday\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.holidayListRequestSchema,
   },
   // Tasks
   {
@@ -511,6 +549,44 @@ export const routeRegistry: RouteContract[] = [
     httpMethod: "POST",
     pattern: /^\/api\/kararlar\.unpinPrecedent$/,
     permission: "kararlar:write",
+    requestSchema: schemas.kararlarUnpinPrecedentRequestSchema,
+  },
+  // SPEC-004 — AI Workspace
+  {
+    method: "ai.ask",
+    httpMethod: "POST",
+    pattern: /^\/api\/ai\.ask$/,
+    permission: "ai:write",
+    requestSchema: schemas.aiAskRequestSchema,
+  },
+  {
+    method: "ai.ask.stream",
+    httpMethod: "POST",
+    pattern: /^\/api\/ai\.ask\.stream$/,
+    permission: "ai:write",
+    requestSchema: schemas.aiAskRequestSchema,
+  },
+  {
+    method: "ai.run.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/ai\.run\.list$/,
+    permission: "ai:read",
+    requestSchema: schemas.aiRunListRequestSchema,
+  },
+  {
+    method: "ai.run.get",
+    httpMethod: "GET",
+    pattern: /^\/api\/ai\.run\.get$/,
+    permission: "ai:read",
+    requestSchema: schemas.aiRunGetRequestSchema,
+  },
+  // SPEC-004 §6c — Masking preview (pre-flight before LLM call)
+  {
+    method: "ai.mask.preview",
+    httpMethod: "POST",
+    pattern: /^\/api\/ai\.mask\.preview$/,
+    permission: "ai:write",
+    requestSchema: schemas.aiMaskPreviewRequestSchema,
   },
 ];
 

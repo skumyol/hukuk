@@ -185,6 +185,10 @@ export type Deadline = {
   source: DeadlineSource;
   confirmation: DeadlineConfirmation;
   completedAt?: ISODateTime;
+  ruleVersionId?: UUID;
+  computeSteps?: string[];
+  warnings?: string[];
+  isOverridden?: boolean;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 };
@@ -315,11 +319,37 @@ export type AiRun = {
   model?: string;
   region?: string;
   masked: boolean;
+  processingBasisId?: UUID;
+  consentId?: UUID;
+  promptTokens?: number;
+  completionTokens?: number;
   confidence?: string;
   status?: string;
   answer?: string;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
+};
+
+export type AiClaim = {
+  id: UUID;
+  tenantId: UUID;
+  aiRunId: UUID;
+  claimText: string;
+  verification: AiVerification;
+  reason?: string;
+  createdAt: ISODateTime;
+};
+
+export type CitationSpan = {
+  id: UUID;
+  tenantId: UUID;
+  aiRunId: UUID;
+  documentId: UUID;
+  chunkId?: UUID;
+  page?: number;
+  snippet?: string;
+  verification: AiVerification;
+  createdAt: ISODateTime;
 };
 
 // Dormant in MVP (icra) — defined so dava→icra is additive (SPEC-001 §6.10). Money is kuruş.
@@ -437,4 +467,103 @@ export type LoginResult = {
   accessToken: string;
   refreshToken: string;
   claims: JwtClaims;
+};
+
+// SPEC-013 — Deadline engine & legal calculators
+
+export type Jurisdiction = "HMK" | "CMK" | "IYUK" | "IIK" | "custom";
+
+export type TriggerEvent =
+  | "tebligat"
+  | "tefhim"
+  | "gerekceli_karar_tebligi"
+  | "ilan"
+  | "ogrenme"
+  | "mahkeme_karari";
+
+export type DurationUnit = "day" | "week" | "month" | "year" | "working_day";
+
+export type CountingMethod = "calendar" | "working";
+
+export type JudicialVacationPolicy =
+  | "hmk_extension"
+  | "iyuk_extension"
+  | "cmk_extension"
+  | "does_not_apply"
+  | "icra_special";
+
+export type ConfidenceLevel = "lawyer_validated" | "lawyer_draft" | "system_estimate";
+
+export type RuleStatus = "draft" | "active" | "deprecated";
+
+export type HolidayType =
+  | "official_holiday"
+  | "judicial_vacation"
+  | "icra_special"
+  | "weekend_override";
+
+export type LegalDeadlineRule = {
+  id: UUID;
+  ruleKey: string;
+  jurisdiction: Jurisdiction;
+  procedureType?: string;
+  triggerEvent: TriggerEvent;
+  durationValue: number;
+  durationUnit: DurationUnit;
+  countingMethod: CountingMethod;
+  triggerDayIncluded: boolean;
+  lastDayHolidayPolicy: "roll_forward" | "no_roll";
+  judicialVacationPolicy: JudicialVacationPolicy;
+  legalBasis: string;
+  effectiveFrom: string;
+  effectiveTo?: string;
+  exceptions?: Record<string, unknown>;
+  status: RuleStatus;
+  requiresLawyerReview: boolean;
+  confidenceLevel: ConfidenceLevel;
+  sourceRef?: string;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+};
+
+export type LegalHoliday = {
+  id: UUID;
+  date: string;
+  name: string;
+  type: HolidayType;
+  year: number;
+  sourceRef?: string;
+};
+
+export type DeadlineOverrideKind =
+  | "trigger_date"
+  | "trigger_event"
+  | "rule_version"
+  | "extension_days"
+  | "judicial_vacation_applicability"
+  | "special_procedure";
+
+export type DeadlineOverride = {
+  id: UUID;
+  tenantId: UUID;
+  deadlineId: UUID;
+  overrideKind: DeadlineOverrideKind;
+  oldValue?: string;
+  newValue: string;
+  reason: string;
+  legalBasis?: string;
+  beforeDueDate: string;
+  afterDueDate: string;
+  actorUserId: UUID;
+  createdAt: ISODateTime;
+};
+
+export type DeadlineComputeResult = {
+  dueDate: string;
+  ruleVersionId: UUID;
+  confidenceLevel: ConfidenceLevel;
+  requiresLawyerReview: boolean;
+  basis: string;
+  steps: string[];
+  warnings: string[];
 };

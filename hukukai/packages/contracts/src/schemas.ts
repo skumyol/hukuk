@@ -454,3 +454,104 @@ export const kararlarListPinnedRequestSchema = listParamsSchema.extend({
   matterId: uuidSchema.optional(),
   court: courtSourceEnum.optional(),
 });
+
+export const kararlarUnpinPrecedentRequestSchema = z.object({
+  id: uuidSchema,
+});
+
+// --- AI Workspace (SPEC-004) ---
+
+export const aiModeEnum = z.enum(["qa", "draft", "missing_doc_check"]);
+
+export const aiAskRequestSchema = z.object({
+  matterId: uuidSchema.optional(),
+  mode: aiModeEnum,
+  message: z.string().min(1).max(4000),
+  options: z
+    .object({
+      draftType: z.string().optional(),
+      maxChunks: z.number().int().min(1).max(8).optional(),
+    })
+    .optional(),
+});
+
+export const aiRunListRequestSchema = listParamsSchema.extend({
+  matterId: uuidSchema.optional(),
+  mode: aiModeEnum.optional(),
+});
+
+export const aiRunGetRequestSchema = z.object({
+  id: uuidSchema,
+});
+
+// SPEC-004 §6c — Masking preview (pre-flight before LLM call)
+export const aiMaskPreviewRequestSchema = z.object({
+  message: z.string().min(1).max(4000),
+  matterId: uuidSchema.optional(),
+});
+
+// SPEC-013 — Deadline engine
+
+const jurisdictionEnum = z.enum(["HMK", "CMK", "IYUK", "IIK", "custom"]);
+
+const triggerEventEnum = z.enum([
+  "tebligat",
+  "tefhim",
+  "gerekceli_karar_tebligi",
+  "ilan",
+  "ogrenme",
+  "mahkeme_karari",
+]);
+
+const deadlineAssumptionsSchema = z.object({
+  courtGrantedExtensionDays: z.number().int().min(0).optional(),
+  judicialVacationApplicableOverride: z.boolean().optional(),
+  specialProcedureCode: z.string().optional(),
+});
+
+export const deadlineComputeRequestSchema = z.object({
+  matterId: uuidSchema.optional(),
+  jurisdiction: jurisdictionEnum,
+  ruleKey: z.string().min(1),
+  triggerEvent: triggerEventEnum,
+  triggerDate: z.string().min(1),
+  assumptions: deadlineAssumptionsSchema.optional(),
+});
+
+export const deadlineCreateFromComputationRequestSchema = z.object({
+  matterId: uuidSchema,
+  label: z.string().min(1),
+  jurisdiction: jurisdictionEnum,
+  ruleKey: z.string().min(1),
+  triggerEvent: triggerEventEnum,
+  triggerDate: z.string().min(1),
+  assumptions: deadlineAssumptionsSchema.optional(),
+});
+
+export const deadlineOverrideRequestSchema = z.object({
+  deadlineId: uuidSchema,
+  overrideKind: z.enum([
+    "trigger_date",
+    "trigger_event",
+    "rule_version",
+    "extension_days",
+    "judicial_vacation_applicability",
+    "special_procedure",
+  ]),
+  newValue: z.string().min(1),
+  reason: z.string().min(1),
+  legalBasis: z.string().optional(),
+});
+
+export const legalRuleListRequestSchema = z.object({
+  jurisdiction: jurisdictionEnum.optional(),
+  ruleKey: z.string().optional(),
+  status: z.enum(["draft", "active", "deprecated"]).optional(),
+});
+
+export const holidayListRequestSchema = z.object({
+  year: z.number().int().min(1900).max(2200).optional(),
+  type: z
+    .enum(["official_holiday", "judicial_vacation", "icra_special", "weekend_override"])
+    .optional(),
+});

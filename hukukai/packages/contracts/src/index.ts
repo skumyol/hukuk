@@ -33,6 +33,10 @@ import type {
   PartyRole,
   Task,
   TaskStatus,
+  AiClaim,
+  CitationSpan,
+  AiDataClass,
+  AiVerification,
 } from "@hukukai/domain";
 
 // SPEC-002 §7 — API error envelope
@@ -471,6 +475,7 @@ export type WebEvent =
   | { type: "document.updated"; documentId: string; status: string }
   | { type: "notification.created"; notificationId: string }
   | { type: "deadline.changed"; deadlineId: string }
+  | { type: "ai.run.updated"; runId: string; status: string }
   | { type: "ping" };
 
 // --- Tenant onboarding / data import (SPEC-011 / D30) ---
@@ -836,6 +841,228 @@ export type KararlarUnpinPrecedentRequest = {
 };
 
 export type KararlarUnpinPrecedentResponse = { deleted: true };
+
+// --- AI Workspace (SPEC-004) ---
+
+export type AiMode = "qa" | "draft" | "missing_doc_check";
+
+export type AiAskRequest = {
+  matterId?: string;
+  mode: AiMode;
+  message: string;
+  options?: {
+    draftType?: string;
+    maxChunks?: number;
+  };
+};
+
+export type AiCitation = {
+  documentId: string;
+  chunkId?: string;
+  page?: number;
+  snippet: string;
+  verification: AiVerification;
+};
+
+export type AiAskResponse = {
+  runId: string;
+  status: "answered" | "rejected";
+  answer?: string;
+  citations: AiCitation[];
+  claims: AiClaimResult[];
+  confidence: number;
+  verification: AiVerification;
+  notice?: string;
+  dataClass: AiDataClass;
+  provider?: string;
+  model?: string;
+  masked: boolean;
+};
+
+export type AiClaimResult = {
+  claimText: string;
+  verification: AiVerification;
+  reason?: string;
+};
+
+export type AiRunListItem = {
+  id: string;
+  matterId?: string;
+  mode: AiMode;
+  dataClass: AiDataClass;
+  status: string;
+  confidence?: string;
+  provider?: string;
+  model?: string;
+  masked: boolean;
+  createdAt: string;
+};
+
+export type AiRunListRequest = ListParams & {
+  matterId?: string;
+  mode?: AiMode;
+};
+
+export type AiRunListResponse = Page<AiRunListItem>;
+
+export type AiRunGetResponse = {
+  run: AiRunListItem & {
+    userId: string;
+    answer?: string;
+    promptTokens?: number;
+    completionTokens?: number;
+    processingBasisId?: string;
+    consentId?: string;
+    updatedAt: string;
+  };
+  claims: AiClaim[];
+  citations: CitationSpan[];
+};
+
+// SPEC-004 §6c — Masking preview
+export type AiMaskPreviewRequest = {
+  message: string;
+  matterId?: string;
+};
+
+export type MaskPreviewEntry = {
+  original: string;
+  placeholder: string;
+  type: string;
+};
+
+export type AiMaskPreviewResponse = {
+  dataClass: "public" | "private";
+  masked: string;
+  maskMap: MaskPreviewEntry[];
+  confidence: number;
+  piiTypes: Array<{ type: string; count: number }>;
+  routingHint: "external_masked" | "local_only" | "public";
+  thresholdPassed: boolean;
+};
+
+// --- SPEC-013 — Deadline engine ---
+
+export type DeadlineComputeRequest = {
+  matterId?: string;
+  jurisdiction: "HMK" | "CMK" | "IYUK" | "IIK" | "custom";
+  ruleKey: string;
+  triggerEvent:
+    | "tebligat"
+    | "tefhim"
+    | "gerekceli_karar_tebligi"
+    | "ilan"
+    | "ogrenme"
+    | "mahkeme_karari";
+  triggerDate: string;
+  assumptions?: {
+    courtGrantedExtensionDays?: number;
+    judicialVacationApplicableOverride?: boolean;
+    specialProcedureCode?: string;
+  };
+};
+
+export type DeadlineComputeResponse = {
+  dueDate: string;
+  ruleVersionId: string;
+  confidenceLevel: "lawyer_validated" | "lawyer_draft" | "system_estimate";
+  requiresLawyerReview: boolean;
+  basis: string;
+  steps: string[];
+  warnings: string[];
+};
+
+export type DeadlineCreateFromComputationRequest = {
+  matterId: string;
+  label: string;
+  jurisdiction: "HMK" | "CMK" | "IYUK" | "IIK" | "custom";
+  ruleKey: string;
+  triggerEvent:
+    | "tebligat"
+    | "tefhim"
+    | "gerekceli_karar_tebligi"
+    | "ilan"
+    | "ogrenme"
+    | "mahkeme_karari";
+  triggerDate: string;
+  assumptions?: {
+    courtGrantedExtensionDays?: number;
+    judicialVacationApplicableOverride?: boolean;
+    specialProcedureCode?: string;
+  };
+};
+
+export type DeadlineCreateFromComputationResponse = {
+  id: string;
+  dueDate: string;
+  confirmation: "needs_review";
+  ruleVersionId: string;
+};
+
+export type DeadlineOverrideRequest = {
+  deadlineId: string;
+  overrideKind:
+    | "trigger_date"
+    | "trigger_event"
+    | "rule_version"
+    | "extension_days"
+    | "judicial_vacation_applicability"
+    | "special_procedure";
+  newValue: string;
+  reason: string;
+  legalBasis?: string;
+};
+
+export type DeadlineOverrideResponse = {
+  id: string;
+  deadlineId: string;
+  beforeDueDate: string;
+  afterDueDate: string;
+  createdAt: string;
+};
+
+export type LegalRuleListRequest = {
+  jurisdiction?: "HMK" | "CMK" | "IYUK" | "IIK" | "custom";
+  ruleKey?: string;
+  status?: "draft" | "active" | "deprecated";
+};
+
+export type LegalRuleListResponse = {
+  items: Array<{
+    id: string;
+    ruleKey: string;
+    jurisdiction: "HMK" | "CMK" | "IYUK" | "IIK" | "custom";
+    procedureType?: string;
+    triggerEvent: string;
+    durationValue: number;
+    durationUnit: "day" | "week" | "month" | "year" | "working_day";
+    countingMethod: "calendar" | "working";
+    judicialVacationPolicy: string;
+    legalBasis: string;
+    effectiveFrom: string;
+    effectiveTo?: string;
+    status: "draft" | "active" | "deprecated";
+    requiresLawyerReview: boolean;
+    confidenceLevel: "lawyer_validated" | "lawyer_draft" | "system_estimate";
+    sourceRef?: string;
+  }>;
+};
+
+export type HolidayListRequest = {
+  year?: number;
+  type?: "official_holiday" | "judicial_vacation" | "icra_special" | "weekend_override";
+};
+
+export type HolidayListResponse = {
+  items: Array<{
+    id: string;
+    date: string;
+    name: string;
+    type: "official_holiday" | "judicial_vacation" | "icra_special" | "weekend_override";
+    year: number;
+    sourceRef?: string;
+  }>;
+};
 
 export * from "./route-registry";
 export * from "./schemas";
