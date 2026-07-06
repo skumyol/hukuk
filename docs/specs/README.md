@@ -55,7 +55,7 @@ plan.md  →  architecture/system-architecture.md  →  decisions/ADR-00X  →  
 - **Documents:** 005 after storage/jobs are available.
 - **UYAP:** 003 only after auth, job, audit, helper pairing, and capability-parity tests exist.
 - **AI:** 004 + 017 only after 001/005 exist; masking, processing/transfer-basis gate, provider routing, citation verification, and eval must be executable before any "verified AI" claim.
-- **Legal content gates:** 013 and 014 have lawyer-draft input in `../product/`, but remain approval-gated. SPEC-013 should be implemented as a deadline-first v0 with draft fixtures; production legal use requires official-source validation and 20-50 lawyer-approved scenarios. SPEC-014 system templates remain drafts until samples are reviewed and versioned; spec now includes risk levels, 3-layer prompt architecture, CRUD API surface, and export pipeline — CRUD/prompt/export scaffolding is unblocked, risk classifications and schema fields are blocked on lawyer sign-off.
+- **Legal content gates:** 013 and 014 have lawyer-draft input in `../product/`, but remain approval-gated. SPEC-013 should be implemented as a deadline-first v0 with draft fixtures; production legal use requires official-source validation and 20-50 lawyer-approved scenarios. SPEC-014 system templates remain drafts until samples are reviewed and versioned; unblocked items (CRUD APIs, 3-layer prompt architecture, DOCX/PDF/UDF export pipeline) are implemented with 26 tests; risk classifications and schema fields are blocked on lawyer sign-off.
 
 ## Status values
 

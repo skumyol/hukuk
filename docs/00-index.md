@@ -90,7 +90,7 @@ See [`product/launch-blockers.md`](product/launch-blockers.md). Headline gates: 
 ## Legal-content gates
 
 - [`product/avukat-gorusme-sure-hesaplama.md`](product/avukat-gorusme-sure-hesaplama.md) — SPEC-013 süre/hesaplama rules. **Lawyer draft received; implement deadline engine v0 only, with draft fixtures and tests. Production legal use requires official-source validation and 20-50 lawyer-approved scenarios.**
-- [`product/dilekce-sablonlari.md`](product/dilekce-sablonlari.md) — SPEC-014 template catalog. **Lawyer draft received; first 5 templates may be scaffolded as drafts, but system templates are not lawyer-approved until samples are reviewed/versioned. Spec updated with risk levels (`low`/`medium`/`high`), structured `schema` JSONB, 3-layer prompt architecture, CRUD API surface, and DOCX/PDF/UDF export pipeline. Risk classifications and schema fields are blocked on lawyer sign-off; CRUD/prompt/export scaffolding is unblocked.**
+- [`product/dilekce-sablonlari.md`](product/dilekce-sablonlari.md) — SPEC-014 template catalog. **Lawyer draft received; first 5 templates may be scaffolded as drafts, but system templates are not lawyer-approved until samples are reviewed/versioned. Spec updated with risk levels (`low`/`medium`/`high`), structured `schema` JSONB, 3-layer prompt architecture, CRUD API surface, and DOCX/PDF/UDF export pipeline. Unblocked items implemented: template CRUD APIs (7 routes with RLS + audit), 3-layer prompt architecture (`petition-prompts.ts`), DOCX/PDF/UDF export pipeline (`export.ts`), RBAC permissions, 26 tests. Risk classifications and schema fields remain blocked on lawyer sign-off.**
 
 ## Product UI plans
 

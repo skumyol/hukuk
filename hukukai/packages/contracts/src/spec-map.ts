@@ -126,8 +126,8 @@ export const specCodeMap: SpecCodeMap[] = [
     title: "Document templates",
     docPath: "docs/specs/014-document-templates.md",
     ownerPaths: ["apps/api/src/modules/templates"],
-    status: "blocked_legal",
-    blocker: "Awaiting docs/product/dilekce-sablonlari.md",
+    status: "wip",
+    blocker: "Risk levels + structured schema fields blocked on lawyer sign-off; CRUD/prompt/export implemented",
   },
   {
     spec: "SPEC-015",
