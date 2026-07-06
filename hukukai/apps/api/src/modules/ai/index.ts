@@ -5,5 +5,5 @@ export const aiModule: ApiModuleDescriptor = {
   specs: ["SPEC-004", "SPEC-012", "SPEC-017"],
   summary:
     "RAG orchestration, PII masking, processing-basis gate, provider routing, citations, verification, tools, and eval harness.",
-  status: "scaffold",
+  status: "wip",
 };

@@ -1,6 +1,7 @@
 import { StatusBadge } from "../../../app-shell";
 import { MatterWorkspace } from "../../../matter-workspace";
 import { getMatterWorkspaceScreen } from "../../../matter-workspace-api";
+import { MatterAiChat } from "./matter-ai-chat";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +16,12 @@ export default async function MatterAiPage({ params }: { params: Promise<{ matte
           <div className="panel-header">
             <div>
               <h2>AI çalışma alanı</h2>
-              <p>Kaynaklı hukuki yardım ve doğrulama sözleşmesi sonraki slice'da bağlanacak.</p>
+              <p>Dosya bağlamında kaynaklı hukuki yardım — doğrulama sözleşmesi ile.</p>
             </div>
-            <StatusBadge tone="info">Sonraki slice</StatusBadge>
+            <StatusBadge tone="success">Aktif</StatusBadge>
+          </div>
+          <div className="panel-body">
+            <MatterAiChat matterId={matterId} />
           </div>
         </section>
       ) : null}

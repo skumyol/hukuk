@@ -12,7 +12,8 @@
     "db:migrate": "bun run src/db/migrate.ts",
     "db:push": "drizzle-kit push",
     "db:lint": "bun run src/db/rls-lint.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "eval:run": "bun run src/modules/ai/eval-cli.ts"
   },
   "dependencies": {
     "@hukukai/contracts": "workspace:*",

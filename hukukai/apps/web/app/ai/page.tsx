@@ -1,5 +1,39 @@
-import { WorkAreaPage } from "../work-area-page";
+import { AiWorkspace } from "./ai-workspace";
+import { AppShell, StatusBadge } from "../app-shell";
+import { MockDataUnavailable, mockDataEnabled } from "../mock-mode";
+
+export const dynamic = "force-dynamic";
 
 export default function AiPage() {
-  return <WorkAreaPage route="/ai" />;
+  if (!mockDataEnabled) {
+    return (
+      <AppShell activeRoute="/ai">
+        <main className="page-frame">
+          <section className="page-heading">
+            <div>
+              <h1>AI Çalışma Alanı</h1>
+              <p>Verified AI workbench with citations, confidence, masking, and refusal states.</p>
+            </div>
+            <StatusBadge tone="info">SPEC-004 · wip</StatusBadge>
+          </section>
+          <AiWorkspace />
+        </main>
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell activeRoute="/ai">
+      <main className="page-frame">
+        <section className="page-heading">
+          <div>
+            <h1>AI Çalışma Alanı</h1>
+            <p>Verified AI workbench with citations, confidence, masking, and refusal states.</p>
+          </div>
+          <StatusBadge tone="warning">API adaptörü bekleniyor</StatusBadge>
+        </section>
+        <MockDataUnavailable surface="AI Çalışma Alanı" />
+      </main>
+    </AppShell>
+  );
 }

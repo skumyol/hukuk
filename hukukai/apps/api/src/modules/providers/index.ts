@@ -12,6 +12,9 @@
 //   EMBEDDING_API_KEY=
 //   EMBEDDING_MODEL=text-embedding-3-small
 //   EMBEDDING_DIMENSION=1536
+//   NER_PROVIDER=stub|ollama          (default: stub)
+//   NER_MODEL=llama3.1:8b
+//   OLLAMA_BASE_URL=http://localhost:11434
 //   OPENROUTER_SITE_URL=http://localhost:3000
 //   OPENROUTER_SITE_TITLE=HukukAI
 
@@ -19,6 +22,9 @@ import { type EmbeddingProvider, StubEmbeddingProvider } from "../documents/embe
 import { type OcrProvider, StubOcrProvider, TesseractOcrProvider } from "../documents/ocr";
 import { OllamaEmbeddingProvider } from "./embedding/ollama";
 import { OpenAIEmbeddingProvider } from "./embedding/openai";
+import { OllamaNerProvider } from "./ner/ollama";
+import { StubNerProvider } from "./ner/stub";
+import type { NerProvider } from "./ner/types";
 import { OpenRouterLlmProvider } from "./llm/openrouter";
 import { StubLlmProvider } from "./llm/stub";
 import type { LlmProvider } from "./llm/types";
@@ -197,4 +203,41 @@ export function getEmbeddingProvider(): EmbeddingProvider {
 
 export function setEmbeddingProvider(p: EmbeddingProvider): void {
   embeddingProvider = p;
+}
+
+// --- NER (Named Entity Recognition) ---
+
+let nerProvider: NerProvider | null = null;
+
+export function getNerProvider(): NerProvider {
+  if (nerProvider) return nerProvider;
+
+  const kind = process.env.NER_PROVIDER ?? "stub";
+  const model = process.env.NER_MODEL ?? "llama3.1:8b";
+  const ollamaBaseUrl = process.env.OLLAMA_BASE_URL ?? "http://localhost:11434";
+
+  switch (kind) {
+    case "ollama":
+      nerProvider = new OllamaNerProvider({ baseUrl: ollamaBaseUrl, model });
+      console.info(
+        `[providers] NER: Ollama (${model}) at ${ollamaBaseUrl}`,
+      );
+      break;
+    case "stub":
+      nerProvider = new StubNerProvider();
+      break;
+    default:
+      nerProvider = new StubNerProvider();
+  }
+
+  return nerProvider;
+}
+
+export function setNerProvider(p: NerProvider): void {
+  nerProvider = p;
+}
+
+export function isNerAvailable(): boolean {
+  const kind = process.env.NER_PROVIDER ?? "stub";
+  return kind !== "stub";
 }
