@@ -19,6 +19,7 @@
     "@hukukai/contracts": "workspace:*",
     "@hukukai/domain": "workspace:*",
     "@mistralai/mistralai": "^2.4.0",
+    "docx": "^9.7.1",
     "drizzle-orm": "^0.40.0",
     "graphile-worker": "^0.16.0",
     "jose": "^6.0.0",

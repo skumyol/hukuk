@@ -54,7 +54,8 @@ export type JobKind =
   | "ai_run"
   | "transcribe"
   | "export"
-  | "backup";
+  | "backup"
+  | "holiday_sync";
 export type JobStatus =
   | "draft"
   | "queued"
