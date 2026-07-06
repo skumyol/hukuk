@@ -1,4 +1,4 @@
-import { index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { appUser } from "./identity";
 import { matter } from "./matters";
 import { tenant } from "./identity";
@@ -35,6 +35,9 @@ export const pinnedPrecedent = pgTable(
       .notNull()
       .references(() => appUser.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    legalHold: boolean("legal_hold").notNull().default(false),
   },
   (t) => ({
     tenantCourtIdx: index("pinned_precedent_tenant_court_idx").on(t.tenantId, t.court),

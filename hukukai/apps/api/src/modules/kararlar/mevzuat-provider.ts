@@ -64,6 +64,20 @@ export async function searchMevzuat(
 ): Promise<LegislationText> {
   const { kanun, madde, query } = params;
 
+  // Safety assertion: mevzuat_cache is a global table (SPEC-001 §6.12, no RLS).
+  // This function must NOT run inside a tenant-scoped transaction on the same connection,
+  // as that would be misleading. Verify no tenant context is set.
+  const tenantCheck = await db.execute(
+    sql`select nullif(current_setting('app.current_tenant', true), '')::text as tenant_id`,
+  );
+  const currentTenant = (tenantCheck as unknown as Array<{ tenant_id: string | null }>)[0]?.tenant_id;
+  if (currentTenant) {
+    throw new Error(
+      `searchMevzuat must not be called inside a tenant context (found tenant: ${currentTenant}). ` +
+        "Use the global db connection outside of withTenantContext.",
+    );
+  }
+
   // Try cache first (global table, no RLS)
   if (kanun && madde) {
     const cached = await db
@@ -96,7 +110,7 @@ export async function searchMevzuat(
   const provider = getMevzuatProvider();
   const result = await provider.fetch(params);
 
-  // Write to cache (upsert)
+  // Write to cache (upsert — update if exists, insert if new)
   if (kanun) {
     await db
       .insert(schema.mevzuatCache)
@@ -108,7 +122,16 @@ export async function searchMevzuat(
         sourceUrl: result.sourceUrl ?? null,
         fetchedAt: new Date(),
       })
-      .onConflictDoNothing()
+      .onConflictDoUpdate({
+        target: [schema.mevzuatCache.title, schema.mevzuatCache.articleNo],
+        set: {
+          text: result.text,
+          versionLabel: result.versionLabel ?? null,
+          sourceUrl: result.sourceUrl ?? null,
+          fetchedAt: new Date(),
+          updatedAt: new Date(),
+        },
+      })
       .execute();
   }
 

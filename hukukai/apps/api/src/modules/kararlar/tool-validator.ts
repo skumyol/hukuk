@@ -17,9 +17,13 @@ export const PER_TOOL_QUERY_CAP: Record<string, number> = {
 };
 
 // SQL/shell-injection patterns in string params
+// SQL: match SQL-syntax context (e.g. "DROP TABLE", "DELETE FROM") rather than bare keywords
+//   — bare English words like "UPDATE" or "CREATE" can appear in legal text
+// Shell: block genuinely dangerous chars ($, `, |, <>) but NOT semicolons,
+//   which appear in Turkish legal citations (e.g. "2023/1234; 2024/5678")
 const INJECTION_PATTERNS = [
-  /\b(DROP|DELETE|INSERT|UPDATE|EXEC|ALTER|CREATE|TRUNCATE)\b/i,
-  /[$;|`<>]/,
+  /\b(DROP\s+TABLE|DELETE\s+FROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|EXEC(UTE)?\s+|ALTER\s+TABLE|CREATE\s+(TABLE|INDEX|DATABASE)|TRUNCATE\s+TABLE)\b/i,
+  /[$`|<>]/,
 ];
 
 // PII patterns — Turkish phone numbers, TC kimlik no, IBAN
@@ -137,6 +141,31 @@ function checkDataClass(
             return {
               ok: false,
               reason: `Data-class guard: param "${key}" in public tool "${tool}" contains PII — blocked`,
+            };
+          }
+        }
+      }
+    }
+  }
+
+  // Mixed data-class tools (public→tenant index): check only free-text params for PII
+  // pin_precedent has data_class: mixed (SPEC-012 §3.3) — snippet is free-text from
+  // public decisions and could contain PII; structured fields (decisionId, matterId,
+  // court, etc.) are UUIDs/enums/controlled-format and are not checked.
+  const mixedToolPiiCheckedParams: Record<string, string[]> = {
+    pin_precedent: ["snippet"],
+  };
+
+  const checkedParams = mixedToolPiiCheckedParams[tool];
+  if (checkedParams) {
+    for (const key of checkedParams) {
+      const value = params[key];
+      if (typeof value === "string") {
+        for (const pattern of PII_PATTERNS) {
+          if (pattern.test(value)) {
+            return {
+              ok: false,
+              reason: `Data-class guard: param "${key}" in mixed tool "${tool}" contains PII — blocked`,
             };
           }
         }

@@ -37,6 +37,7 @@ const TENANT_OWNED_TABLES = [
   "notification",
   "notification_pref",
   "calendar_token",
+  "pinned_precedent",
 ];
 
 // Tables that are global reference — NO RLS (SPEC-001 §6.12)

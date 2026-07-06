@@ -35,7 +35,7 @@ describe("ToolValidator — count cap", () => {
 });
 
 describe("ToolValidator — param sanitization", () => {
-  test("rejects SQL injection patterns", () => {
+  test("rejects SQL injection patterns with table context", () => {
     const calls: ToolCall[] = [
       { tool: "search_yargitay", params: { keywords: "DROP TABLE users" } },
     ];
@@ -47,13 +47,49 @@ describe("ToolValidator — param sanitization", () => {
     }
   });
 
-  test("rejects shell injection characters", () => {
+  test("rejects DELETE FROM injection", () => {
     const calls: ToolCall[] = [
-      { tool: "search_yargitay", params: { keywords: "test; rm -rf /" } },
+      { tool: "search_yargitay", params: { keywords: "DELETE FROM users WHERE 1=1" } },
     ];
 
     const result = validateToolCalls(calls);
     expect(result.ok).toBe(false);
+  });
+
+  test("rejects INSERT INTO injection", () => {
+    const calls: ToolCall[] = [
+      { tool: "search_mevzuat", params: { query: "INSERT INTO secrets VALUES (1)" } },
+    ];
+
+    const result = validateToolCalls(calls);
+    expect(result.ok).toBe(false);
+  });
+
+  test("accepts bare English keywords in legal text (no SQL context)", () => {
+    const calls: ToolCall[] = [
+      { tool: "search_yargitay", params: { keywords: "UPDATE to the CREATE act of 2023" } },
+    ];
+
+    const result = validateToolCalls(calls);
+    expect(result.ok).toBe(true);
+  });
+
+  test("rejects shell injection characters (backtick, pipe, $)", () => {
+    const calls: ToolCall[] = [
+      { tool: "search_yargitay", params: { keywords: "test`rm -rf /`" } },
+    ];
+
+    const result = validateToolCalls(calls);
+    expect(result.ok).toBe(false);
+  });
+
+  test("accepts semicolons in legal citations", () => {
+    const calls: ToolCall[] = [
+      { tool: "search_yargitay", params: { keywords: "2023/1234; 2024/5678 E.K" } },
+    ];
+
+    const result = validateToolCalls(calls);
+    expect(result.ok).toBe(true);
   });
 
   test("accepts clean params", () => {
@@ -94,6 +130,81 @@ describe("ToolValidator — data-class guard", () => {
   test("accepts non-PII public tool params", () => {
     const calls: ToolCall[] = [
       { tool: "search_yargitay", params: { keywords: "mülkiyet hakkı" } },
+    ];
+
+    const result = validateToolCalls(calls);
+    expect(result.ok).toBe(true);
+  });
+
+  test("blocks PII in pin_precedent snippet (mixed data-class)", () => {
+    const calls: ToolCall[] = [
+      {
+        tool: "pin_precedent",
+        params: {
+          decisionId: "dec-123",
+          court: "yargitay",
+          snippet: "Davacı telefon 0555 123 45 67 ile bildirim yapmıştır",
+          matterId: "550e8400-e29b-41d4-a716-446655440000",
+        },
+      },
+    ];
+
+    const result = validateToolCalls(calls);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toContain("PII");
+      expect(result.reason).toContain("mixed tool");
+    }
+  });
+
+  test("blocks TC kimlik no in pin_precedent snippet", () => {
+    const calls: ToolCall[] = [
+      {
+        tool: "pin_precedent",
+        params: {
+          decisionId: "dec-123",
+          court: "yargitay",
+          snippet: "Davacı T.C. kimlik no 12345678901",
+        },
+      },
+    ];
+
+    const result = validateToolCalls(calls);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toContain("PII");
+    }
+  });
+
+  test("accepts clean pin_precedent snippet", () => {
+    const calls: ToolCall[] = [
+      {
+        tool: "pin_precedent",
+        params: {
+          decisionId: "dec-123",
+          court: "yargitay",
+          snippet: "Karar özeti: mülkiyet hakkı ihlali",
+          matterId: "550e8400-e29b-41d4-a716-446655440000",
+        },
+      },
+    ];
+
+    const result = validateToolCalls(calls);
+    expect(result.ok).toBe(true);
+  });
+
+  test("does not check structured fields in pin_precedent for PII", () => {
+    // decisionId, matterId, court, esasNo, kararNo are structured/controlled fields
+    // — only snippet (free-text) is checked for PII
+    const calls: ToolCall[] = [
+      {
+        tool: "pin_precedent",
+        params: {
+          decisionId: "12345678901", // looks like TCKN but is a decision ID
+          court: "yargitay",
+          snippet: "Clean snippet text",
+        },
+      },
     ];
 
     const result = validateToolCalls(calls);

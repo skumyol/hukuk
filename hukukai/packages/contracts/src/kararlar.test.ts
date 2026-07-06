@@ -5,6 +5,7 @@ import {
   kararlarPinPrecedentRequestSchema,
   kararlarSearchMevzuatRequestSchema,
   kararlarSearchRequestSchema,
+  kararlarUnpinPrecedentRequestSchema,
 } from "./schemas";
 import { routeRegistry } from "./route-registry";
 
@@ -87,6 +88,20 @@ describe("Kararlar schemas — validation", () => {
     });
     expect(result.success).toBe(true);
   });
+
+  test("kararlarUnpinPrecedentRequestSchema validates valid UUID", () => {
+    const result = kararlarUnpinPrecedentRequestSchema.safeParse({
+      id: "550e8400-e29b-41d4-a716-446655440000",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  test("kararlarUnpinPrecedentRequestSchema rejects non-UUID id", () => {
+    const result = kararlarUnpinPrecedentRequestSchema.safeParse({
+      id: "not-a-uuid",
+    });
+    expect(result.success).toBe(false);
+  });
 });
 
 describe("Kararlar route registry — integrity", () => {
@@ -114,7 +129,7 @@ describe("Kararlar route registry — integrity", () => {
 
   test("POST routes have request schemas", () => {
     for (const route of kararlarRoutes) {
-      if (route.httpMethod === "POST" && route.method !== "kararlar.unpinPrecedent") {
+      if (route.httpMethod === "POST") {
         expect(route.requestSchema).toBeDefined();
       }
     }
