@@ -255,6 +255,22 @@ CREATE POLICY calendar_token_tenant_isolation ON calendar_token
   USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
   WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
 
+-- §6.14 Pinned precedents (SPEC-012 / D18)
+ALTER TABLE pinned_precedent ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pinned_precedent FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS pinned_precedent_tenant_isolation ON pinned_precedent;
+CREATE POLICY pinned_precedent_tenant_isolation ON pinned_precedent
+  USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+
+-- §6.15 Deadline override (SPEC-013 §4)
+ALTER TABLE deadline_override ENABLE ROW LEVEL SECURITY;
+ALTER TABLE deadline_override FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS deadline_override_tenant_isolation ON deadline_override;
+CREATE POLICY deadline_override_tenant_isolation ON deadline_override
+  USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+
 -- §6.13 Global reference tables — NO RLS (court_catalog, mevzuat_cache)
 -- These are public reference data with no tenant_id column.
 

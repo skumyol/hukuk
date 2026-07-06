@@ -41,7 +41,14 @@ export const TENANT_OWNED_TABLES = [
   "ledger_account",
   "ledger_entry",
   "pinned_precedent",
+  "document_template",
+  "deadline_override",
 ] as const;
 
-// Global tables with NO RLS (SPEC-001 §6.12)
-export const GLOBAL_TABLES = ["court_catalog", "mevzuat_cache"] as const;
+// Global tables with NO RLS (SPEC-001 §6.12, SPEC-013 §3.2–§3.3)
+export const GLOBAL_TABLES = [
+  "court_catalog",
+  "mevzuat_cache",
+  "legal_deadline_rule",
+  "legal_holiday_calendar",
+] as const;

@@ -13,6 +13,12 @@ export {
 } from "./audit";
 // Calendar (§6.4)
 export { deadline, hearing, interimDecision, task } from "./calendar";
+// SPEC-013 — Deadline engine
+export {
+  deadlineOverride,
+  legalDeadlineRule,
+  legalHolidayCalendar,
+} from "./deadlines";
 // Custom types
 export * from "./custom-types";
 // Documents & citations (§6.6)
@@ -39,3 +45,5 @@ export { calendarToken, notification, notificationPref } from "./notifications";
 export { courtFile, party } from "./parties";
 // Kararlar (SPEC-012 / D18)
 export { courtSourceEnum, pinnedPrecedent } from "./kararlar";
+// Document templates (SPEC-014)
+export { documentTemplate } from "./templates";

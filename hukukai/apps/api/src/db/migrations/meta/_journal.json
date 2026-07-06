@@ -36,6 +36,20 @@
       "when": 1783238400000,
       "tag": "0004_kararlar_pinned_precedent",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1783324800000,
+      "tag": "0005_kararlar_force_rls_soft_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1783315826648,
+      "tag": "0006_wonderful_roughhouse",
+      "breakpoints": true
     }
   ]
 }
