@@ -121,7 +121,7 @@ Failure → the offending call is dropped (or the turn refused) with a reason; e
 
 ## 10. Open questions
 
-- `calculate_deadline` rule engine (HMK/CMK/İYUK working-day/tatil rules) → **SPEC-013** (correctness-critical; needs legal input).
+- `calculate_deadline` rule engine (HMK/CMK/İYUK/İİK working-day/tatil rules) → **SPEC-013** (correctness-critical; lawyer-draft input exists; production use requires fixture validation).
 - Drafting template library (dilekçe/sözleşme şablonları) → its own spec.
 - Exact `MAX_TOOL_CALLS_PER_TURN` and per-tool caps — tune with the eval harness.
 - Whether to also expose a self-hosted MCP for internal tools vs in-process tools (perf vs uniformity).

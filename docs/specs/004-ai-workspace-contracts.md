@@ -87,6 +87,43 @@ Before any external private-data call, the router resolves a valid `processing_b
 
 This is broader than "always ask for açık rıza": explicit consent is supported, but standard contracts/safeguards and other lawful bases must be representable and auditable. Final allowed values require legal sign-off.
 
+## 6c. Masking preview & avukat consent (new — not yet implemented)
+
+Before sending private data to an external LLM, the avukat should see what PII was detected and how it will be masked, and explicitly confirm. This is a **defense-in-depth** compliance measure on top of the automatic masking gateway.
+
+```ts
+type MaskPreviewRequest = {
+  matterId: UUID;
+  message: string;
+  mode: 'qa' | 'draft' | 'missing_doc_check';
+};
+
+type MaskPreviewResponse = {
+  dataClass: 'public' | 'private';
+  masked: boolean;
+  confidence: number;
+  maskSummary: { type: string; count: number }[];   // e.g. [{type:'phone', count:2}, {type:'person', count:3}]
+  chunkCount: number;
+  routingDecision: { provider: string; hosting: string; refused: boolean; reason?: string };
+  // No LLM call is made — this is a pre-flight check only
+};
+```
+
+Flow:
+1. Avukat types a question in the matter AI chat.
+2. UI calls `ai.mask.preview` — the orchestrator runs retrieve → mask → route, but **stops before the LLM call**.
+3. UI displays: "2 TCKN, 1 IBAN, 3 kişi adı maskelenecek. Kalan metin EU-bölgesindeki sağlayıcıya gönderilecek."
+4. Avukat confirms (or cancels / edits the question).
+5. On confirm, the full `ai.ask` (or `ai.ask.stream`) call proceeds.
+
+**Design notes:**
+- The preview reuses the same `retrieve → maskWithNer → confidenceWithNerCheck → routeProvider` pipeline, split from the LLM execution step.
+- The preview does **not** persist an `ai_run` (no LLM call, no answer).
+- The preview **is** audited as `ai.mask.preview` for compliance traceability.
+- For `data_class='public'` (no `matterId`), the preview returns immediately with `masked: false` — no PII to mask.
+- If routing refuses (confidence below threshold or no valid basis), the preview shows the refusal reason instead of a masking plan.
+- **Implementation plan:** split `aiAsk` into `prepareAsk()` (retrieve + mask + route) and `executeAsk()` (LLM + verify + persist), so the preview reuses `prepareAsk()` without duplicating logic.
+
 ## 7. LLM provider adapter
 
 ```ts
@@ -178,6 +215,7 @@ AI features **do not ship** without passing baseline metrics. The eval harness i
 7. A private external `ai_run` cannot persist with `masked=false` or null `processing_basis_id`; if explicit consent is the basis, it cannot persist with null/revoked `consent_id`.
 8. `operational` notes never appear in `citations`.
 9. With reranking on, top-`maxChunks` differ from raw RRF order and improve eval recall@k vs RRF-only (measured, §11b); private chunks are reranked in-house (no unmasked external reranking call).
+10. (New) `ai.mask.preview` returns a masking plan (PII types, counts, confidence, routing decision) **without** calling the LLM; the avukat can review and confirm before the full `ai.ask` call proceeds.
 
 ## 13. Open questions
 

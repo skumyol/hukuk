@@ -4,13 +4,13 @@ Single entry point for all project documentation. **Start at the top, follow the
 
 ## Current implementation status
 
-The repository is at **architecture/specification + scaffold** maturity. The active code under `hukukai/` builds and typechecks, and Slice 0 now has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. Fast unit/contract tests are separated from DB-backed RLS/PgBouncer tests; the DB gates run in the infra-backed CI job and require Postgres/PgBouncer locally. Dev and prod Docker Compose files are split (`docker-compose.dev.yml` with Mailpit, `docker-compose.prod.yml` with env-based secrets and `127.0.0.1`-bound ports), orchestrated by `run_dev.sh` (infra + Web + API + worker) and `run_prod.sh` (start/stop/restart/logs/migrate/--check). Slice 3 (Kararlar — İçtihat & Mevzuat) is now implemented: Yargı MCP client adapter, mevzuat provider with freshness guard, pinned_precedent table with RLS, ToolValidator safety layer, 6 API routes with contracts, and 217 passing tests.
+The repository is at **architecture/specification + scaffold** maturity. The active code under `hukukai/` builds and typechecks, and Slice 0 now has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. Fast unit/contract tests are separated from DB-backed RLS/PgBouncer tests; the DB gates run in the infra-backed CI job and require Postgres/PgBouncer locally. Dev and prod Docker Compose files are split (`docker-compose.dev.yml` with Mailpit, `docker-compose.prod.yml` with env-based secrets and `127.0.0.1`-bound ports), orchestrated by `run_dev.sh` (infra + Web + API + worker) and `run_prod.sh` (start/stop/restart/logs/migrate/--check). Slice 3 (Kararlar — İçtihat & Mevzuat) is now implemented: Yargı MCP client adapter, mevzuat provider with freshness guard, pinned_precedent table with RLS, ToolValidator safety layer, 6 API routes with contracts, and 217 passing tests. Slice 4 (AI Workspace) is now substantially implemented: two-stage PII masking (regex + Ollama NER), provider routing with region enforcement, citation/claim verification with Turkish number parsing, eval harness with real pipeline execution and CI gate, SSE streaming, audit events for all AI actions, matter AI chat page, and 310 passing tests.
 
 **The system operates in two modes (ADR-005 §"Phased compliance"):**
-- **Mode 1 — Development / non-compliant (current):** stub providers, no PII masking, no processing-basis enforcement, no region routing. The full pipeline works end-to-end with mock data. All compliance interfaces (adapter pattern, hosting classifications, audit structures) are designed and coded — but enforcement gates are not yet active.
+- **Mode 1 — Development / non-compliant (current):** stub providers, PII masking gateway implemented (regex + Ollama NER, Mode 1 level), processing-basis gate enforced (Mode 1 level), region routing enforced. The full pipeline works end-to-end with mock data. All compliance interfaces (adapter pattern, hosting classifications, audit structures) are designed and coded. Not yet tied to real `processing_basis_record`/`consent_record` rows or production-hardened NER model.
 - **Mode 2 — Production / KVKK-compliant (before real tenant go-live):** real providers with region routing, PII masking gateway, processing/transfer-basis enforcement, consent records, full audit trail. Transition is gated by `product/launch-blockers.md` (L1–L8).
 
-It is **not production-safe** yet: secrets management (SOPS), prod deploy/ops, restore drill, AI masking/verification, UYAP bridge security, and legal calculators remain open. Mock scaffold data is development-gated behind `ENABLE_MOCK_DATA=true`. Treat the specs below as the build contract and `product/launch-blockers.md` as the go-live gate.
+It is **not production-safe** yet: secrets management (SOPS), prod deploy/ops, restore drill, masking preview & avukat consent step (SPEC-004 §6c), NER model quality benchmark, UYAP bridge security, and legal calculators remain open. Mock scaffold data is development-gated behind `ENABLE_MOCK_DATA=true`. Treat the specs below as the build contract and `product/launch-blockers.md` as the go-live gate.
 
 ## Read in this order
 
@@ -87,10 +87,10 @@ If the plan and the architecture doc disagree on a **technical** decision, the *
 
 See [`product/launch-blockers.md`](product/launch-blockers.md). Headline gates: **VERBİS registration** (legal), KVKK processing/transfer-basis model, PgBouncer/`SET LOCAL` pinning and tenant-isolation tests that must remain green in CI, helper handshake/capability tests, AI eval gate, tested restore, and removal of mock-data production paths.
 
-## Needs lawyer input (frameworks awaiting legal content)
+## Legal-content gates
 
-- [`product/avukat-gorusme-sure-hesaplama.md`](product/avukat-gorusme-sure-hesaplama.md) — SPEC-013 süre/hesaplama rules. **Pending; SPEC-013 remains framework-only until answered.**
-- [`product/dilekce-sablonlari.md`](product/dilekce-sablonlari.md) — SPEC-014 template catalog. **Pending; system templates are not lawyer-approved until answered.**
+- [`product/avukat-gorusme-sure-hesaplama.md`](product/avukat-gorusme-sure-hesaplama.md) — SPEC-013 süre/hesaplama rules. **Lawyer draft received; implement deadline engine v0 only, with draft fixtures and tests. Production legal use requires official-source validation and 20-50 lawyer-approved scenarios.**
+- [`product/dilekce-sablonlari.md`](product/dilekce-sablonlari.md) — SPEC-014 template catalog. **Lawyer draft received; first 5 templates may be scaffolded as drafts, but system templates are not lawyer-approved until samples are reviewed/versioned. Spec updated with risk levels (`low`/`medium`/`high`), structured `schema` JSONB, 3-layer prompt architecture, CRUD API surface, and DOCX/PDF/UDF export pipeline. Risk classifications and schema fields are blocked on lawyer sign-off; CRUD/prompt/export scaffolding is unblocked.**
 
 ## Product UI plans
 

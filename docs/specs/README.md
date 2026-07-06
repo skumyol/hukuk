@@ -41,7 +41,7 @@ plan.md  →  architecture/system-architecture.md  →  decisions/ADR-00X  →  
 | [011](011-tenant-onboarding-import.md) | Tenant onboarding & data import (CSV, batch UDF, dry-run) | D30 | draft |
 | [012](012-agent-tools-mcp.md) | Agent tools & MCP (toolset, ToolValidator, Yargı MCP, routing) | D16/D17/D18, ADR-005 | draft |
 | [013](013-deadline-legal-calculators.md) | Deadline (süre) engine & legal calculators (deterministic) | D31, Layer 4 | draft |
-| [014](014-document-templates.md) | Dilekçe / document templates (variable fill, AI-assisted, UDF export) | SPEC-012 `draft_document` | draft |
+| [014](014-document-templates.md) | Dilekçe / document templates (variable fill, risk levels, 3-layer prompt architecture, CRUD APIs, DOCX/PDF/UDF export) | SPEC-012 `draft_document` | draft |
 | [015](015-audio-transcription.md) | Audio transcription (Whisper → searchable text) | D32, Layer 6 | planned |
 | [016](016-uyap-kurumsal-web-servisi.md) | UYAP Kurumsal Web Servisi (enterprise SOAP/VPN mode) | ADR-002, SPEC-003 §1b | planned |
 | [017](017-eval-harness.md) | AI evaluation harness (golden set, metrics, CI gate) | ADR-005, SPEC-004/012 | draft |
@@ -55,7 +55,7 @@ plan.md  →  architecture/system-architecture.md  →  decisions/ADR-00X  →  
 - **Documents:** 005 after storage/jobs are available.
 - **UYAP:** 003 only after auth, job, audit, helper pairing, and capability-parity tests exist.
 - **AI:** 004 + 017 only after 001/005 exist; masking, processing/transfer-basis gate, provider routing, citation verification, and eval must be executable before any "verified AI" claim.
-- **Legal content gates:** 013 and 014 are technical frameworks until the pending lawyer forms in `../product/` are answered and fixture-tested.
+- **Legal content gates:** 013 and 014 have lawyer-draft input in `../product/`, but remain approval-gated. SPEC-013 should be implemented as a deadline-first v0 with draft fixtures; production legal use requires official-source validation and 20-50 lawyer-approved scenarios. SPEC-014 system templates remain drafts until samples are reviewed and versioned; spec now includes risk levels, 3-layer prompt architecture, CRUD API surface, and export pipeline — CRUD/prompt/export scaffolding is unblocked, risk classifications and schema fields are blocked on lawyer sign-off.
 
 ## Status values
 

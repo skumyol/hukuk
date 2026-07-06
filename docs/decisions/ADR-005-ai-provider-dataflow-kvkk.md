@@ -70,11 +70,11 @@ The system is designed to operate in **two modes**. This is intentional: functio
 
 | Aspect | State |
 |--------|-------|
-| **Providers** | Stub providers for OCR, LLM, and voice (`StubOcrProvider`, `StubLlmProvider`, `StubVoiceProvider`). Real providers (Mistral, OpenRouter) are implemented and tested but not the default. |
-| **PII masking gateway** | **Not implemented.** No NER, no structured PII masking, no confidence scoring. |
-| **Processing/transfer-basis gate** | **Not enforced.** No `processing_basis_record` checks, no consent flow. |
-| **Region routing** | **Not enforced.** The `hosting` field exists on providers but the router does not reject `non_eu` providers for private data. |
-| **Audit trail** | Document ingestion and job processing are audited. AI runs are not (no AI consumption yet). |
+| **Providers** | Stub providers for OCR, LLM, and voice (`StubOcrProvider`, `StubLlmProvider`, `StubVoiceProvider`). Real providers (Mistral, OpenRouter) are implemented and tested but not the default. NER provider (Ollama local + stub) implemented. |
+| **PII masking gateway** | **Implemented (Mode 1 level).** Two-stage masking: regex (TCKN, IBAN, phone, email, VKN, plate, passport) + async NER via Ollama local model. Confidence scoring with NER availability check. Threshold gate (0.85) routes to local-only when NER unavailable and names detected. Not yet production-hardened (NER model quality benchmark pending). |
+| **Processing/transfer-basis gate** | **Enforced (Mode 1 level).** Basis check with consent flow implemented. Region routing enforced — `non_eu` providers rejected for private data. Not yet tied to real `processing_basis_record` / `consent_record` rows (no real tenant data). |
+| **Region routing** | **Enforced.** Router rejects `non_eu` providers for private data (even masked) unless explicitly allow-listed. |
+| **Audit trail** | Document ingestion, job processing, and AI runs are audited (`ai.ask`, `ai.run.list`, `ai.run.get`). |
 | **Data** | Development-gated mock data (`ENABLE_MOCK_DATA=true`). No real müvekkil data. |
 
 **Purpose:** get the full pipeline working end-to-end — upload, extract, OCR, chunk, embed, index, retrieve, view — without the compliance layer blocking development. All provider interfaces, routing rules, and audit structures are designed and coded, but the enforcement gates are not yet active.
