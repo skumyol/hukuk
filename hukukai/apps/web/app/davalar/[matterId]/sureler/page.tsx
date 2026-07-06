@@ -2,9 +2,14 @@ import { StatusBadge } from "../../../app-shell";
 import { MatterWorkspace } from "../../../matter-workspace";
 import {
   addDeadlineAction,
+  computeDeadlineAction,
+  createFromComputationAction,
+  fetchLegalRules,
   getMatterWorkspaceScreen,
   type MatterWorkspaceData,
 } from "../../../matter-workspace-api";
+import { isApiFailure } from "../../../api-client";
+import { DeadlineComputePanel } from "./compute-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -15,15 +20,33 @@ export default async function MatterDeadlinesPage({
 }) {
   const { matterId } = await params;
   const screen = await getMatterWorkspaceScreen(matterId);
+  const rulesResult = await fetchLegalRules();
+  const legalRules = !isApiFailure(rulesResult) ? rulesResult.items : [];
 
   return (
     <MatterWorkspace matterId={matterId} activeTab="Süreler" screen={screen}>
-      {screen.state === "ready" ? <DeadlinesTab data={screen.data} matterId={matterId} /> : null}
+      {screen.state === "ready" ? (
+        <DeadlinesTab data={screen.data} matterId={matterId} legalRules={legalRules} />
+      ) : null}
     </MatterWorkspace>
   );
 }
 
-function DeadlinesTab({ data, matterId }: { data: MatterWorkspaceData; matterId: string }) {
+function DeadlinesTab({
+  data,
+  matterId,
+  legalRules,
+}: {
+  data: MatterWorkspaceData;
+  matterId: string;
+  legalRules: Array<{
+    id: string;
+    ruleKey: string;
+    jurisdiction: string;
+    triggerEvent: string;
+    legalBasis: string;
+  }>;
+}) {
   return (
     <section className="panel panel--flush">
       <div className="panel-header">
@@ -34,6 +57,13 @@ function DeadlinesTab({ data, matterId }: { data: MatterWorkspaceData; matterId:
       </div>
 
       <div className="live-grid">
+        <DeadlineComputePanel
+          matterId={matterId}
+          legalRules={legalRules}
+          computeAction={computeDeadlineAction}
+          createAction={createFromComputationAction}
+        />
+
         <form className="live-form" action={addDeadlineAction}>
           <div>
             <h3>Süre ekle</h3>
@@ -89,6 +119,11 @@ function DeadlinesTab({ data, matterId }: { data: MatterWorkspaceData; matterId:
                   <tr key={deadline.id}>
                     <td>
                       <strong>{deadline.label}</strong>
+                      {deadline.isOverridden ? (
+                        <span style={{ marginLeft: "0.5rem" }}>
+                          <StatusBadge tone="warning">override</StatusBadge>
+                        </span>
+                      ) : null}
                     </td>
                     <td className="mono">{new Date(deadline.dueAt).toLocaleString("tr-TR")}</td>
                     <td>{deadline.source}</td>

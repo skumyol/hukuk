@@ -2,9 +2,12 @@ import type {
   CourtFileAddResponse,
   CourtFileListResponse,
   DeadlineAddResponse,
+  DeadlineComputeResponse,
+  DeadlineCreateFromComputationResponse,
   DeadlineListResponse,
   HearingAddResponse,
   HearingListResponse,
+  LegalRuleListResponse,
   LedgerAccountCreateResponse,
   LedgerAccountListResponse,
   LedgerBalanceResponse,
@@ -20,7 +23,7 @@ import type {
 } from "@hukukai/contracts";
 import type { JudicialBranch, PartyRole } from "@hukukai/domain";
 import { revalidatePath } from "next/cache";
-import { formString, isApiFailure, requestApi } from "./api-client";
+import { formString, isApiFailure, requestApi, type ApiFailure } from "./api-client";
 import type { AsyncScreen } from "./frontend-contracts";
 
 export type MatterWorkspaceData = {
@@ -318,5 +321,65 @@ export async function addLedgerEntryAction(formData: FormData): Promise<void> {
 
   if (!isApiFailure(result)) {
     revalidatePath(`/davalar/${matterId}/finans`);
+  }
+}
+
+// SPEC-013 — Deadline engine
+
+export async function fetchLegalRules(): Promise<
+  LegalRuleListResponse | ApiFailure
+> {
+  return requestApi<LegalRuleListResponse>("/api/legalRule.list", {
+    method: "GET",
+    permission: "matter:read",
+  });
+}
+
+export async function computeDeadlineAction(
+  formData: FormData,
+): Promise<DeadlineComputeResponse | ApiFailure> {
+  "use server";
+
+  const jurisdiction = formString(formData, "jurisdiction");
+  const ruleKey = formString(formData, "ruleKey");
+  const triggerEvent = formString(formData, "triggerEvent");
+  const triggerDate = formString(formData, "triggerDate");
+
+  if (!jurisdiction || !ruleKey || !triggerEvent || !triggerDate) {
+    return { kind: "api_unavailable" };
+  }
+
+  return requestApi<DeadlineComputeResponse>("/api/deadline.compute", {
+    method: "POST",
+    permission: "matter:read",
+    body: { jurisdiction, ruleKey, triggerEvent, triggerDate },
+  });
+}
+
+export async function createFromComputationAction(
+  formData: FormData,
+): Promise<void> {
+  "use server";
+
+  const matterId = formString(formData, "matterId");
+  const label = formString(formData, "label");
+  const jurisdiction = formString(formData, "jurisdiction");
+  const ruleKey = formString(formData, "ruleKey");
+  const triggerEvent = formString(formData, "triggerEvent");
+  const triggerDate = formString(formData, "triggerDate");
+
+  if (!matterId || !label || !jurisdiction || !ruleKey || !triggerEvent || !triggerDate) return;
+
+  const result = await requestApi<DeadlineCreateFromComputationResponse>(
+    "/api/deadline.createFromComputation",
+    {
+      method: "POST",
+      permission: "matter:write",
+      body: { matterId, label, jurisdiction, ruleKey, triggerEvent, triggerDate },
+    },
+  );
+
+  if (!isApiFailure(result)) {
+    revalidatePath(`/davalar/${matterId}/sureler`);
   }
 }
