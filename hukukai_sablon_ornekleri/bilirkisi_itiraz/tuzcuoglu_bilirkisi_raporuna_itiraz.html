@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="tr">
+
+<head><meta charset="UTF-8"><script>if(navigator.userAgent.match(/MSIE|Internet Explorer/i)||navigator.userAgent.match(/Trident\/7\..*?rv:11/i)){var href=document.location.href;if(!href.match(/[?&]nowprocket/)){if(href.indexOf("?")==-1){if(href.indexOf("#")==-1){document.location.href=href+"?nowprocket=1"}else{document.location.href=href.replace("#","?nowprocket=1#")}}else{if(href.indexOf("#")==-1){document.location.href=href+"&nowprocket=1"}else{document.location.href=href.replace("#","&nowprocket=1#")}}}}</script><script>(()=>{class RocketLazyLoadScripts{constructor(){this.v="1.2.6",this.triggerEvents=["keydown","mousedown","mousemove","touchmove","touchstart","touchend","wheel"],this.userEventHandler=this.t.bind(this),this.touchStartHandler=this.i.bind(this),this.touchMoveHandler=this.o.bind(this),this.touchEndHandler=this.h.bind(this),this.clickHandler=this.u.bind(this),this.interceptedClicks=[],this.interceptedClickListeners=[],this.l(this),window.addEventListener("pageshow",(t=>{this.persisted=t.persisted,this.everythingLoaded&&this.m()})),this.CSPIssue=sessionStorage.getItem("rocketCSPIssue"),document.addEventListener("securitypolicyviolation",(t=>{this.CSPIssue||"script-src-elem"!==t.violatedDirective||"data"!==t.blockedURI||(this.CSPIssue=!0,sessionStorage.setItem("rocketCSPIssue",!0))})),document.addEventListener("DOMContentLoaded",(()=>{this.k()})),this.delayedScripts={normal:[],async:[],defer:[]},this.trash=[],this.allJQueries=[]}p(t){document.hidden?t.t():(this.triggerEvents.forEach((e=>window.addEventListener(e,t.userEventHandler,{passive:!0}))),window.addEventListener("touchstart",t.touchStartHandler,{passive:!0}),window.addEventListener("mousedown",t.touchStartHandler),document.addEventListener("visibilitychange",t.userEventHandler))}_(){this.triggerEvents.forEach((t=>window.removeEventListener(t,this.userEventHandler,{passive:!0}))),document.removeEventListener("visibilitychange",this.userEventHandler)}i(t){"HTML"!==t.target.tagName&&(window.addEventListener("touchend",this.touchEndHandler),window.addEventListener("mouseup",this.touchEndHandler),window.addEventListener("touchmove",this.touchMoveHandler,{passive:!0}),window.addEventListener("mousemove",this.touchMoveHandler),t.target.addEventListener("click",this.clickHandler),this.L(t.target,!0),this.S(t.target,"onclick","rocket-onclick"),this.C())}o(t){window.removeEventListener("touchend",this.touchEndHandler),window.removeEventListener("mouseup",this.touchEndHandler),window.removeEventListener("touchmove",this.touchMoveHandler,{passive:!0}),window.removeEventListener("mousemove",this.touchMoveHandler),t.target.removeEventListener("click",this.clickHandler),this.L(t.target,!1),this.S(t.target,"rocket-onclick","onclick"),this.M()}h(){window.removeEventListener("touchend",this.touchEndHandler),window.removeEventListener("mouseup",this.touchEndHandler),window.removeEventListener("touchmove",this.touchMoveHandler,{passive:!0}),window.removeEventListener("mousemove",this.touchMoveHandler)}u(t){t.target.removeEventListener("click",this.clickHandler),this.L(t.target,!1),this.S(t.target,"rocket-onclick","onclick"),this.interceptedClicks.push(t),t.preventDefault(),t.stopPropagation(),t.stopImmediatePropagation(),this.M()}O(){window.removeEventListener("touchstart",this.touchStartHandler,{passive:!0}),window.removeEventListener("mousedown",this.touchStartHandler),this.interceptedClicks.forEach((t=>{t.target.dispatchEvent(new MouseEvent("click",{view:t.view,bubbles:!0,cancelable:!0}))}))}l(t){EventTarget.prototype.addEventListenerWPRocketBase=EventTarget.prototype.addEventListener,EventTarget.prototype.addEventListener=function(e,i,o){"click"!==e||t.windowLoaded||i===t.clickHandler||t.interceptedClickListeners.push({target:this,func:i,options:o}),(this||window).addEventListenerWPRocketBase(e,i,o)}}L(t,e){this.interceptedClickListeners.forEach((i=>{i.target===t&&(e?t.removeEventListener("click",i.func,i.options):t.addEventListener("click",i.func,i.options))})),t.parentNode!==document.documentElement&&this.L(t.parentNode,e)}D(){return new Promise((t=>{this.P?this.M=t:t()}))}C(){this.P=!0}M(){this.P=!1}S(t,e,i){t.hasAttribute&&t.hasAttribute(e)&&(event.target.setAttribute(i,event.target.getAttribute(e)),event.target.removeAttribute(e))}t(){this._(this),"loading"===document.readyState?document.addEventListener("DOMContentLoaded",this.R.bind(this)):this.R()}k(){let t=[];document.querySelectorAll("script[type=rocketlazyloadscript][data-rocket-src]").forEach((e=>{let i=e.getAttribute("data-rocket-src");if(i&&!i.startsWith("data:")){0===i.indexOf("//")&&(i=location.protocol+i);try{const o=new URL(i).origin;o!==location.origin&&t.push({src:o,crossOrigin:e.crossOrigin||"module"===e.getAttribute("data-rocket-type")})}catch(t){}}})),t=[...new Map(t.map((t=>[JSON.stringify(t),t]))).values()],this.T(t,"preconnect")}async R(){this.lastBreath=Date.now(),this.j(this),this.F(this),this.I(),this.W(),this.q(),await this.A(this.delayedScripts.normal),await this.A(this.delayedScripts.defer),await this.A(this.delayedScripts.async);try{await this.U(),await this.H(this),await this.J()}catch(t){console.error(t)}window.dispatchEvent(new Event("rocket-allScriptsLoaded")),this.everythingLoaded=!0,this.D().then((()=>{this.O()})),this.N()}W(){document.querySelectorAll("script[type=rocketlazyloadscript]").forEach((t=>{t.hasAttribute("data-rocket-src")?t.hasAttribute("async")&&!1!==t.async?this.delayedScripts.async.push(t):t.hasAttribute("defer")&&!1!==t.defer||"module"===t.getAttribute("data-rocket-type")?this.delayedScripts.defer.push(t):this.delayedScripts.normal.push(t):this.delayedScripts.normal.push(t)}))}async B(t){if(await this.G(),!0!==t.noModule||!("noModule"in HTMLScriptElement.prototype))return new Promise((e=>{let i;function o(){(i||t).setAttribute("data-rocket-status","executed"),e()}try{if(navigator.userAgent.indexOf("Firefox/")>0||""===navigator.vendor||this.CSPIssue)i=document.createElement("script"),[...t.attributes].forEach((t=>{let e=t.nodeName;"type"!==e&&("data-rocket-type"===e&&(e="type"),"data-rocket-src"===e&&(e="src"),i.setAttribute(e,t.nodeValue))})),t.text&&(i.text=t.text),i.hasAttribute("src")?(i.addEventListener("load",o),i.addEventListener("error",(function(){i.setAttribute("data-rocket-status","failed-network"),e()})),setTimeout((()=>{i.isConnected||e()}),1)):(i.text=t.text,o()),t.parentNode.replaceChild(i,t);else{const i=t.getAttribute("data-rocket-type"),s=t.getAttribute("data-rocket-src");i?(t.type=i,t.removeAttribute("data-rocket-type")):t.removeAttribute("type"),t.addEventListener("load",o),t.addEventListener("error",(i=>{this.CSPIssue&&i.target.src.startsWith("data:")?(console.log("WPRocket: data-uri blocked by CSP -> fallback"),t.removeAttribute("src"),this.B(t).then(e)):(t.setAttribute("data-rocket-status","failed-network"),e())})),s?(t.removeAttribute("data-rocket-src"),t.src=s):t.src="data:text/javascript;base64,"+window.btoa(unescape(encodeURIComponent(t.text)))}}catch(i){t.setAttribute("data-rocket-status","failed-transform"),e()}}));t.setAttribute("data-rocket-status","skipped")}async A(t){const e=t.shift();return e&&e.isConnected?(await this.B(e),this.A(t)):Promise.resolve()}q(){this.T([...this.delayedScripts.normal,...this.delayedScripts.defer,...this.delayedScripts.async],"preload")}T(t,e){var i=document.createDocumentFragment();t.forEach((t=>{const o=t.getAttribute&&t.getAttribute("data-rocket-src")||t.src;if(o&&!o.startsWith("data:")){const s=document.createElement("link");s.href=o,s.rel=e,"preconnect"!==e&&(s.as="script"),t.getAttribute&&"module"===t.getAttribute("data-rocket-type")&&(s.crossOrigin=!0),t.crossOrigin&&(s.crossOrigin=t.crossOrigin),t.integrity&&(s.integrity=t.integrity),i.appendChild(s),this.trash.push(s)}})),document.head.appendChild(i)}j(t){let e={};function i(i,o){return e[o].eventsToRewrite.indexOf(i)>=0&&!t.everythingLoaded?"rocket-"+i:i}function o(t,o){!function(t){e[t]||(e[t]={originalFunctions:{add:t.addEventListener,remove:t.removeEventListener},eventsToRewrite:[]},t.addEventListener=function(){arguments[0]=i(arguments[0],t),e[t].originalFunctions.add.apply(t,arguments)},t.removeEventListener=function(){arguments[0]=i(arguments[0],t),e[t].originalFunctions.remove.apply(t,arguments)})}(t),e[t].eventsToRewrite.push(o)}function s(e,i){let o=e[i];e[i]=null,Object.defineProperty(e,i,{get:()=>o||function(){},set(s){t.everythingLoaded?o=s:e["rocket"+i]=o=s}})}o(document,"DOMContentLoaded"),o(window,"DOMContentLoaded"),o(window,"load"),o(window,"pageshow"),o(document,"readystatechange"),s(document,"onreadystatechange"),s(window,"onload"),s(window,"onpageshow");try{Object.defineProperty(document,"readyState",{get:()=>t.rocketReadyState,set(e){t.rocketReadyState=e},configurable:!0}),document.readyState="loading"}catch(t){console.log("WPRocket DJE readyState conflict, bypassing")}}F(t){let e;function i(e){return t.everythingLoaded?e:e.split(" ").map((t=>"load"===t||0===t.indexOf("load.")?"rocket-jquery-load":t)).join(" ")}function o(o){function s(t){const e=o.fn[t];o.fn[t]=o.fn.init.prototype[t]=function(){return this[0]===window&&("string"==typeof arguments[0]||arguments[0]instanceof String?arguments[0]=i(arguments[0]):"object"==typeof arguments[0]&&Object.keys(arguments[0]).forEach((t=>{const e=arguments[0][t];delete arguments[0][t],arguments[0][i(t)]=e}))),e.apply(this,arguments),this}}o&&o.fn&&!t.allJQueries.includes(o)&&(o.fn.ready=o.fn.init.prototype.ready=function(e){return t.domReadyFired?e.bind(document)(o):document.addEventListener("rocket-DOMContentLoaded",(()=>e.bind(document)(o))),o([])},s("on"),s("one"),t.allJQueries.push(o)),e=o}o(window.jQuery),Object.defineProperty(window,"jQuery",{get:()=>e,set(t){o(t)}})}async H(t){const e=document.querySelector("script[data-webpack]");e&&(await async function(){return new Promise((t=>{e.addEventListener("load",t),e.addEventListener("error",t)}))}(),await t.K(),await t.H(t))}async U(){this.domReadyFired=!0;try{document.readyState="interactive"}catch(t){}await this.G(),document.dispatchEvent(new Event("rocket-readystatechange")),await this.G(),document.rocketonreadystatechange&&document.rocketonreadystatechange(),await this.G(),document.dispatchEvent(new Event("rocket-DOMContentLoaded")),await this.G(),window.dispatchEvent(new Event("rocket-DOMContentLoaded"))}async J(){try{document.readyState="complete"}catch(t){}await this.G(),document.dispatchEvent(new Event("rocket-readystatechange")),await this.G(),document.rocketonreadystatechange&&document.rocketonreadystatechange(),await this.G(),window.dispatchEvent(new Event("rocket-load")),await this.G(),window.rocketonload&&window.rocketonload(),await this.G(),this.allJQueries.forEach((t=>t(window).trigger("rocket-jquery-load"))),await this.G();const t=new Event("rocket-pageshow");t.persisted=this.persisted,window.dispatchEvent(t),await this.G(),window.rocketonpageshow&&window.rocketonpageshow({persisted:this.persisted}),this.windowLoaded=!0}m(){document.onreadystatechange&&document.onreadystatechange(),window.onload&&window.onload(),window.onpageshow&&window.onpageshow({persisted:this.persisted})}I(){const t=new Map;document.write=document.writeln=function(e){const i=document.currentScript;i||console.error("WPRocket unable to document.write this: "+e);const o=document.createRange(),s=i.parentElement;let n=t.get(i);void 0===n&&(n=i.nextSibling,t.set(i,n));const c=document.createDocumentFragment();o.setStart(c,0),c.appendChild(o.createContextualFragment(e)),s.insertBefore(c,n)}}async G(){Date.now()-this.lastBreath>45&&(await this.K(),this.lastBreath=Date.now())}async K(){return document.hidden?new Promise((t=>setTimeout(t))):new Promise((t=>requestAnimationFrame(t)))}N(){this.trash.forEach((t=>t.remove()))}static run(){const t=new RocketLazyLoadScripts;t.p(t)}}RocketLazyLoadScripts.run()})();</script>
+	<!-- Google Tag Manager -->
+<script type="rocketlazyloadscript">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-MJMLNT4');</script>
+<!-- End Google Tag Manager -->
+	<meta name="google-site-verification" content="oCzgPhU5Mnyqtl321Wj9ABo_M5UmQ-iGG6bkE0cQCPY" />
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name='robots' content='index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' />
+<noscript><style>#preloader{display:none;}</style></noscript>
+	<!-- This site is optimized with the Yoast SEO plugin v21.4 - https://yoast.com/wordpress/plugins/seo/ -->
+	<title>Bilirkişi Raporuna İtiraz Dilekçesi - Tuzcuoğlu Hukuk</title><link rel="preload" data-rocket-preload as="style" href="https://fonts.googleapis.com/css?family=Poppins%3A300%2C400%2C700%2C400&#038;display=swap" /><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Poppins%3A300%2C400%2C700%2C400&#038;display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Poppins%3A300%2C400%2C700%2C400&#038;display=swap" /></noscript><link rel="preload" data-rocket-preload as="image" href="https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi.jpg" imagesrcset="https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi.jpg 1200w, https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi-300x200.jpg 300w, https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi-1024x683.jpg 1024w, https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi-768x512.jpg 768w" imagesizes="(max-width: 1200px) 100vw, 1200px" fetchpriority="high">
+	<meta name="description" content="Bilirkişi raporuna itiraz dilekçesi ile ilgili genel bilgi sahibi olmak için sayfamızı inceleyerek bilgi sahibi olabilirsiniz!" />
+	<link rel="canonical" href="https://tuzcuogluhukuk.com/dilekcelerimiz/bilirkisi-raporuna-itiraz-dilekcesi/" />
+	<meta property="og:locale" content="tr_TR" />
+	<meta property="og:type" content="article" />
+	<meta property="og:title" content="Bilirkişi Raporuna İtiraz Dilekçesi - Tuzcuoğlu Hukuk" />
+	<meta property="og:description" content="Bilirkişi raporuna itiraz dilekçesi ile ilgili genel bilgi sahibi olmak için sayfamızı inceleyerek bilgi sahibi olabilirsiniz!" />
+	<meta property="og:url" content="https://tuzcuogluhukuk.com/dilekcelerimiz/bilirkisi-raporuna-itiraz-dilekcesi/" />
+	<meta property="og:site_name" content="Tuzcuoğlu Hukuk" />
+	<meta property="article:modified_time" content="2024-09-20T13:46:37+00:00" />
+	<meta property="og:image" content="https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi.jpg" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="800" />
+	<meta property="og:image:type" content="image/jpeg" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:label1" content="Tahmini okuma süresi" />
+	<meta name="twitter:data1" content="12 dakika" />
+	<script type="application/ld+json" class="yoast-schema-graph">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://tuzcuogluhukuk.com/dilekcelerimiz/bilirkisi-raporuna-itiraz-dilekcesi/","url":"https://tuzcuogluhukuk.com/dilekcelerimiz/bilirkisi-raporuna-itiraz-dilekcesi/","name":"Bilirkişi Raporuna İtiraz Dilekçesi - Tuzcuoğlu Hukuk","isPartOf":{"@id":"https://tuzcuogluhukuk.com/#website"},"primaryImageOfPage":{"@id":"https://tuzcuogluhukuk.com/dilekcelerimiz/bilirkisi-raporuna-itiraz-dilekcesi/#primaryimage"},"image":{"@id":"https://tuzcuogluhukuk.com/dilekcelerimiz/bilirkisi-raporuna-itiraz-dilekcesi/#primaryimage"},"thumbnailUrl":"https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi.jpg","datePublished":"2022-06-07T08:44:24+00:00","dateModified":"2024-09-20T13:46:37+00:00","description":"Bilirkişi raporuna itiraz dilekçesi ile ilgili genel bilgi sahibi olmak için sayfamızı inceleyerek bilgi sahibi olabilirsiniz!","breadcrumb":{"@id":"https://tuzcuogluhukuk.com/dilekcelerimiz/bilirkisi-raporuna-itiraz-dilekcesi/#breadcrumb"},"inLanguage":"tr","potentialAction":[{"@type":"ReadAction","target":["https://tuzcuogluhukuk.com/dilekcelerimiz/bilirkisi-raporuna-itiraz-dilekcesi/"]}]},{"@type":"ImageObject","inLanguage":"tr","@id":"https://tuzcuogluhukuk.com/dilekcelerimiz/bilirkisi-raporuna-itiraz-dilekcesi/#primaryimage","url":"https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi.jpg","contentUrl":"https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi.jpg","width":1200,"height":800,"caption":"Bilirkişi Raporuna İtiraz Dilekçesi"},{"@type":"BreadcrumbList","@id":"https://tuzcuogluhukuk.com/dilekcelerimiz/bilirkisi-raporuna-itiraz-dilekcesi/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Anasayfa","item":"https://tuzcuogluhukuk.com/"},{"@type":"ListItem","position":2,"name":"Dilekçelerimiz","item":"https://tuzcuogluhukuk.com/dilekcelerimiz/"},{"@type":"ListItem","position":3,"name":"Bilirkişi Raporuna İtiraz Dilekçesi"}]},{"@type":"WebSite","@id":"https://tuzcuogluhukuk.com/#website","url":"https://tuzcuogluhukuk.com/","name":"Tuzcuoğlu Hukuk","description":"Danışmanlık Bürosu","potentialAction":[{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://tuzcuogluhukuk.com/?s={search_term_string}"},"query-input":"required name=search_term_string"}],"inLanguage":"tr"}]}</script>
+	<!-- / Yoast SEO plugin. -->
+
+
+<link rel='dns-prefetch' href='//fonts.googleapis.com' />
+<link href='https://fonts.gstatic.com' crossorigin rel='preconnect' />
+<link rel="alternate" type="application/rss+xml" title="Tuzcuoğlu Hukuk &raquo; beslemesi" href="https://tuzcuogluhukuk.com/feed/" />
+<link rel="alternate" type="application/rss+xml" title="Tuzcuoğlu Hukuk &raquo; yorum beslemesi" href="https://tuzcuogluhukuk.com/comments/feed/" />
+<style >
+img.wp-smiley,
+img.emoji {
+	display: inline !important;
+	border: none !important;
+	box-shadow: none !important;
+	height: 1em !important;
+	width: 1em !important;
+	margin: 0 0.07em !important;
+	vertical-align: -0.1em !important;
+	background: none !important;
+	padding: 0 !important;
+}
+</style>
+	<link data-minify="1" rel='stylesheet' id='ht_ctc_main_css-css' href='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/plugins/click-to-chat-for-whatsapp/new/inc/assets/css/main.css?ver=1759482962'  media='all' />
+<style id='classic-theme-styles-inline-css' >
+/*! This file is auto-generated */
+.wp-block-button__link{color:#fff;background-color:#32373c;border-radius:9999px;box-shadow:none;text-decoration:none;padding:calc(.667em + 2px) calc(1.333em + 2px);font-size:1.125em}.wp-block-file__button{background:#32373c;color:#fff;text-decoration:none}
+</style>
+<style id='global-styles-inline-css' >
+body{--wp--preset--color--black: #000000;--wp--preset--color--cyan-bluish-gray: #abb8c3;--wp--preset--color--white: #ffffff;--wp--preset--color--pale-pink: #f78da7;--wp--preset--color--vivid-red: #cf2e2e;--wp--preset--color--luminous-vivid-orange: #ff6900;--wp--preset--color--luminous-vivid-amber: #fcb900;--wp--preset--color--light-green-cyan: #7bdcb5;--wp--preset--color--vivid-green-cyan: #00d084;--wp--preset--color--pale-cyan-blue: #8ed1fc;--wp--preset--color--vivid-cyan-blue: #0693e3;--wp--preset--color--vivid-purple: #9b51e0;--wp--preset--color--aeen-primary: #212534;--wp--preset--color--aeen-secondary: #f2a14b;--wp--preset--color--aeen-light: #ffffff;--wp--preset--color--aeen-black: #000000;--wp--preset--color--aeen-dark: #666666;--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple: linear-gradient(135deg,rgba(6,147,227,1) 0%,rgb(155,81,224) 100%);--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan: linear-gradient(135deg,rgb(122,220,180) 0%,rgb(0,208,130) 100%);--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange: linear-gradient(135deg,rgba(252,185,0,1) 0%,rgba(255,105,0,1) 100%);--wp--preset--gradient--luminous-vivid-orange-to-vivid-red: linear-gradient(135deg,rgba(255,105,0,1) 0%,rgb(207,46,46) 100%);--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray: linear-gradient(135deg,rgb(238,238,238) 0%,rgb(169,184,195) 100%);--wp--preset--gradient--cool-to-warm-spectrum: linear-gradient(135deg,rgb(74,234,220) 0%,rgb(151,120,209) 20%,rgb(207,42,186) 40%,rgb(238,44,130) 60%,rgb(251,105,98) 80%,rgb(254,248,76) 100%);--wp--preset--gradient--blush-light-purple: linear-gradient(135deg,rgb(255,206,236) 0%,rgb(152,150,240) 100%);--wp--preset--gradient--blush-bordeaux: linear-gradient(135deg,rgb(254,205,165) 0%,rgb(254,45,45) 50%,rgb(107,0,62) 100%);--wp--preset--gradient--luminous-dusk: linear-gradient(135deg,rgb(255,203,112) 0%,rgb(199,81,192) 50%,rgb(65,88,208) 100%);--wp--preset--gradient--pale-ocean: linear-gradient(135deg,rgb(255,245,203) 0%,rgb(182,227,212) 50%,rgb(51,167,181) 100%);--wp--preset--gradient--electric-grass: linear-gradient(135deg,rgb(202,248,128) 0%,rgb(113,206,126) 100%);--wp--preset--gradient--midnight: linear-gradient(135deg,rgb(2,3,129) 0%,rgb(40,116,252) 100%);--wp--preset--font-size--small: 12px;--wp--preset--font-size--medium: 20px;--wp--preset--font-size--large: 36px;--wp--preset--font-size--x-large: 42px;--wp--preset--font-size--normal: 16px;--wp--preset--font-size--huge: 60px;--wp--preset--spacing--20: 0.44rem;--wp--preset--spacing--30: 0.67rem;--wp--preset--spacing--40: 1rem;--wp--preset--spacing--50: 1.5rem;--wp--preset--spacing--60: 2.25rem;--wp--preset--spacing--70: 3.38rem;--wp--preset--spacing--80: 5.06rem;--wp--preset--shadow--natural: 6px 6px 9px rgba(0, 0, 0, 0.2);--wp--preset--shadow--deep: 12px 12px 50px rgba(0, 0, 0, 0.4);--wp--preset--shadow--sharp: 6px 6px 0px rgba(0, 0, 0, 0.2);--wp--preset--shadow--outlined: 6px 6px 0px -3px rgba(255, 255, 255, 1), 6px 6px rgba(0, 0, 0, 1);--wp--preset--shadow--crisp: 6px 6px 0px rgba(0, 0, 0, 1);}:where(.is-layout-flex){gap: 0.5em;}:where(.is-layout-grid){gap: 0.5em;}body .is-layout-flow > .alignleft{float: left;margin-inline-start: 0;margin-inline-end: 2em;}body .is-layout-flow > .alignright{float: right;margin-inline-start: 2em;margin-inline-end: 0;}body .is-layout-flow > .aligncenter{margin-left: auto !important;margin-right: auto !important;}body .is-layout-constrained > .alignleft{float: left;margin-inline-start: 0;margin-inline-end: 2em;}body .is-layout-constrained > .alignright{float: right;margin-inline-start: 2em;margin-inline-end: 0;}body .is-layout-constrained > .aligncenter{margin-left: auto !important;margin-right: auto !important;}body .is-layout-constrained > :where(:not(.alignleft):not(.alignright):not(.alignfull)){max-width: var(--wp--style--global--content-size);margin-left: auto !important;margin-right: auto !important;}body .is-layout-constrained > .alignwide{max-width: var(--wp--style--global--wide-size);}body .is-layout-flex{display: flex;}body .is-layout-flex{flex-wrap: wrap;align-items: center;}body .is-layout-flex > *{margin: 0;}body .is-layout-grid{display: grid;}body .is-layout-grid > *{margin: 0;}:where(.wp-block-columns.is-layout-flex){gap: 2em;}:where(.wp-block-columns.is-layout-grid){gap: 2em;}:where(.wp-block-post-template.is-layout-flex){gap: 1.25em;}:where(.wp-block-post-template.is-layout-grid){gap: 1.25em;}.has-black-color{color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-color{color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-color{color: var(--wp--preset--color--white) !important;}.has-pale-pink-color{color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-color{color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-color{color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-color{color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-color{color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-color{color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-color{color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-color{color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-color{color: var(--wp--preset--color--vivid-purple) !important;}.has-black-background-color{background-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-background-color{background-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-background-color{background-color: var(--wp--preset--color--white) !important;}.has-pale-pink-background-color{background-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-background-color{background-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-background-color{background-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-background-color{background-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-background-color{background-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-background-color{background-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-background-color{background-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-background-color{background-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-background-color{background-color: var(--wp--preset--color--vivid-purple) !important;}.has-black-border-color{border-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-border-color{border-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-border-color{border-color: var(--wp--preset--color--white) !important;}.has-pale-pink-border-color{border-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-border-color{border-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-border-color{border-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-border-color{border-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-border-color{border-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-border-color{border-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-border-color{border-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-border-color{border-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-border-color{border-color: var(--wp--preset--color--vivid-purple) !important;}.has-vivid-cyan-blue-to-vivid-purple-gradient-background{background: var(--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple) !important;}.has-light-green-cyan-to-vivid-green-cyan-gradient-background{background: var(--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan) !important;}.has-luminous-vivid-amber-to-luminous-vivid-orange-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange) !important;}.has-luminous-vivid-orange-to-vivid-red-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-orange-to-vivid-red) !important;}.has-very-light-gray-to-cyan-bluish-gray-gradient-background{background: var(--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray) !important;}.has-cool-to-warm-spectrum-gradient-background{background: var(--wp--preset--gradient--cool-to-warm-spectrum) !important;}.has-blush-light-purple-gradient-background{background: var(--wp--preset--gradient--blush-light-purple) !important;}.has-blush-bordeaux-gradient-background{background: var(--wp--preset--gradient--blush-bordeaux) !important;}.has-luminous-dusk-gradient-background{background: var(--wp--preset--gradient--luminous-dusk) !important;}.has-pale-ocean-gradient-background{background: var(--wp--preset--gradient--pale-ocean) !important;}.has-electric-grass-gradient-background{background: var(--wp--preset--gradient--electric-grass) !important;}.has-midnight-gradient-background{background: var(--wp--preset--gradient--midnight) !important;}.has-small-font-size{font-size: var(--wp--preset--font-size--small) !important;}.has-medium-font-size{font-size: var(--wp--preset--font-size--medium) !important;}.has-large-font-size{font-size: var(--wp--preset--font-size--large) !important;}.has-x-large-font-size{font-size: var(--wp--preset--font-size--x-large) !important;}
+.wp-block-navigation a:where(:not(.wp-element-button)){color: inherit;}
+:where(.wp-block-post-template.is-layout-flex){gap: 1.25em;}:where(.wp-block-post-template.is-layout-grid){gap: 1.25em;}
+:where(.wp-block-columns.is-layout-flex){gap: 2em;}:where(.wp-block-columns.is-layout-grid){gap: 2em;}
+.wp-block-pullquote{font-size: 1.5em;line-height: 1.6;}
+</style>
+<link data-minify="1" rel='stylesheet' id='page-list-style-css' href='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/plugins/page-list/css/page-list.css?ver=1759482962'  media='all' />
+
+<link rel='stylesheet' id='bootstrap-css' href='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/css/bootstrap.min.css?ver=1.7'  media='all' />
+<link data-minify="1" rel='stylesheet' id='font-awesome-css' href='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/themes/aeen/assets/css/all.min.css?ver=1759482962'  media='all' />
+<link data-minify="1" rel='stylesheet' id='flaticon-css' href='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/themes/aeen/assets/css/flaticon.css?ver=1759482962'  media='all' />
+<link data-minify="1" rel='stylesheet' id='animate-css' href='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/themes/aeen/assets/css/animate.css?ver=1759482962'  media='all' />
+<link data-minify="1" rel='stylesheet' id='magnific-popup-css' href='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/themes/aeen/assets/css/magnific-popup.css?ver=1759482962'  media='all' />
+<link rel='stylesheet' id='owl-carousel-css' href='https://tuzcuogluhukuk.com/wp-content/cache/background-css/tuzcuogluhukuk.com/wp-content/themes/aeen/assets/css/owl.carousel.min.css?ver=1.7&wpr_t=1783331114'  media='all' />
+<link data-minify="1" rel='stylesheet' id='aeen-style-css' href='https://tuzcuogluhukuk.com/wp-content/cache/background-css/tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/themes/aeen/assets/css/style.css?ver=1759482962&wpr_t=1783331114'  media='all' />
+<style id='aeen-dynamic-inline-css' >
+.inner-page-banner { background-image: var(--wpr-bg-bb58e4ce-82ff-4316-817c-a66599d3566d)}.inner-page-banner:after { background-color: }.inner-page-banner:after { opacity: 0.5}.entry-banner .inner-page-banner {padding-top:20px;}.entry-banner .inner-page-banner {padding-bottom:20px;} body { font-family: 'Poppins', sans-serif; font-size: 16px; line-height: 28px; font-weight : normal; font-style: normal; } .menu-layout1 .template-main-menu > nav > ul > li a, .menu-layout2 .template-main-menu > nav > ul > li a{ font-family: 'Poppins', sans-serif; font-size: 18px; line-height: 28px; font-weight : 500; font-style: normal; }  .menu-layout1 .template-main-menu > nav > ul > li > a:hover, .menu-layout2 .template-main-menu > nav > ul > li > a:hover{ color: #c49551}  .menu-layout1 .template-main-menu > nav > ul > li > ul > li a, .menu-layout2 .template-main-menu > nav > ul > li > ul > li a{ font-family: 'Poppins', sans-serif; font-size: 14px; line-height: 28px; font-weight : 500; font-style: normal; } .menu-layout1 .template-main-menu > nav > ul > li > ul > li a, .menu-layout2 .template-main-menu > nav > ul > li > ul > li a{ color: #2d2d2d} .menu-layout1 .template-main-menu > nav > ul > li > ul > li a:hover, .menu-layout2 .template-main-menu > nav > ul > li > ul > li a:hover{ color: #ffffff} .menu-layout1 .template-main-menu > nav > ul > li > ul > li a:before, .menu-layout2 .template-main-menu > nav > ul > li > ul > li a:before{ background-color: #c49551; } h1,h2,h3,h4,h5,h6 { font-family: 'Poppins', serif; font-weight : normal; } h1 { font-family: 'Poppins', serif; font-weight : 500; } h1 { font-size: 46px; line-height: 54px; font-style: normal; } h2 { font-family: 'Poppins', serif; font-weight : 500; } h2 { font-size: 36px; line-height: 46px; font-style: normal; } h3 { font-family: 'Poppins', serif; font-weight : 500; } h3 { font-size: 28px; line-height: 38px; font-style: normal; } h4 { font-family: 'Poppins', serif; font-weight : 500; } h4 { font-size: 22px; line-height: 32px; font-style: normal; } h5 { font-family: 'Poppins', serif; font-weight : normal; } h5 { font-size: 18px; line-height: 28px; font-style: normal; } h6 { font-family: 'Poppins', serif; font-weight : normal; } h6 { font-size: 14px; line-height: 24px; font-style: normal; }   section.page-banner{  padding: 20px 0 20px; } section.page-banner:before{  padding: 20px 0 20px; } .about-box-layout2 .item-figure:before {  content: url(https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/img/about-bg-1.png); } .temp-logo img {  max-width: 264px;   } 
+</style>
+<link data-minify="1" rel='stylesheet' id='aeen-core-css' href='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/plugins/aeen-core/assets/css/aeen-core.css?ver=1759482962'  media='all' />
+<link data-minify="1" rel='stylesheet' id='elementor-icons-css' href='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/plugins/elementor/assets/lib/eicons/css/elementor-icons.min.css?ver=1759482962'  media='all' />
+<link rel='stylesheet' id='elementor-frontend-css' href='https://tuzcuogluhukuk.com/wp-content/plugins/elementor/assets/css/frontend.min.css?ver=3.24.4'  media='all' />
+<link data-minify="1" rel='stylesheet' id='swiper-css' href='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/plugins/elementor/assets/lib/swiper/v8/css/swiper.min.css?ver=1759482962'  media='all' />
+<link rel='stylesheet' id='e-swiper-css' href='https://tuzcuogluhukuk.com/wp-content/plugins/elementor/assets/css/conditionals/e-swiper.min.css?ver=3.24.4'  media='all' />
+<link rel='stylesheet' id='elementor-post-5-css' href='https://tuzcuogluhukuk.com/wp-content/uploads/elementor/css/post-5.css?ver=1727184344'  media='all' />
+<link rel='stylesheet' id='widget-text-editor-css' href='https://tuzcuogluhukuk.com/wp-content/plugins/elementor/assets/css/widget-text-editor.min.css?ver=3.24.4'  media='all' />
+<link rel='stylesheet' id='elementor-post-10482-css' href='https://tuzcuogluhukuk.com/wp-content/uploads/elementor/css/post-10482.css?ver=1727184433'  media='all' />
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-includes/js/jquery/jquery.min.js?ver=3.7.0' id='jquery-core-js'></script>
+<script type="rocketlazyloadscript" id="jquery-js-after" data-rocket-type="text/javascript">
+jQuery( function ( $ ) {
+                if ( ! ( window.Waypoint ) ) {
+                    // if Waypoint is not available, then we MUST remove our class from all elements because otherwise BGs will never show
+                    $('.elementor-section.lazy-background,.elementor-column-wrap.lazy-background').removeClass('lazy-background');
+                    if ( window.console && console.warn ) {
+                        console.warn( 'Waypoint library is not loaded so backgrounds lazy loading is turned OFF' );
+                    }
+                    return;
+                } 
+                $('.lazy-background').each( function () {
+                    var $section = $( this );
+                    new Waypoint({
+                        element: $section.get( 0 ),
+                        handler: function( direction ) {
+                            //console.log( [ 'waypoint hit', $section.get( 0 ), $(window).scrollTop(), $section.offset() ] );
+                            $section.removeClass('lazy-background');
+                        },
+                        offset: $(window).height()*1.5 // when item is within 1.5x the viewport size, start loading it
+                    });
+                } );
+            });
+</script>
+<link rel="https://api.w.org/" href="https://tuzcuogluhukuk.com/wp-json/" /><link rel="alternate" type="application/json" href="https://tuzcuogluhukuk.com/wp-json/wp/v2/pages/10482" /><link rel="EditURI" type="application/rsd+xml" title="RSD" href="https://tuzcuogluhukuk.com/xmlrpc.php?rsd" />
+<meta name="generator" content="WordPress 6.3.8" />
+<link rel='shortlink' href='https://tuzcuogluhukuk.com/?p=10482' />
+<link rel="alternate" type="application/json+oembed" href="https://tuzcuogluhukuk.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Ftuzcuogluhukuk.com%2Fdilekcelerimiz%2Fbilirkisi-raporuna-itiraz-dilekcesi%2F" />
+<link rel="alternate" type="text/xml+oembed" href="https://tuzcuogluhukuk.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Ftuzcuogluhukuk.com%2Fdilekcelerimiz%2Fbilirkisi-raporuna-itiraz-dilekcesi%2F&#038;format=xml" />
+<link rel='preload' href='https://tuzcuogluhukuk.com/wp-content/plugins/elementor/assets/lib/font-awesome/webfonts/fa-solid-900.woff2' as='font' type='font/woff2' crossorigin /><link rel='preload' href='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/webfonts/fa-brands-400.woff2' as='font' type='font/woff2' crossorigin /><link rel='preload' href='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/fonts/Flaticon.woff2' as='font' type='font/woff2' crossorigin /><link rel='preload' href='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/webfonts/fa-regular-400.woff2' as='font' type='font/woff2' crossorigin />            <style>
+                .lazy-background:not(.elementor-motion-effects-element-type-background) {
+                    background-image: none !important; /* lazyload fix for elementor */
+                }
+            </style>
+        <meta name="generator" content="Elementor 3.24.4; features: additional_custom_breakpoints; settings: css_print_method-external, google_font-enabled, font_display-auto">
+			<style>
+				.e-con.e-parent:nth-of-type(n+4):not(.e-lazyloaded):not(.e-no-lazyload),
+				.e-con.e-parent:nth-of-type(n+4):not(.e-lazyloaded):not(.e-no-lazyload) * {
+					background-image: none !important;
+				}
+				@media screen and (max-height: 1024px) {
+					.e-con.e-parent:nth-of-type(n+3):not(.e-lazyloaded):not(.e-no-lazyload),
+					.e-con.e-parent:nth-of-type(n+3):not(.e-lazyloaded):not(.e-no-lazyload) * {
+						background-image: none !important;
+					}
+				}
+				@media screen and (max-height: 640px) {
+					.e-con.e-parent:nth-of-type(n+2):not(.e-lazyloaded):not(.e-no-lazyload),
+					.e-con.e-parent:nth-of-type(n+2):not(.e-lazyloaded):not(.e-no-lazyload) * {
+						background-image: none !important;
+					}
+				}
+			</style>
+					<style id="aeen-custom-header-styles" >
+
+					.header-logo a,
+			.site-description {
+				position: relative;
+				clip: rect(1px, 1px, 1px, 1px);
+			}
+				</style>
+		<link rel="icon" href="https://tuzcuogluhukuk.com/wp-content/uploads/2020/12/cropped-favicon-150x150.png" sizes="32x32" />
+<link rel="icon" href="https://tuzcuogluhukuk.com/wp-content/uploads/2020/12/cropped-favicon-300x300.png" sizes="192x192" />
+<link rel="apple-touch-icon" href="https://tuzcuogluhukuk.com/wp-content/uploads/2020/12/cropped-favicon-300x300.png" />
+<meta name="msapplication-TileImage" content="https://tuzcuogluhukuk.com/wp-content/uploads/2020/12/cropped-favicon-300x300.png" />
+		<style  id="wp-custom-css">
+			.entry-meta{display:none!important;}
+.post-date{display:none;}
+#comments{display:none;}
+.footer-top .footer-widgets ul li a {
+	color: white;}
+
+footer {
+    color: white;
+}
+footer p {
+    color: white;
+}
+.single-blog-box1 ul, .page-content-main ul {
+    list-style-type: none;
+	
+}
+.header-action-items .btn-fill {
+    color: #c39451;
+}
+code, a {
+    color: #c39451;
+}		</style>
+		<noscript><style id="rocket-lazyload-nojs-css">.rll-youtube-player, [data-lazy-src]{display:none !important;}</style></noscript><style id="wpr-lazyload-bg-container"></style><style id="wpr-lazyload-bg-exclusion"></style>
+<noscript>
+<style id="wpr-lazyload-bg-nostyle">.owl-carousel .owl-video-play-icon{--wpr-bg-dec0eae3-3a28-49c2-836c-04fd44675777: url('https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/css/owl.video.play.png');}.contact-progress-wrap-layout1,.contact-progress-wrap-layout2{--wpr-bg-26a55e64-a91a-4179-bc08-86da227f0767: url('https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/img/contact-bg1.jpg');}.practice-box-layout1:hover:before{--wpr-bg-b4b366ae-570c-4f18-bc95-330c13c63665: url('https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/img/prac-bg-img.png');}.pricing-box-layout1:before{--wpr-bg-5aac705d-bb15-460c-97a2-d76749fd9467: url('https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/img/pricing-bg-img.png');}.inner-page-banner{--wpr-bg-bb58e4ce-82ff-4316-817c-a66599d3566d: url('https://tuzcuogluhukuk.com/wp-content/uploads/2022/05/kocaeli-avukats.jpg');}</style>
+</noscript>
+<script type="application/javascript">const rocket_pairs = [{"selector":".owl-carousel .owl-video-play-icon","style":".owl-carousel .owl-video-play-icon{--wpr-bg-dec0eae3-3a28-49c2-836c-04fd44675777: url('https:\/\/tuzcuogluhukuk.com\/wp-content\/themes\/aeen\/assets\/css\/owl.video.play.png');}","hash":"dec0eae3-3a28-49c2-836c-04fd44675777","url":"https:\/\/tuzcuogluhukuk.com\/wp-content\/themes\/aeen\/assets\/css\/owl.video.play.png"},{"selector":".contact-progress-wrap-layout1,.contact-progress-wrap-layout2","style":".contact-progress-wrap-layout1,.contact-progress-wrap-layout2{--wpr-bg-26a55e64-a91a-4179-bc08-86da227f0767: url('https:\/\/tuzcuogluhukuk.com\/wp-content\/themes\/aeen\/assets\/img\/contact-bg1.jpg');}","hash":"26a55e64-a91a-4179-bc08-86da227f0767","url":"https:\/\/tuzcuogluhukuk.com\/wp-content\/themes\/aeen\/assets\/img\/contact-bg1.jpg"},{"selector":".practice-box-layout1","style":".practice-box-layout1:hover:before{--wpr-bg-b4b366ae-570c-4f18-bc95-330c13c63665: url('https:\/\/tuzcuogluhukuk.com\/wp-content\/themes\/aeen\/assets\/img\/prac-bg-img.png');}","hash":"b4b366ae-570c-4f18-bc95-330c13c63665","url":"https:\/\/tuzcuogluhukuk.com\/wp-content\/themes\/aeen\/assets\/img\/prac-bg-img.png"},{"selector":".pricing-box-layout1","style":".pricing-box-layout1:before{--wpr-bg-5aac705d-bb15-460c-97a2-d76749fd9467: url('https:\/\/tuzcuogluhukuk.com\/wp-content\/themes\/aeen\/assets\/img\/pricing-bg-img.png');}","hash":"5aac705d-bb15-460c-97a2-d76749fd9467","url":"https:\/\/tuzcuogluhukuk.com\/wp-content\/themes\/aeen\/assets\/img\/pricing-bg-img.png"},{"selector":".inner-page-banner","style":".inner-page-banner{--wpr-bg-bb58e4ce-82ff-4316-817c-a66599d3566d: url('https:\/\/tuzcuogluhukuk.com\/wp-content\/uploads\/2022\/05\/kocaeli-avukats.jpg');}","hash":"bb58e4ce-82ff-4316-817c-a66599d3566d","url":"https:\/\/tuzcuogluhukuk.com\/wp-content\/uploads\/2022\/05\/kocaeli-avukats.jpg"}]; const rocket_excluded_pairs = [];</script></head>
+
+<body class="page-template-default page page-id-10482 page-child parent-pageid-9 wp-embed-responsive page-banner-disable header-style-1 no-sidebar elementor-default elementor-kit-5 elementor-page elementor-page-10482">
+    
+        <a href="#main_content" data-type="section-switch" class="return-to-top">
+        <i class="fas fa-angle-double-up"></i>
+    </a>
+    
+    
+<div class="rt-header-menu mean-container" id="meanmenu">
+    <div class="mean-bar temp-logo">
+        <a href="https://tuzcuogluhukuk.com/">
+    	   <img width="264" height="51" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20264%2051'%3E%3C/svg%3E" class="attachment-full size-full" alt="" decoding="async" data-lazy-src="https://tuzcuogluhukuk.com/wp-content/uploads/2022/03/logo-3.png" /><noscript><img width="264" height="51" src="https://tuzcuogluhukuk.com/wp-content/uploads/2022/03/logo-3.png" class="attachment-full size-full" alt="" decoding="async" /></noscript>        </a>
+        <span class="sidebarBtn ">
+            <span class="fa fa-bars">
+            </span>
+        </span>
+
+    </div>
+
+    <div class="rt-slide-nav">
+        <div class="offscreen-navigation">
+            <nav class="menu-main-menu-container"><ul id="menu-main-menu" class="menu"><li id="menu-item-9070" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9070"><a href="https://tuzcuogluhukuk.com/hakkimizda/">Hakkımızda</a></li>
+<li id="menu-item-9069" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-9069"><a href="https://tuzcuogluhukuk.com/faaliyetlerimiz/">Faaliyetlerimiz</a>
+<ul class="sub-menu">
+	<li id="menu-item-9071" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9071"><a href="https://tuzcuogluhukuk.com/ceza-hukuku/">Ceza Hukuku</a></li>
+	<li id="menu-item-11298" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-11298"><a href="https://tuzcuogluhukuk.com/vergi-ve-idare-hukuku/">Vergi ve İdare Hukuku</a></li>
+	<li id="menu-item-9140" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9140"><a href="https://tuzcuogluhukuk.com/is-hukuku/">İş Hukuku</a></li>
+	<li id="menu-item-9141" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9141"><a href="https://tuzcuogluhukuk.com/sirketler-hukuku/">Şirketler Hukuku</a></li>
+	<li id="menu-item-9144" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9144"><a href="https://tuzcuogluhukuk.com/gayrimenkul-hukuku/">Gayrimenkul Hukuku</a></li>
+	<li id="menu-item-9142" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9142"><a href="https://tuzcuogluhukuk.com/medeni-hukuk/">Medeni Hukuk</a></li>
+	<li id="menu-item-9145" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9145"><a href="https://tuzcuogluhukuk.com/tazminat-hukuku/">Tazminat Hukuku</a></li>
+</ul>
+</li>
+<li id="menu-item-11262" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-11262"><a href="https://tuzcuogluhukuk.com/ekibimiz/">Ekibimiz</a></li>
+<li id="menu-item-9068" class="menu-item menu-item-type-post_type menu-item-object-page current-page-ancestor menu-item-9068"><a href="https://tuzcuogluhukuk.com/dilekcelerimiz/">Dilekçelerimiz</a></li>
+</ul></nav>        </div>
+    </div>
+
+</div>
+    <div id="main_content" class="main-content">
+
+        
+<header class="sticky-fixed-after site-header">
+        <div id="topbar-wrap">
+        <div class="topbar-layout1">
+            <div class="container">
+                <div class="row no-gutters d-flex align-items-center">
+                    <div class="col-lg-9 d-flex justify-content-start">
+                        
+<ul class="header-address-info">
+
+		<li class="single-item">
+		<i class="fas fa-phone-alt"></i>Hemen Ara:
+	    <a href="tel:0 552 389 71 35">0 552 389 71 35</a>
+	</li>
+
+		<li class="single-item">
+		<i class="far fa-envelope"></i>Email: 
+	    <a href="mailto:info@tuzcuogluhukuk.com">info@tuzcuogluhukuk.com</a>
+	</li>
+		</ul>                    </div>
+                    <div class="col-lg-3 d-flex justify-content-end">
+                        
+<ul class="header-social-info">
+        <li class="single-item">
+        <a href="#" target="_blank">
+    	   <i class="fab fa-facebook-f"></i>
+        </a>
+    </li>
+        <li class="single-item">
+        <a href="#" target="_blank">
+    	   <i class="fab fa-twitter"></i>
+        </a>
+    </li>
+        <li class="single-item">
+        <a href="#" target="_blank">
+    	   <i class="fab fa-behance"></i>
+        </a>
+    </li>
+        <li class="single-item">
+        <a href="#" target="_blank">
+    	   <i class="fab fa-pinterest-p"></i>
+        </a>
+    </li>
+    </ul>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+        <div id="sticky-placeholder"></div>
+    <div id="navbar-wrap">
+        <div class="menu-layout1">
+            <div class="container">
+                <div class="row no-gutters d-flex align-items-center">
+                    <div class="col-xl-2 col-lg-2 d-flex justify-content-start">
+
+                        
+<div class="temp-logo logo-light">
+    <a href="https://tuzcuogluhukuk.com/" class="default-logo">
+    	    		<img width="264" height="51" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20264%2051'%3E%3C/svg%3E" class="attachment-full size-full" alt="" data-lazy-src="https://tuzcuogluhukuk.com/wp-content/uploads/2022/03/logo-3.png" /><noscript><img width="264" height="51" src="https://tuzcuogluhukuk.com/wp-content/uploads/2022/03/logo-3.png" class="attachment-full size-full" alt="" /></noscript>            </a>
+</div>
+                        
+<div class="temp-logo logo-dark">
+  <a href="https://tuzcuogluhukuk.com/" class="default-logo">
+  	    	<img width="264" height="51" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20264%2051'%3E%3C/svg%3E" class="attachment-full size-full" alt="" data-lazy-src="https://tuzcuogluhukuk.com/wp-content/uploads/2022/03/logo-3.png" /><noscript><img width="264" height="51" src="https://tuzcuogluhukuk.com/wp-content/uploads/2022/03/logo-3.png" class="attachment-full size-full" alt="" /></noscript>      </a>
+</div>
+                    </div>
+                    <div class="col-xl-7 col-lg-6 d-flex justify-content-end possition-static">
+                        <div id="dropdown" class="template-main-menu">
+                            <nav class="menu-main-menu-container"><ul id="menu-main-menu-1" class="menu"><li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9070"><a href="https://tuzcuogluhukuk.com/hakkimizda/">Hakkımızda</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-9069"><a href="https://tuzcuogluhukuk.com/faaliyetlerimiz/">Faaliyetlerimiz</a>
+<ul class="sub-menu">
+	<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9071"><a href="https://tuzcuogluhukuk.com/ceza-hukuku/">Ceza Hukuku</a></li>
+	<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-11298"><a href="https://tuzcuogluhukuk.com/vergi-ve-idare-hukuku/">Vergi ve İdare Hukuku</a></li>
+	<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9140"><a href="https://tuzcuogluhukuk.com/is-hukuku/">İş Hukuku</a></li>
+	<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9141"><a href="https://tuzcuogluhukuk.com/sirketler-hukuku/">Şirketler Hukuku</a></li>
+	<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9144"><a href="https://tuzcuogluhukuk.com/gayrimenkul-hukuku/">Gayrimenkul Hukuku</a></li>
+	<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9142"><a href="https://tuzcuogluhukuk.com/medeni-hukuk/">Medeni Hukuk</a></li>
+	<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-9145"><a href="https://tuzcuogluhukuk.com/tazminat-hukuku/">Tazminat Hukuku</a></li>
+</ul>
+</li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-11262"><a href="https://tuzcuogluhukuk.com/ekibimiz/">Ekibimiz</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page current-page-ancestor menu-item-9068"><a href="https://tuzcuogluhukuk.com/dilekcelerimiz/">Dilekçelerimiz</a></li>
+</ul></nav>                        </div>
+                    </div>
+                                        <div class="col-xl-3 col-lg-4 d-flex justify-content-end">
+                        <div class="header-action-items">
+                            <ul class="inline-list">
+                                                                
+<li class="single-item search-wrap">
+    <a href="#template-search" title="Search">
+        <i class="fas fa-search"></i>
+    </a>
+</li>                                                                <li class="single-item">
+                                    
+<a href="https://tuzcuogluhukuk.com/iletisim/" class="btn-fill">Bize Ulaşın</a>
+                                </li>
+                                                            </ul>
+                        </div>
+                    </div>
+                                    </div>
+            </div>
+        </div>
+
+                    
+<div id="template-search" class="template-search">
+    <button type="button" class="close">×</button>
+    <form class="search-form" method="get" action="https://tuzcuogluhukuk.com/">
+        <input type="search" name="s" value="" placeholder="Search Type" />
+        <button type="submit" class="search-btn">
+            <i class="flaticon-search-1"></i>
+        </button>
+    </form>
+</div>
+
+        
+    </div>
+</header>
+
+
+
+
+
+        			<section class="page-banner has-animation" data-bg-image="https://tuzcuogluhukuk.com/wp-content/uploads/2022/05/kocaeli-avukats.jpg">
+		    <div class="container">
+		        <div class="row">
+		            <div class="col-12">
+		                <div class="breadcrumbs-area">
+		                    <h1>Bilirkişi Raporuna İtiraz Dilekçesi</h1>
+		                    								
+<nav aria-label="Breadcrumbs" class="breadcrumb-trail breadcrumbs"><ul class="trail-items" itemscope itemtype="http://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem" class="trail-item trail-begin"><a href="https://tuzcuogluhukuk.com/" rel="home" itemprop="item"><span itemprop="name">Home</span></a><meta itemprop="position" content="1" /></li><li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem" class="trail-item"><a href="https://tuzcuogluhukuk.com/dilekcelerimiz/" itemprop="item"><span itemprop="name">Dilekçelerimiz</span></a><meta itemprop="position" content="2" /></li><li class="trail-item trail-end"><span>Bilirkişi Raporuna İtiraz Dilekçesi</span></li></ul></nav>									                </div>
+		            </div>
+		        </div>
+		    </div>
+		</section>
+	
+
+
+
+
+
+<div id="primary" class="section content-area customize-content-selector">
+	<div class="container">
+		<div class="row">		
+			<div class="col-12">		
+				<main id="main" class="site-main page-content-main">
+											<article id="post-10482" class="post-10482 page type-page status-publish has-post-thumbnail hentry aeen-post-thumb">
+
+			<div class="page-thumbnail"><img fetchpriority="high" width="1200" height="800" src="https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi.jpg" class="attachment-rdtheme-size1 size-rdtheme-size1 wp-post-image" alt="Bilirkişi Raporuna İtiraz Dilekçesi" decoding="async" srcset="https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi.jpg 1200w, https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi-300x200.jpg 300w, https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi-1024x683.jpg 1024w, https://tuzcuogluhukuk.com/wp-content/uploads/2022/06/bilirkisi-raporuna-itiraz-dilekcesi-768x512.jpg 768w" sizes="(max-width: 1200px) 100vw, 1200px" /></div>
+	
+	<div class="entry-content page-content-main">
+
+				<div data-elementor-type="wp-page" data-elementor-id="10482" class="elementor elementor-10482">
+						<section class="elementor-section elementor-top-section elementor-element elementor-element-68d86b6 elementor-section-boxed elementor-section-height-default elementor-section-height-default" data-id="68d86b6" data-element_type="section">
+						<div class="elementor-container elementor-column-gap-default">
+					<div class="elementor-column elementor-col-100 elementor-top-column elementor-element elementor-element-51113f48" data-id="51113f48" data-element_type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-ed45be6 elementor-widget elementor-widget-text-editor" data-id="ed45be6" data-element_type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+							<p class="p2"><span style="color: #000000;">Ülkemizde her gün binlerce uyuşmazlık mahkemenin önüne gelmektedir. Kimi zaman işçilik alacakları, kimi zaman miras payına düşecek bedel, kimi zaman maddi zarara yönelik tazminatın hesaplanması, bazen de satın alınan araçta ayıp olup olmadığı vs. gibi uyuşmazlıkların nasıl çözüme kavuşturulacağı merak edilmektedir. Hakim önüne gelen uyuşmazlıklarda hakkaniyetli karar verebilmek adına, teknik bilgiler gerektiren hususlarda alanında uzman ehil kişilerden uyuşmazlık hakkında rapor düzenlemesine karar vermektedir. Herkes için çok büyük öneme sahip olan husus ise dosyaya atanacak bilirkişinin konusunda uzman, teknik bilgiye sahip olup olmadığı, yapacağı hesaplamanın yöntemi ve raporun sonucunda mahkemenin nasıl bir karar vereceği hususudur. Bilirkişi tarafından hazırlanan ve dosyaya sunulan bilirkişi raporunun detaylı bir şekilde incelenmesi, eksik ve hatalı kısımlarına ilişkin itirazı süresi içerisinde mahkemeye sunarak yeniden bilirkişi incelemesi talep edilmesi elzem olup bu tarafların hukuken hak kaybına uğramamaları açısından çok ama çok önemlidir. Gerek asliye hukuk, gerekse tüketici veya iş mahkemelerinde alınan bilirkişi raporlarına yönelik olarak <b>Tuzcuoğlu Hukuk Bürosu </b>olarak alanında uzman <b>İş Avukatı, Gayrimenkul Avukatı, Şirketler Avukatı </b>olarak dosyaya sunulan raporları detaylı olarak inceliyor eksiklikler ve hatalı hesaplamalara yönelik itirazlarımızı süresi içerisinde sunarak mahkemenin eksik inceleme ve değerlendirmeler ile dosyayı karara çıkartarak aleyhinize bir sonuç doğmasını engelleyerek müvekkillerinin mağdur olmaması ve hakkına kavuşması adına titizlikle dava süreçlerini yürütüyoruz.</span></p><h2 class="p1"><span style="color: #000000;"><b>BİLİRKİŞİ RAPORU NEDİR?</b></span></h2><p class="p2"><span style="color: #000000;"><b>Bilirkişinin Tanımı : </b> 6100 sayılı HMK’nın 266 ile 287. Maddeleri arasında bilirkişi incelemesi düzenlenmiş olmasına rağmen bu maddelerin hiçbirinde bilirkişinin doğrudan bir tanımı yapılmamıştır.<span class="Apple-converted-space">  </span>Bilirkişi bir davada <span class="Apple-converted-space">  </span>özel veya teknik bir bilgiyi gerektiren , hakim tarafından çözümü bilinmeyen konularda oy ve görüşüne başvurulan üçüncü kişi olarak tanımlanabilir. Bilirkişi olacak kişilerin Bilirkişi Kanunu madde 10’da yer alan şartları taşıması gerekmektedir. Ayrıca bilirkişiler görevlerini ifa ederlerden kamu görevlisi sıfatını taşımaktadır.</span></p><p class="p2"><span style="color: #000000;">Bilirkişi raporu doktrinde takdiri delil olarak kabul edilmektedir ve hakim tarafından serbestçe değerlendirilir. Bu husus HMK m. 282’de “Hâkim, bilirkişinin oy ve görüşünü diğer delillerle birlikte serbestçe değerlendirir.” Şeklinde açıklanmıştır. Hakim raporu değerlendirirken ne tamamen rapordan bağımsız hareket etmeli ne de tamamen rapora bağımlı kalmalıdır.</span></p><p class="p2"><span style="color: #000000;">Hakim yapmış olduğu değerlendirme sonucunda raporu yeterli derecede tatmin edici bulmaz ise ek rapor isteyebilir ya da yeni bir bilirkişi dosyaya atayabilir.</span></p><p class="p2"><span style="color: #000000;"><b>Bilirkişi Raporunda Yer Alması Gereken Hususlar : </b>Bilirkişi raporunda yer alması gereken hususlar HMK m. 279/f. 2 hükmünde “…Tarafların ad ve soyadları, bilirkişinin görevlendirildiği hususlar, gözlem ve inceleme konusu yapılan maddi vakıalar, gerekçe ve varılan sonuçlarla…düzenlenme tarihi ve bilirkişi ya da bilirkişilerin imzalarının bulunması gerekir.” şeklinde sayılmıştır. Bunlara ek olarak Bil. Yön. m. 55/f. 1’de ise görevlendirmeyi yapan merci, dosya numarası, görevlendirme tarihi ve süresi gibi hususların da bilirkişi raporunda yer alması gerektiği düzenlenmiştir. Raporda olabildiğince sade bir dil kullanmaya özen gösterilmelidir. Rapor kısa ve yüzeysel olmamalı, kapsamlı ve gerekçeli hazırlanmalıdır. Nihayetinde raporun sonuç kısmı açık ve net bir biçimde kaleme alınmalı ve bilirkişi tarafından imzalanmalıdır. Bilirkişi raporunun imzasız olması veya heyet halinde görev yapan bilirkişilerden bir veya birkaçının imzasının eksik bulunması durumunda o rapor hükme esas alınamaz.</span></p><p class="p2"><span style="color: #000000;"><b>Bilirkişinin Hukuki Nitelendirme ve Değerlendirmede Bulunma Yasağı : </b>HMK md<span class="Apple-converted-space">  </span>279/f. 4 hükmünde <b><i>“Bilirkişi, raporunda ve sözlü açıklamaları sırasında çözümü uzmanlığı, özel veya teknik bilgiyi gerektiren hususlar dışında açıklama yapamaz; hâkim tarafından yapılması gereken hukuki nitelendirme ve değerlendirmelerde bulunamaz.”</i></b>; Bil. K. m. 3/f. 2 ve Bil. Yön. m. 5/f. 2 hükmünde de <b><i>“Bilirkişi, raporunda çözümü uzmanlığı, özel veya teknik bilgiyi gerektiren hususlar dışında açıklama yapamaz; hukuki nitelendirme ve değerlendirmelerde bulunamaz.”</i></b> şeklinde ayrı ayrı ve açıkça vurgulanmıştır. Zaten hukuki konularda bilirkişiye başvurulamaz. Hakimlik mesleğinin gerektirdiği hukuki bilgiyle çözümlenmesi mümkün olan konularda bilirkişiye başvurulamayacağı HMK da açıkça düzenlenmiştir. Bazı Yargıtay kararlarında uyuşmazlığın çözümü için hukukçu bir bilirkişi atanması gerektiğinin kabul edildiği de görülmektedir.</span></p><h2 class="p1"><span style="color: #000000;"><b>BİLİRKİŞİ TAYİNİ</b></span></h2><p class="p2"><span style="color: #000000;">Dosyanın bilirkişiye gönderilmesine hakim ara karar ile karar verir. Ara kararında bilirkişinin kim olduğunu, hangi konuda uzman olduğunu, ne ile ilgili inceleme yapılmasını istediğini ve bilirkişiye bu raporu tanzim etmesi için ne kadar süre verildiğini belirtir. Hakim bilirkişiye sorulacak soruları belirlemeli, bilirkişi de bu belirlenen konunun dışına çıkmadan, konu hakkında özel ve teknik bilgisine dayanarak inceleme yapmalı ve görüşünü mahkemeye bildirmelidir.</span></p><p class="p2"><span style="color: #000000;"><b>Bilirkişi Sayısının Belirlenmesi</b> : Genel kural sadece bir kişinin bilirkişi olarak görevlendirilmesi iken istisnai olarak bu sayı arttırılabilir. HMK m. 267 “…tek sayıda, birden fazla kişiden oluşacak bir kurulun bilirkişi olarak görevlendirilmesi de mümkündür.” Şeklinde düzenlenmiştir. Birden fazla uzmanlık alanının bir araya getirilmesi ve birleştirilmesi gereken durumlar söz konusu olursa, tek sayıda birden fazla bilirkişi görevlendirilebilir. Böyle durumlarda birden fazla bilirkişi görevlendirilmesinin gerekçesi açıkça gösterilmek zorundadır. Sadece bir bilirkişi belirlenmesinin ikinci istisnası ise diğer kanunlarda açıkça birden fazla bilirkişi seçilmesi gerektiğine dair düzenleme bulunmasıdır. Buna örnek olarak kamulaştırma kanununda düzenlenen 15/f-2 maddesi verilebilir.</span></p><p class="p2"><span style="color: #000000;"><b>Bilirkişinin Görev Alanının Belirlenmesi : </b> Bilirkişinin inceleme yapacağı konunun kapsamı sınırları açıkça belirlenmeli, bilirkişinin cevaplaması gereken sorular belirtilmeli, raporun verilme süresi kararlaştırılmalıdır. Mahkeme ara kararında bilirkişinin ücretini ve bilirkişinin gerçeğe aykırı görüş bildirmesi halinde TCK’nın ilgili hükümleri gereği cezalandıracağını da bildirmelidir.</span></p><p class="p2"><span style="color: #000000;">Uygulamada mahkeme tarafından ara kararında sadece dosyanın bilirkişiye tevdiine şeklinde yazıldığı ve dosyanın bilirkişiye tevdi edildiği görülmektedir. Bu durum açıkça HMK md 273 ün ihlali niteliğinde olmaktadır. Nitekim Yargıtay da bilirkişinin görev alanının belirlenirken gerekli özenin gösterilmemesini bozma sebebi olarak kabul etmiştir.</span></p><p class="p2"><span style="color: #000000;"><b>Bilirkişi Raporunun Hazırlanma Süresi : </b>Bilirkişiye raporu hazırlayıp vermesi için tanınacak olan sürenin takdiri, hâkime aittir. Hâkim süreyi belirlerken, bilirkişiden istenilen özel veya teknik bilginin ve sorulan soruların yoğunluğunu göz önünde bulundurmalıdır. Ancak bilirkişiye raporunu hazırlaması için verilecek olan süre üç ayı geçemez. Bununla birlikte bilirkişinin talebi ile bir defaya mahsus olmak ve yine üç ayı geçmemek üzere süre uzatılabilir. Yani dosya bilirkişiden maksimum 6 ayda dönmek zorundadır.</span></p><p class="p2"><span style="color: #000000;">Bazı kanunlarda bilirkişi raporunun hazırlanma süresi daha da kısa kararlaştırılmış olabilir. Örneğin Kamulaştırma Kanunu’nda bilirkişi taşınmaz malın değerini 15 gün içinde tayin edecektir.</span></p><p class="p2"><span style="color: #000000;">Bilirkişi raporunu süresi içinde hazırlayamazsa mahkeme iki farklı karar verebilir. Ya dosyaya başka bir bilirkişi atar ve önceki bilirkişiye ücret ödenmemesi ile bilirkişi kuruluna sevk edilmesini talep eder<span class="Apple-converted-space">  </span>ya da bilirkişiyi görevden almaz ancak raporu hazırlayana yeni bir görev verilmez. Bu durumda da yine bilirkişilik bölge kuruluna durumu bildirir. Bu yaptırımın uygulanması için süresi içinde raporu hazırlayamayan bilirkişinin kusurlu olması gerekir. </span></p><h2 class="p1"><span style="color: #000000;"><b>BİLİRKİŞİ RAPORUNA İTİRAZ </b></span></h2><p class="p2"><span style="color: #000000;">Bilirkişi raporu mahkemeye verildikten sonra raporun örnekleri davanın taraflarına tebliğ edilir. Vekil varsa vekile tebligat yapılır. Taraflara rapor tebliğ edildikten sonra ; taraflar bilirkişi raporunu inceleme fırsatı bularak rapora ilişkin eksikliklerin tamamlanması veya belirsizliklerin giderilmesini ya da yeni bir bilirkişi atanmasını talep edebilmeleri için rapora karşı itiraz haklarını kullanırlar. Tarafların rapora itiraz hakları rapor kendilerini tebliğ edildikten sonra doğar.</span></p><p class="p2"><span style="color: #000000;">Raporun tebliğ edilme süresi ile ilgili olarak HMK m. 280 hükmünde <b><i>“…verildiği tarih rapora yazılır ve duruşma gününden önce birer örneği taraflara tebliğ edilir”</i></b> ibaresine yer verilerek duruşma gününden önce tebliğ edilmesi gerektiği hususu düzenleme altına alınmıştır ancak usul ekonomisi ilkesi gereği bir an önce taraflara tebliğ edilmesi gerekmektedir.</span></p><p class="p2"><span style="color: #000000;"><b>Bilirkişi Raporuna İtiraz Edebilecek Kişiler : </b> Bilirkişi raporuna sadece taraflar itiraz edebilir. </span><br /><span style="color: #000000;"><b>Bilirkişi Raporuna İtirazın Şekli : </b>Taraflar itirazlarını yazılı veya duruşmada sözlü olarak yapabilirler. HMK m. 281/f. 1 <b><i>“Taraflar, bilirkişi raporunun, kendilerine tebliği tarihinden itibaren iki hafta içinde, raporda eksik gördükleri hususların, bilirkişiye tamamlattırılmasını; belirsizlik gösteren hususlar hakkında ise bilirkişinin açıklama yapmasının sağlanmasını veya yeni bilirkişi atanmasını mahkemeden talep edebilirler.”</i></b> şeklindeki hükmünde, rapora itiraz edilebilmesi için, özel bir şekil şartı aranmamıştır. Yargıtay kararlarında bilirkişi raporuna itiraz edilirken itiraz sebeplerinin belirtilmesi gerektiğini açıkça vurgulamaktadır.</span></p><p class="p2"><span style="color: #000000;"><b>Bilirkişi Raporuna İtirazın Süresi : </b>Taraflar bilirkişi raporu kendilerine tebliğ edildikten sonra iki hafta içerisinde rapora karşı itiraz edebilirler. Bu süre hak düşürücü süre niteliğinde olduğundan sürenin dolması ile artık bilirkişi raporuna itiraz etme hakkı ortadan kalkmaktadır. Bu iki haftalık süre mahkemenin kararıyla kısaltılamaz. Tanınan bu sürenin uzatılması ile ilgili bir düzenleme kanunda mevcut değildir. Nitekim HMK’da süresi içinde rapora itiraz edebilme durumunun zor olduğu hallerde taraflara iki haftayı geçmeyecek şekilde ek süre verilebilmesi yönünde bir değişiklik yapılması gündemdedir.</span></p><p class="p2"><span style="color: #000000;"><b>Bilirkişi Raporunda İtiraz Edilebilecek Hususlar: </b> Davanın taraflarının bilirkişi raporunda itiraz edebilecekleri hususlar HMK m. 281/f. 1 hükmünde <b><i>“Taraflar, bilirkişi raporunun, kendilerine tebliği tarihinden itibaren iki hafta içinde, raporda eksik gördükleri hususların, bilirkişiye tamamlattırılmasını; belirsizlik gösteren hususlar hakkında ise bilirkişinin açıklama yapmasının sağlanmasını veya yeni bilirkişi atanmasını mahkemeden talep edebilirler.”</i></b> şeklinde düzenleme altına alınmıştır. İlgili düzenleme gereği taraflar bilirkişi raporuna karşı itirazlarını üç sebebe dayandırabilir.</span></p><p class="p2"><span style="color: #000000;">1-Rapordaki eksikliklerin tamamlattırılmasıdır.</span></p><p class="p2"><span style="color: #000000;">2- Raporda belirsizlik gösteren hususlar hakkında açıklama yapılmasını talep etmektir.</span></p><p class="p2"><span style="color: #000000;">3- Bilirkişi raporunu hazırlayan kişinin yeterliliği konusunda kendisinde oluşturmasıdır.</span></p><p class="p2"><span style="color: #000000;">Bilirkişi raporuna itiraz bu üç sebeple sınırlı değildir. Örneğin raporda maddi hatalar olduğuna yönelik itirazda bulunulabilir.</span></p><h2 class="p1"><span style="color: #000000;"><b>BİLİRKİŞİ RAPORUNA İTİRAZ EDİLMESİNİN SONUÇLARI</b></span></h2><ul class="ul1"><li class="li2"><span style="color: #000000;"><b>İtirazın Haklı Bulunmaması </b></span></li></ul><p class="p2"><span style="color: #000000;">Hakim itirazları haklı bulmazsa itiraz talebini reddedebilir. Ancak gerek doktrinde gerekse de Yargıtay kararlarında itirazın yerinde olup olmadığı hususunun da özel ve teknik bilgi gerektirdiğinden bahisle mahkemenin bu itirazları kendiliğinden reddetmemesi gerektiğini ve ek rapor alınmasını ya da yeni bilirkişi görevlendirilmesi gerektiğini karara bağlamıştır. Burada dikkat edilmesi gereken husus hakimin rapora itirazları neden reddettiğine ilişkin mantıklı ve bilimsel veriler ışığında gerekçelendirip gerekçelendirmediğidir.</span></p><ul class="ul1"><li class="li2"><span style="color: #000000;"><b>Bilirkişiden Ek Rapor Alınmasına Karar Verilmesi</b></span></li></ul><p class="p2"><span style="color: #000000;">Hakim yapılan itirazları değerlendirdikten sonra eğer bilirkişinin bilgisine ve uzmanlığına yönelik bir itiraz yapılmamış ise diğer hususlar ile ilgili olarak aynı bilirkişiden ek rapor düzenlemesine karar verebilir. Asıl rapor ile bilirkişinin hazırlayacağı ek rapor arasında çelişkiler olursa bu durumda hakim yeni bir bilirkişi atayarak dosyayı ona tevdi edebilir.</span></p><ul class="ul1"><li class="li2"><span style="color: #000000;"><b>Yeni Bilirkişi İncelemesi</b></span></li></ul><p class="p2"><span style="color: #000000;">Rapora yapılan itirazlar doğrultusunda hakim dosyaya yeni bir bilirkişi atayabilir. Önemle belirtmek gerekir ki itirazlar bilirkişinin şahsına, bilgisine veya uzmanlık alanı ile ilgili ise hakimin yeni bilirkişi ataması daha doğru bir karar olacaktır. Hazırlanacak yeni raporda aslında eski raporda yer alması gereken bilgilerin yer alması gereklidir. Yargıtay’ın görüşüne göre, mahkemeye sunulan iki bilirkişi raporu arasında çelişkiler varsa üçüncü bir bilirkişi incelemesi yapılarak çelişkilerin giderilmesi yönündedir.</span></p><p><strong>&gt;&gt;&gt; Dikkatinizi Çekebilir: <a href="https://tuzcuogluhukuk.com/dilekcelerimiz/">Tüm Dilekçeler</a></strong></p><h2 class="p1"><span style="color: #000000;"><b>BİLİRKİŞİ RAPORUNA İTİRAZ ETMEMENİN SONUÇLARI</b></span></h2><p class="p2"><span style="color: #000000;">Bilirkişi raporu tebliğ edildikten sonra iki hafta içerisinde tarafların bu rapora karşı itiraz edebileceklerinden bahsetmiştik. Ancak taraflar bazen bu iki haftalık süre içerisinde itiraz etmezler yani süreyi kaçırabilirler bazen de bilerek ve isteyerek bu rapora itiraz etmeyebilirler. Rapora itiraz edilmemesi usul hukuku açısından bazı sonuçlar doğurmaktadır.</span></p><p class="p2"><span style="color: #000000;">Taraflardan sadece biri itiraz eder diğeri itiraz etmez ise ; bilirkişi raporuna itiraz etmeyen taraf için rapor kesinleşir. İtiraz üzerine ek rapor veya yeni rapor alınır ve bu rapor itiraz eden aleyhine bir durum yaratır ise bu durumda ek rapor veya yeni rapor değil ilk rapor hükme esas alınmalıdır. Buna hukuk dünyasında usuli kazanılmış hak diyoruz.</span></p><p class="p2"><span style="color: #000000;">Her iki taraf bilirkişi raporuna itiraz etmez ise rapor taraflar için kesinleşir. Ancak hakim için bir kesinleşme söz konusu olmadığından hakim taraflardan bağımsız olarak bilirkişiden ek rapor veyahut yeni bir bilirkişiden rapor alınmasına karar verebilir.</span></p><h2 class="p1"><span style="color: #000000;"><b>BİLİRKİŞİ RAPORUNA İTİRAZ DİLEKÇE ÖRNEĞİ</b></span></h2><p class="p1"><span style="color: #000000;"><b>KOCAELİ __________ MAHKEMESİ</b></span></p><p class="p1"><span style="color: #000000;"><b>SAYIN HAKİMLİĞİ’NE</b></span></p><p class="p4"><span style="color: #000000;"><span class="s2"><b>Dosya Esas No :</b></span> 2020/____</span></p><p class="p2"><span style="color: #000000;">DAVACI :</span></p><p class="p2"><span style="color: #000000;">VEKİLİ : <b>Av. Hakan TUZCUOĞLU</b></span></p><p class="p2"><span style="color: #000000;">DAVALI :</span></p><p class="p2"><span style="color: #000000;">VEKİLİ :</span></p><p class="p2"><span style="color: #000000;">KONU : &#8230;/…/… tarihli bilirkişi raporuna yönelik beyanlarımızı ve itirazlarımızı <span class="Apple-converted-space">  </span>içerir dilekçemizdir.</span></p><p class="p2"><span style="color: #000000;">AÇIKLAMALAR :</span></p><p class="p2"><span style="color: #000000;">Sayın Mahkemeniz huzurunda yargılama safahatına devam olunan<span class="Apple-converted-space">  </span>uyuşmazlık konusu olaya ilişkin olarak dosya muhteviyatına sayın bilirkişi ………. Tarafından ibraz edilen<span class="Apple-converted-space">  </span>__/__/2021 tarihli bilirkişi raporundaki tespit ve değerlendirmelerin tarafımızca kabulü mümkün değildir.</span></p><p class="p2"><span style="color: #000000;">Sayın bilirkişi tarafından tanzim olunan rapor muhteviyatında, sayın mahkemenizin …/…/… tarihli celsesinde 1.nolu ara kararı ile kararlaştırılan hususların hepsini kapsar şekilde ve her soruyu cevaplayan bir rapor tanzim edilmemiş olup sayın bilirkişi tarafından uyuşmazlık hakkında yeterli araştırma ve inceleme yapılmadan işbu raporun tanzim edildiği kanaatini taşımaktayız. Dosya muhteviyatında yerini alan bilgi ve belgelerin raporun tanziminde göz önüne alınmadığı ve raporun bu hali ile hükme esas alınabilecek mahiyette olmadığı hususunun sayın mahkemenizce de tespit edilebileceğine olan inancımız tamdır. Ayrıca değinmemiz gerekir ki rapor muhteviyatında bir çok yerde hesap hataları bulunmaktadır.</span></p><p class="p2"><span style="color: #000000;">Yukarıda izah ettiğimiz hususlar doğrultusunda sayın mahkemenizden yukarıda zikrettiğimiz itirazlarımız dikkate alınarak yeni bir bilirkişi tayin edilmesini ve yeniden rapor tanzim edilmesini müvekkilimiz adına talep etme zorunluluğumuz doğmuştur.<span class="Apple-converted-space">   </span></span></p><p class="p2"><span style="color: #000000;">SONUÇ VE İSTEM : Yukarıda açıklamış olduğumuz ve sayın mahkemenizce re’sen dikkate alınacak nedenlerle __/__/2021 tarihli bilirkişi raporuna yönelik itirazlarımızın kabulü ile dosya kapsamında farklı bir bilirkişiden rapor aldırılmasına yönelik karar tesis edilmesini saygılarımızla arz ve talep ederiz… __/__/2021</span></p><p class="p5"><span style="color: #000000;">Davacı Vekili</span></p><p class="p5"><span style="color: #000000;">Av. Hakan TUZCUOĞLU</span></p>						</div>
+				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				</div>
+		
+			</div>
+</article>															</main>
+			</div>
+					</div>
+	</div>
+</div>
+
+
+<!--=====================================-->
+<!--=            Footer Start           =-->
+<!--=====================================-->
+
+<footer class="footer-wrap-layout1">
+        <div class="footer-top">
+        <div class="container">
+                                    <div class="row">
+                                <div class="col-lg-3 col-md-6 col-12">
+                    <div id="text-7" class="footer-widgets widget_text">			<div class="textwidget"><p><a href="https://tuzcuogluhukuk.com/arac-deger-kaybi-hesaplama/"><button type="button">Araç Değer Kaybı Hesaplama</button></a></p>
+<p><a href="https://tuzcuogluhukuk.com/ihbar-ve-kidem-tazminati-hesaplama/"><button type="button">İhbar ve Kıdem Tazminatı Hesaplama</button></a></p>
+<p><a href="https://tuzcuogluhukuk.com/infaz-yatar-hesaplama/"><button type="button">İnfaz Yatar Hesaplama</button></a></p>
+<p>&nbsp;</p>
+</div>
+		</div>                </div>
+                                <div class="col-lg-3 col-md-6 col-12">
+                    <div id="nav_menu-2" class="footer-widgets widget_nav_menu"><div class="menu-faaliyetler-container"><ul id="menu-faaliyetler" class="menu"><li id="menu-item-9163" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-home menu-item-9163"><a href="https://tuzcuogluhukuk.com">Kocaeli Avukat</a></li>
+<li id="menu-item-21" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-21"><a href="https://tuzcuogluhukuk.com/medeni-hukuk/">Medeni Hukuk</a></li>
+<li id="menu-item-22" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-22"><a href="https://tuzcuogluhukuk.com/ceza-hukuku/">Ceza Hukuk</a></li>
+<li id="menu-item-24" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-24"><a href="https://tuzcuogluhukuk.com/saglik-hukuku/">Sağlık Hukuku</a></li>
+<li id="menu-item-9191" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-9191"><a href="https://tuzcuogluhukuk.com/is-hukuku/">İş Hukuku</a></li>
+<li id="menu-item-9192" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-9192"><a href="https://tuzcuogluhukuk.com/tazminat-hukuku/">Tazminat Hukuku</a></li>
+<li id="menu-item-9193" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-9193"><a href="https://tuzcuogluhukuk.com/vergi-ve-idare-hukuku/">Vergi ve İdare Hukuku</a></li>
+</ul></div></div>                </div>
+                                <div class="col-lg-3 col-md-6 col-12">
+                    <div id="aeen_contact-2" class="footer-widgets widget_aeen_contact">		<ul class="footer-address">
+			<li>Phone: <a href="tel:0552 389 71 35"><span>0552 389 71 35</span></a></li><li>E-mail: <a href="mailto:info@tuzcuogluhukuk.com"><span>info@tuzcuogluhukuk.com</span></a></li><li>Address: <span>Karabaş Mahallesi Belde Sokak Ekşi İş Merkezi No:5 D:207 İzmit/KOCAELİ</span></li>		</ul>
+
+		</div>                </div>
+                            </div>
+                        
+        </div>
+    </div>
+    
+        <div class="footer-bottom">
+        <div class="container">
+            <p class="copy-right-text">© 2022 Hukuk Bürosu •  Tüm Hakkı Saklıdır • Kocaeli Avukat</p>
+        </div>
+    </div>
+    
+</footer>
+
+
+</div>
+
+<!-- Click to Chat - https://holithemes.com/plugins/click-to-chat/  v4.11 -->  
+            <div class="ht-ctc ht-ctc-chat ctc-analytics ctc_wp_desktop style-3_1  " id="ht-ctc-chat"  
+                style="display: none;  position: fixed; bottom: 80px; right: 30px;"   >
+                                <div class="ht_ctc_style ht_ctc_chat_style">
+                <style id="ht-ctc-s3">
+.ht-ctc .ctc_s_3_1:hover svg stop{stop-color:#25D366;}.ht-ctc .ctc_s_3_1:hover .ht_ctc_padding,.ht-ctc .ctc_s_3_1:hover .ctc_cta_stick{background-color:#25D366 !important;box-shadow:0px 0px 11px rgba(0,0,0,.5);}
+</style>
+
+<div title = 'WhatsApp' style="display:flex;justify-content:center;align-items:center; " class="ctc_s_3_1 ctc_s3_1 ctc_nb" data-nb_top="-4px" data-nb_right="-4px">
+    <p class="ctc-analytics ctc_cta ctc_cta_stick ht-ctc-cta " style="padding: 0px 16px; line-height: 1.6; ; background-color: #25d366; color: #ffffff; border-radius:10px; margin:0 10px;  display: none; ">WhatsApp</p>
+    <div class="ctc-analytics ht_ctc_padding" style="background-color: #25D366; padding: 14px; border-radius: 50%; box-shadow: 0px 0px 11px rgba(0,0,0,.5);">
+        <svg style="pointer-events:none; display:block; height:40px; width:40px;" width="40px" height="40px" viewBox="0 0 1219.547 1225.016">
+            <path style="fill: #E0E0E0;" fill="#E0E0E0" d="M1041.858 178.02C927.206 63.289 774.753.07 612.325 0 277.617 0 5.232 272.298 5.098 606.991c-.039 106.986 27.915 211.42 81.048 303.476L0 1225.016l321.898-84.406c88.689 48.368 188.547 73.855 290.166 73.896h.258.003c334.654 0 607.08-272.346 607.222-607.023.056-162.208-63.052-314.724-177.689-429.463zm-429.533 933.963h-.197c-90.578-.048-179.402-24.366-256.878-70.339l-18.438-10.93-191.021 50.083 51-186.176-12.013-19.087c-50.525-80.336-77.198-173.175-77.16-268.504.111-278.186 226.507-504.503 504.898-504.503 134.812.056 261.519 52.604 356.814 147.965 95.289 95.36 147.728 222.128 147.688 356.948-.118 278.195-226.522 504.543-504.693 504.543z"/>
+            <linearGradient id="htwaicona-chat" gradientUnits="userSpaceOnUse" x1="609.77" y1="1190.114" x2="609.77" y2="21.084">
+                <stop id="s3_1_offset_1" offset="0" stop-color="#25D366"/>
+                <stop id="s3_1_offset_2" offset="1" stop-color="#25D366"/>
+            </linearGradient>
+            <path style="fill: url(#htwaicona-chat);" fill="url(#htwaicona-chat)" d="M27.875 1190.114l82.211-300.18c-50.719-87.852-77.391-187.523-77.359-289.602.133-319.398 260.078-579.25 579.469-579.25 155.016.07 300.508 60.398 409.898 169.891 109.414 109.492 169.633 255.031 169.57 409.812-.133 319.406-260.094 579.281-579.445 579.281-.023 0 .016 0 0 0h-.258c-96.977-.031-192.266-24.375-276.898-70.5l-307.188 80.548z"/>
+            <image overflow="visible" opacity=".08" width="682" height="639" transform="translate(270.984 291.372)"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" style="fill: #FFF;" fill="#FFF" d="M462.273 349.294c-11.234-24.977-23.062-25.477-33.75-25.914-8.742-.375-18.75-.352-28.742-.352-10 0-26.25 3.758-39.992 18.766-13.75 15.008-52.5 51.289-52.5 125.078 0 73.797 53.75 145.102 61.242 155.117 7.5 10 103.758 166.266 256.203 226.383 126.695 49.961 152.477 40.023 179.977 37.523s88.734-36.273 101.234-71.297c12.5-35.016 12.5-65.031 8.75-71.305-3.75-6.25-13.75-10-28.75-17.5s-88.734-43.789-102.484-48.789-23.75-7.5-33.75 7.516c-10 15-38.727 48.773-47.477 58.773-8.75 10.023-17.5 11.273-32.5 3.773-15-7.523-63.305-23.344-120.609-74.438-44.586-39.75-74.688-88.844-83.438-103.859-8.75-15-.938-23.125 6.586-30.602 6.734-6.719 15-17.508 22.5-26.266 7.484-8.758 9.984-15.008 14.984-25.008 5-10.016 2.5-18.773-1.25-26.273s-32.898-81.67-46.234-111.326z"/>
+            <path style="fill: #FFFFFF;" fill="#FFF" d="M1036.898 176.091C923.562 62.677 772.859.185 612.297.114 281.43.114 12.172 269.286 12.039 600.137 12 705.896 39.633 809.13 92.156 900.13L7 1211.067l318.203-83.438c87.672 47.812 186.383 73.008 286.836 73.047h.255.003c330.812 0 600.109-269.219 600.25-600.055.055-160.343-62.328-311.108-175.649-424.53zm-424.601 923.242h-.195c-89.539-.047-177.344-24.086-253.93-69.531l-18.227-10.805-188.828 49.508 50.414-184.039-11.875-18.867c-49.945-79.414-76.312-171.188-76.273-265.422.109-274.992 223.906-498.711 499.102-498.711 133.266.055 258.516 52 352.719 146.266 94.195 94.266 146.031 219.578 145.992 352.852-.118 274.999-223.923 498.749-498.899 498.749z"/>
+        </svg>    </div>
+</div>                </div>
+            </div>
+                        <span class="ht_ctc_chat_data" 
+                data-no_number=""
+                data-settings="{&quot;number&quot;:&quot;905523897135&quot;,&quot;pre_filled&quot;:&quot;&quot;,&quot;dis_m&quot;:&quot;show&quot;,&quot;dis_d&quot;:&quot;show&quot;,&quot;css&quot;:&quot;display: none; cursor: pointer; z-index: 99999999;&quot;,&quot;pos_d&quot;:&quot;position: fixed; bottom: 80px; right: 30px;&quot;,&quot;pos_m&quot;:&quot;position: fixed; bottom: 80px; right: 30px;&quot;,&quot;schedule&quot;:&quot;no&quot;,&quot;se&quot;:150,&quot;ani&quot;:&quot;no-animations&quot;,&quot;url_structure_d&quot;:&quot;web&quot;,&quot;url_target_d&quot;:&quot;_blank&quot;,&quot;ga&quot;:&quot;yes&quot;,&quot;fb&quot;:&quot;yes&quot;,&quot;g_init&quot;:&quot;default&quot;,&quot;g_an_event_name&quot;:&quot;chat: {number}&quot;,&quot;pixel_event_name&quot;:&quot;Click to Chat by HoliThemes&quot;}" 
+            ></span>
+            			<script type="rocketlazyloadscript">
+				const lazyloadRunObserver = () => {
+					const lazyloadBackgrounds = document.querySelectorAll( `.e-con.e-parent:not(.e-lazyloaded)` );
+					const lazyloadBackgroundObserver = new IntersectionObserver( ( entries ) => {
+						entries.forEach( ( entry ) => {
+							if ( entry.isIntersecting ) {
+								let lazyloadBackground = entry.target;
+								if( lazyloadBackground ) {
+									lazyloadBackground.classList.add( 'e-lazyloaded' );
+								}
+								lazyloadBackgroundObserver.unobserve( entry.target );
+							}
+						});
+					}, { rootMargin: '200px 0px 200px 0px' } );
+					lazyloadBackgrounds.forEach( ( lazyloadBackground ) => {
+						lazyloadBackgroundObserver.observe( lazyloadBackground );
+					} );
+				};
+				const events = [
+					'DOMContentLoaded',
+					'elementor/lazyload/observe',
+				];
+				events.forEach( ( event ) => {
+					document.addEventListener( event, lazyloadRunObserver );
+				} );
+			</script>
+			<script type='text/javascript' id='ht_ctc_app_js-js-extra'>
+/* <![CDATA[ */
+var ht_ctc_chat_var = {"number":"905523897135","pre_filled":"","dis_m":"show","dis_d":"show","css":"display: none; cursor: pointer; z-index: 99999999;","pos_d":"position: fixed; bottom: 80px; right: 30px;","pos_m":"position: fixed; bottom: 80px; right: 30px;","schedule":"no","se":"150","ani":"no-animations","url_structure_d":"web","url_target_d":"_blank","ga":"yes","fb":"yes","g_init":"default","g_an_event_name":"chat: {number}","pixel_event_name":"Click to Chat by HoliThemes"};
+var ht_ctc_variables = {"g_an_event_name":"chat: {number}","pixel_event_type":"trackCustom","pixel_event_name":"Click to Chat by HoliThemes","g_an_params":["g_an_param_1","g_an_param_2","g_an_param_3"],"g_an_param_1":{"key":"number","value":"{number}"},"g_an_param_2":{"key":"title","value":"{title}"},"g_an_param_3":{"key":"url","value":"{url}"},"pixel_params":["pixel_param_1","pixel_param_2","pixel_param_3","pixel_param_4"],"pixel_param_1":{"key":"Category","value":"Click to Chat for WhatsApp"},"pixel_param_2":{"key":"ID","value":"{number}"},"pixel_param_3":{"key":"Title","value":"{title}"},"pixel_param_4":{"key":"URL","value":"{url}"}};
+/* ]]> */
+</script>
+<script type="rocketlazyloadscript" data-minify="1" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/plugins/click-to-chat-for-whatsapp/new/inc/assets/js/app.js?ver=1759482962' id='ht_ctc_app_js-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-minify="1" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/plugins/aeen-core/lib/optimizer/js/jquery.passive.event.js?ver=1759482962' id='jquery-passive-event-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" id="rocket-browser-checker-js-after" data-rocket-type="text/javascript">
+"use strict";var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||!1,descriptor.configurable=!0,"value"in descriptor&&(descriptor.writable=!0),Object.defineProperty(target,descriptor.key,descriptor)}}return function(Constructor,protoProps,staticProps){return protoProps&&defineProperties(Constructor.prototype,protoProps),staticProps&&defineProperties(Constructor,staticProps),Constructor}}();function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor))throw new TypeError("Cannot call a class as a function")}var RocketBrowserCompatibilityChecker=function(){function RocketBrowserCompatibilityChecker(options){_classCallCheck(this,RocketBrowserCompatibilityChecker),this.passiveSupported=!1,this._checkPassiveOption(this),this.options=!!this.passiveSupported&&options}return _createClass(RocketBrowserCompatibilityChecker,[{key:"_checkPassiveOption",value:function(self){try{var options={get passive(){return!(self.passiveSupported=!0)}};window.addEventListener("test",null,options),window.removeEventListener("test",null,options)}catch(err){self.passiveSupported=!1}}},{key:"initRequestIdleCallback",value:function(){!1 in window&&(window.requestIdleCallback=function(cb){var start=Date.now();return setTimeout(function(){cb({didTimeout:!1,timeRemaining:function(){return Math.max(0,50-(Date.now()-start))}})},1)}),!1 in window&&(window.cancelIdleCallback=function(id){return clearTimeout(id)})}},{key:"isDataSaverModeOn",value:function(){return"connection"in navigator&&!0===navigator.connection.saveData}},{key:"supportsLinkPrefetch",value:function(){var elem=document.createElement("link");return elem.relList&&elem.relList.supports&&elem.relList.supports("prefetch")&&window.IntersectionObserver&&"isIntersecting"in IntersectionObserverEntry.prototype}},{key:"isSlowConnection",value:function(){return"connection"in navigator&&"effectiveType"in navigator.connection&&("2g"===navigator.connection.effectiveType||"slow-2g"===navigator.connection.effectiveType)}}]),RocketBrowserCompatibilityChecker}();
+</script>
+<script type='text/javascript' id='rocket-preload-links-js-extra'>
+/* <![CDATA[ */
+var RocketPreloadLinksConfig = {"excludeUris":"\/(?:.+\/)?feed(?:\/(?:.+\/?)?)?$|\/(?:.+\/)?embed\/|\/(index.php\/)?(.*)wp-json(\/.*|$)|\/refer\/|\/go\/|\/recommend\/|\/recommends\/","usesTrailingSlash":"1","imageExt":"jpg|jpeg|gif|png|tiff|bmp|webp|avif|pdf|doc|docx|xls|xlsx|php","fileExt":"jpg|jpeg|gif|png|tiff|bmp|webp|avif|pdf|doc|docx|xls|xlsx|php|html|htm","siteUrl":"https:\/\/tuzcuogluhukuk.com","onHoverDelay":"100","rateThrottle":"3"};
+/* ]]> */
+</script>
+<script type="rocketlazyloadscript" id="rocket-preload-links-js-after" data-rocket-type="text/javascript">
+(function() {
+"use strict";var r="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(e){return typeof e}:function(e){return e&&"function"==typeof Symbol&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e},e=function(){function i(e,t){for(var n=0;n<t.length;n++){var i=t[n];i.enumerable=i.enumerable||!1,i.configurable=!0,"value"in i&&(i.writable=!0),Object.defineProperty(e,i.key,i)}}return function(e,t,n){return t&&i(e.prototype,t),n&&i(e,n),e}}();function i(e,t){if(!(e instanceof t))throw new TypeError("Cannot call a class as a function")}var t=function(){function n(e,t){i(this,n),this.browser=e,this.config=t,this.options=this.browser.options,this.prefetched=new Set,this.eventTime=null,this.threshold=1111,this.numOnHover=0}return e(n,[{key:"init",value:function(){!this.browser.supportsLinkPrefetch()||this.browser.isDataSaverModeOn()||this.browser.isSlowConnection()||(this.regex={excludeUris:RegExp(this.config.excludeUris,"i"),images:RegExp(".("+this.config.imageExt+")$","i"),fileExt:RegExp(".("+this.config.fileExt+")$","i")},this._initListeners(this))}},{key:"_initListeners",value:function(e){-1<this.config.onHoverDelay&&document.addEventListener("mouseover",e.listener.bind(e),e.listenerOptions),document.addEventListener("mousedown",e.listener.bind(e),e.listenerOptions),document.addEventListener("touchstart",e.listener.bind(e),e.listenerOptions)}},{key:"listener",value:function(e){var t=e.target.closest("a"),n=this._prepareUrl(t);if(null!==n)switch(e.type){case"mousedown":case"touchstart":this._addPrefetchLink(n);break;case"mouseover":this._earlyPrefetch(t,n,"mouseout")}}},{key:"_earlyPrefetch",value:function(t,e,n){var i=this,r=setTimeout(function(){if(r=null,0===i.numOnHover)setTimeout(function(){return i.numOnHover=0},1e3);else if(i.numOnHover>i.config.rateThrottle)return;i.numOnHover++,i._addPrefetchLink(e)},this.config.onHoverDelay);t.addEventListener(n,function e(){t.removeEventListener(n,e,{passive:!0}),null!==r&&(clearTimeout(r),r=null)},{passive:!0})}},{key:"_addPrefetchLink",value:function(i){return this.prefetched.add(i.href),new Promise(function(e,t){var n=document.createElement("link");n.rel="prefetch",n.href=i.href,n.onload=e,n.onerror=t,document.head.appendChild(n)}).catch(function(){})}},{key:"_prepareUrl",value:function(e){if(null===e||"object"!==(void 0===e?"undefined":r(e))||!1 in e||-1===["http:","https:"].indexOf(e.protocol))return null;var t=e.href.substring(0,this.config.siteUrl.length),n=this._getPathname(e.href,t),i={original:e.href,protocol:e.protocol,origin:t,pathname:n,href:t+n};return this._isLinkOk(i)?i:null}},{key:"_getPathname",value:function(e,t){var n=t?e.substring(this.config.siteUrl.length):e;return n.startsWith("/")||(n="/"+n),this._shouldAddTrailingSlash(n)?n+"/":n}},{key:"_shouldAddTrailingSlash",value:function(e){return this.config.usesTrailingSlash&&!e.endsWith("/")&&!this.regex.fileExt.test(e)}},{key:"_isLinkOk",value:function(e){return null!==e&&"object"===(void 0===e?"undefined":r(e))&&(!this.prefetched.has(e.href)&&e.origin===this.config.siteUrl&&-1===e.href.indexOf("?")&&-1===e.href.indexOf("#")&&!this.regex.excludeUris.test(e.href)&&!this.regex.images.test(e.href))}}],[{key:"run",value:function(){"undefined"!=typeof RocketPreloadLinksConfig&&new n(new RocketBrowserCompatibilityChecker({capture:!0,passive:!0}),RocketPreloadLinksConfig).init()}}]),n}();t.run();
+}());
+</script>
+<script type='text/javascript' id='rocket_lazyload_css-js-extra'>
+/* <![CDATA[ */
+var rocket_lazyload_css_data = {"threshold":"300"};
+/* ]]> */
+</script>
+<script id="rocket_lazyload_css-js-after" type="text/javascript">
+!function o(n,c,a){function u(t,e){if(!c[t]){if(!n[t]){var r="function"==typeof require&&require;if(!e&&r)return r(t,!0);if(s)return s(t,!0);throw(e=new Error("Cannot find module '"+t+"'")).code="MODULE_NOT_FOUND",e}r=c[t]={exports:{}},n[t][0].call(r.exports,function(e){return u(n[t][1][e]||e)},r,r.exports,o,n,c,a)}return c[t].exports}for(var s="function"==typeof require&&require,e=0;e<a.length;e++)u(a[e]);return u}({1:[function(e,t,r){"use strict";{const c="undefined"==typeof rocket_pairs?[]:rocket_pairs,a=(("undefined"==typeof rocket_excluded_pairs?[]:rocket_excluded_pairs).map(t=>{var e=t.selector;document.querySelectorAll(e).forEach(e=>{e.setAttribute("data-rocket-lazy-bg-"+t.hash,"excluded")})}),document.querySelector("#wpr-lazyload-bg-container"));var o=rocket_lazyload_css_data.threshold||300;const u=new IntersectionObserver(e=>{e.forEach(t=>{t.isIntersecting&&c.filter(e=>t.target.matches(e.selector)).map(t=>{var e;t&&((e=document.createElement("style")).textContent=t.style,a.insertAdjacentElement("afterend",e),t.elements.forEach(e=>{u.unobserve(e),e.setAttribute("data-rocket-lazy-bg-"+t.hash,"loaded")}))})})},{rootMargin:o+"px"});function n(){0<(0<arguments.length&&void 0!==arguments[0]?arguments[0]:[]).length&&c.forEach(t=>{try{document.querySelectorAll(t.selector).forEach(e=>{"loaded"!==e.getAttribute("data-rocket-lazy-bg-"+t.hash)&&"excluded"!==e.getAttribute("data-rocket-lazy-bg-"+t.hash)&&(u.observe(e),(t.elements||=[]).push(e))})}catch(e){console.error(e)}})}n(),function(){const r=window.MutationObserver;return function(e,t){if(e&&1===e.nodeType)return(t=new r(t)).observe(e,{attributes:!0,childList:!0,subtree:!0}),t}}()(document.querySelector("body"),n)}},{}]},{},[1]);
+//# sourceMappingURL=lazyload-css.min.js.map
+</script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/js/popper.min.js?ver=1.7' id='popper-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/js/bootstrap.min.js?ver=1.7' id='bootstrap-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-includes/js/imagesloaded.min.js?ver=4.1.4' id='imagesloaded-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-minify="1" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/themes/aeen/assets/js/jquery.parallax-scroll.js?ver=1759482962' id='parallax-scroll-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/js/owl.carousel.min.js?ver=1.7' id='owl-carousel-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/js/jquery.counterup.min.js?ver=1.7' id='jquery-counterup-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/js/jquery.waypoints.min.js?ver=1.7' id='jquery-waypoints-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-minify="1" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/themes/aeen/assets/js/parallaxie.js?ver=1759482962' id='parallaxie-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/js/wow.min.js?ver=1.7' id='wow-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/js/tilt.jquery.min.js?ver=1.7' id='tilt-jquery-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/js/jquery.magnific-popup.min.js?ver=1.7' id='jquery-magnific-popup-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/js/slick.min.js?ver=1.7' id='slick-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-minify="1" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/themes/aeen/assets/js/theia-sticky-sidebar.js?ver=1759482962' id='theia-sticky-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/themes/aeen/assets/js/isotope.pkgd.min.js?ver=1.7' id='isotope-pkgd-js' data-rocket-defer defer></script>
+<script type='text/javascript' id='aeen-main-js-extra'>
+/* <![CDATA[ */
+var AeenObj = {"ajaxurl":"https:\/\/tuzcuogluhukuk.com\/wp-admin\/admin-ajax.php","hasAdminBar":"0","headerStyle":"1","ajaxURL":"https:\/\/tuzcuogluhukuk.com\/wp-admin\/admin-ajax.php","nonce":"777c9a9f6b","rtl":"false"};
+/* ]]> */
+</script>
+<script type="rocketlazyloadscript" data-minify="1" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/themes/aeen/assets/js/main.js?ver=1759482962' id='aeen-main-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-minify="1" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/cache/min/1/wp-content/plugins/aeen-core/assets/js/aeen-core.js?ver=1759482962' id='aeen-core-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/plugins/elementor/assets/js/webpack.runtime.min.js?ver=3.24.4' id='elementor-webpack-runtime-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/plugins/elementor/assets/js/frontend-modules.min.js?ver=3.24.4' id='elementor-frontend-modules-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-includes/js/jquery/ui/core.min.js?ver=1.13.2' id='jquery-ui-core-js' data-rocket-defer defer></script>
+<script type="rocketlazyloadscript" id="elementor-frontend-js-before" data-rocket-type="text/javascript">
+var elementorFrontendConfig = {"environmentMode":{"edit":false,"wpPreview":false,"isScriptDebug":false},"i18n":{"shareOnFacebook":"Facebook\u2019ta payla\u015f","shareOnTwitter":"Twitter\u2019da payla\u015f\u0131n","pinIt":"Sabitle","download":"\u0130ndir","downloadImage":"G\u00f6rseli indir","fullscreen":"Tam Ekran","zoom":"Yak\u0131nla\u015ft\u0131r","share":"Payla\u015f","playVideo":"Videoyu Oynat","previous":"\u00d6nceki","next":"Sonraki","close":"Kapat","a11yCarouselWrapperAriaLabel":"Karuzel | Yatay kayd\u0131rma: Sol ve Sa\u011f Ok","a11yCarouselPrevSlideMessage":"\u00d6nceki Slayt","a11yCarouselNextSlideMessage":"Sonraki Slayt","a11yCarouselFirstSlideMessage":"Bu ilk slayt","a11yCarouselLastSlideMessage":"Bu son slayt","a11yCarouselPaginationBulletMessage":"Slayta Git"},"is_rtl":false,"breakpoints":{"xs":0,"sm":480,"md":768,"lg":1025,"xl":1440,"xxl":1600},"responsive":{"breakpoints":{"mobile":{"label":"Mobil Portre","value":767,"default_value":767,"direction":"max","is_enabled":true},"mobile_extra":{"label":"Mobil G\u00f6r\u00fcn\u00fcm\u00fc","value":880,"default_value":880,"direction":"max","is_enabled":false},"tablet":{"label":"Tablet Portresi","value":1024,"default_value":1024,"direction":"max","is_enabled":true},"tablet_extra":{"label":"Tablet G\u00f6r\u00fcn\u00fcm\u00fc","value":1200,"default_value":1200,"direction":"max","is_enabled":false},"laptop":{"label":"Diz\u00fcst\u00fc bilgisayar","value":1366,"default_value":1366,"direction":"max","is_enabled":false},"widescreen":{"label":"Geni\u015f ekran","value":2400,"default_value":2400,"direction":"min","is_enabled":false}}},"version":"3.24.4","is_static":false,"experimentalFeatures":{"additional_custom_breakpoints":true,"container_grid":true,"e_swiper_latest":true,"e_nested_atomic_repeaters":true,"e_onboarding":true,"home_screen":true,"ai-layout":true,"landing-pages":true,"link-in-bio":true,"floating-buttons":true},"urls":{"assets":"https:\/\/tuzcuogluhukuk.com\/wp-content\/plugins\/elementor\/assets\/","ajaxurl":"https:\/\/tuzcuogluhukuk.com\/wp-admin\/admin-ajax.php"},"nonces":{"floatingButtonsClickTracking":"f531f334eb"},"swiperClass":"swiper","settings":{"page":[],"editorPreferences":[]},"kit":{"active_breakpoints":["viewport_mobile","viewport_tablet"],"global_image_lightbox":"yes","lightbox_enable_counter":"yes","lightbox_enable_fullscreen":"yes","lightbox_enable_zoom":"yes","lightbox_enable_share":"yes","lightbox_title_src":"title","lightbox_description_src":"description"},"post":{"id":10482,"title":"Bilirki%C5%9Fi%20Raporuna%20%C4%B0tiraz%20Dilek%C3%A7esi%20-%20Tuzcuo%C4%9Flu%20Hukuk","excerpt":"","featuredImage":"https:\/\/tuzcuogluhukuk.com\/wp-content\/uploads\/2022\/06\/bilirkisi-raporuna-itiraz-dilekcesi-1024x683.jpg"}};
+</script>
+<script type="rocketlazyloadscript" data-rocket-src='https://tuzcuogluhukuk.com/wp-content/plugins/elementor/assets/js/frontend.min.js?ver=3.24.4' id='elementor-frontend-js' data-rocket-defer defer></script>
+<script>window.lazyLoadOptions=[{elements_selector:"img[data-lazy-src],.rocket-lazyload",data_src:"lazy-src",data_srcset:"lazy-srcset",data_sizes:"lazy-sizes",class_loading:"lazyloading",class_loaded:"lazyloaded",threshold:300,callback_loaded:function(element){if(element.tagName==="IFRAME"&&element.dataset.rocketLazyload=="fitvidscompatible"){if(element.classList.contains("lazyloaded")){if(typeof window.jQuery!="undefined"){if(jQuery.fn.fitVids){jQuery(element).parent().fitVids()}}}}}},{elements_selector:".rocket-lazyload",data_src:"lazy-src",data_srcset:"lazy-srcset",data_sizes:"lazy-sizes",class_loading:"lazyloading",class_loaded:"lazyloaded",threshold:300,}];window.addEventListener('LazyLoad::Initialized',function(e){var lazyLoadInstance=e.detail.instance;if(window.MutationObserver){var observer=new MutationObserver(function(mutations){var image_count=0;var iframe_count=0;var rocketlazy_count=0;mutations.forEach(function(mutation){for(var i=0;i<mutation.addedNodes.length;i++){if(typeof mutation.addedNodes[i].getElementsByTagName!=='function'){continue}
+if(typeof mutation.addedNodes[i].getElementsByClassName!=='function'){continue}
+images=mutation.addedNodes[i].getElementsByTagName('img');is_image=mutation.addedNodes[i].tagName=="IMG";iframes=mutation.addedNodes[i].getElementsByTagName('iframe');is_iframe=mutation.addedNodes[i].tagName=="IFRAME";rocket_lazy=mutation.addedNodes[i].getElementsByClassName('rocket-lazyload');image_count+=images.length;iframe_count+=iframes.length;rocketlazy_count+=rocket_lazy.length;if(is_image){image_count+=1}
+if(is_iframe){iframe_count+=1}}});if(image_count>0||iframe_count>0||rocketlazy_count>0){lazyLoadInstance.update()}});var b=document.getElementsByTagName("body")[0];var config={childList:!0,subtree:!0};observer.observe(b,config)}},!1)</script><script data-no-minify="1" async src="https://tuzcuogluhukuk.com/wp-content/plugins/wp-rocket/assets/js/lazyload/17.8.3/lazyload.min.js"></script><!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MJMLNT4"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<script>class RocketElementorAnimation{constructor(){this.deviceMode=document.createElement("span"),this.deviceMode.id="elementor-device-mode-wpr",this.deviceMode.setAttribute("class","elementor-screen-only"),document.body.appendChild(this.deviceMode)}_detectAnimations(){let t=getComputedStyle(this.deviceMode,":after").content.replace(/"/g,"");this.animationSettingKeys=this._listAnimationSettingsKeys(t),document.querySelectorAll(".elementor-invisible[data-settings]").forEach(t=>{const e=t.getBoundingClientRect();if(e.bottom>=0&&e.top<=window.innerHeight)try{this._animateElement(t)}catch(t){}})}_animateElement(t){const e=JSON.parse(t.dataset.settings),i=e._animation_delay||e.animation_delay||0,n=e[this.animationSettingKeys.find(t=>e[t])];if("none"===n)return void t.classList.remove("elementor-invisible");t.classList.remove(n),this.currentAnimation&&t.classList.remove(this.currentAnimation),this.currentAnimation=n;let s=setTimeout(()=>{t.classList.remove("elementor-invisible"),t.classList.add("animated",n),this._removeAnimationSettings(t,e)},i);window.addEventListener("rocket-startLoading",function(){clearTimeout(s)})}_listAnimationSettingsKeys(t="mobile"){const e=[""];switch(t){case"mobile":e.unshift("_mobile");case"tablet":e.unshift("_tablet");case"desktop":e.unshift("_desktop")}const i=[];return["animation","_animation"].forEach(t=>{e.forEach(e=>{i.push(t+e)})}),i}_removeAnimationSettings(t,e){this._listAnimationSettingsKeys().forEach(t=>delete e[t]),t.dataset.settings=JSON.stringify(e)}static run(){const t=new RocketElementorAnimation;requestAnimationFrame(t._detectAnimations.bind(t))}}document.addEventListener("DOMContentLoaded",RocketElementorAnimation.run);</script></body>
+</html>
+
+<!-- This website is like a Rocket, isn't it? Performance optimized by WP Rocket. Learn more: https://wp-rocket.me - Debug: cached@1783320314 -->
