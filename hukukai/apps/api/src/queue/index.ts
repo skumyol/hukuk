@@ -223,6 +223,9 @@ const taskHandlers: Record<string, TaskHandler> = {
   uyap_query: async (payload, helpers) => {
     helpers.logger.info(`uyap_query: ${JSON.stringify(payload)}`);
   },
+  uets_ingest: async (payload, helpers) => {
+    helpers.logger.info(`uets_ingest: ${JSON.stringify(payload)}`);
+  },
   ai_run: async (payload, helpers) => {
     helpers.logger.info(`ai_run: ${JSON.stringify(payload)}`);
   },

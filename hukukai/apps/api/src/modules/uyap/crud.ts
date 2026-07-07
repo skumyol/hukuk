@@ -28,7 +28,7 @@ const CONFIRMATION_REQUIRED_COMMANDS = new Set([
 export async function createUyapJob(
   actor: ActorContext,
   params: {
-    kind: "uyap_portal_assist" | "uyap_document_send" | "uyap_query";
+    kind: "uyap_portal_assist" | "uyap_document_send" | "uyap_query" | "uets_ingest";
     matterId?: string;
     command: string;
     params: Record<string, unknown>;

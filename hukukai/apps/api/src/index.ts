@@ -50,6 +50,7 @@ import {
 import { cancelJobAction, confirmJobAction, getJob, listJobs } from "./modules/jobs/crud";
 import { createUyapJob, listUyapJobs } from "./modules/uyap/crud";
 import { handleJobEvent } from "./modules/uyap/job-events";
+import { handleUetsIngest } from "./modules/uyap/uets-ingest";
 import {
   checkVerifyRateLimit,
   generatePairingToken,
@@ -1023,6 +1024,38 @@ export const routes: RouteDef[] = [
           }),
         ),
       );
+    },
+  },
+  // SPEC-003 §10 — UETS ingestion (helper → API, sessionKey auth)
+  {
+    method: "POST",
+    pattern: /^\/api\/uets\.ingest$/,
+    handler: async (req) => {
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | {
+            jobId?: string;
+            sessionKey?: string;
+            tebligat?: unknown;
+            matterId?: string;
+            pdfSha256?: string;
+            pdfByteSize?: number;
+          }
+        | undefined;
+      if (!body?.jobId || !body?.sessionKey || !body?.tebligat) {
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "jobId, sessionKey, and tebligat are required"),
+          { status: 422 },
+        );
+      }
+      const result = await handleUetsIngest({
+        jobId: body.jobId,
+        sessionKey: body.sessionKey,
+        tebligat: body.tebligat as never,
+        matterId: body.matterId,
+        pdfSha256: body.pdfSha256 ?? "",
+        pdfByteSize: body.pdfByteSize ?? 0,
+      });
+      return Response.json(success(result));
     },
   },
   // Tenant onboarding / data import (SPEC-011)
