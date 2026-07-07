@@ -8,6 +8,8 @@ import {
   helperSessionRegisterRequestSchema,
   nativeHelperCapabilityEnum,
   pairingVerifyRequestSchema,
+  tebligatMetadataSchema,
+  uetsIngestRequestSchema,
   uyapJobCreateRequestSchema,
   uyapJobListRequestSchema,
 } from "./schemas";
@@ -193,5 +195,112 @@ describe("SPEC-003 bridge schemas", () => {
         kind: "uyap_query",
       }).success,
     ).toBe(true);
+  });
+
+  test("uyapJobCreateRequestSchema accepts uets_ingest kind", () => {
+    expect(
+      uyapJobCreateRequestSchema.safeParse({
+        kind: "uets_ingest",
+        command: "uets.scanInbox",
+        params: {},
+      }).success,
+    ).toBe(true);
+  });
+});
+
+describe("SPEC-003 §10 — UETS tebligat schemas", () => {
+  const validTebligat = {
+    tebligatId: "UETS-2025-0001",
+    tebligatEvragiId: "TEV-001",
+    gonderen: "Ankara 2. Asliye Hukuk Mahkemesi",
+    alici: "Av. Ahmet Örnek",
+    tebligatTarihi: "2025-01-15",
+    tebligatTuru: "Tebligat Kararı",
+    durum: "okunmadi",
+    dosyaNo: "2025/123",
+    esasNo: "2025/456",
+    mahkeme: "Ankara 2. Asliye Hukuk",
+    ozet: "Davaya cevap süresi tebliği",
+  };
+
+  test("tebligatMetadataSchema validates a complete tebligat", () => {
+    expect(tebligatMetadataSchema.safeParse(validTebligat).success).toBe(true);
+  });
+
+  test("tebligatMetadataSchema validates with minimal fields", () => {
+    expect(
+      tebligatMetadataSchema.safeParse({
+        tebligatId: "UETS-001",
+        tebligatEvragiId: "TEV-001",
+        gonderen: "Mahkeme",
+        alici: "Avukat",
+        tebligatTarihi: "2025-01-15",
+        tebligatTuru: "Karar",
+        durum: "okundu",
+      }).success,
+    ).toBe(true);
+  });
+
+  test("tebligatMetadataSchema rejects invalid durum", () => {
+    expect(
+      tebligatMetadataSchema.safeParse({
+        ...validTebligat,
+        durum: "invalid",
+      }).success,
+    ).toBe(false);
+  });
+
+  test("tebligatMetadataSchema rejects missing required tebligatId", () => {
+    const { tebligatId: _, ...missing } = validTebligat;
+    expect(tebligatMetadataSchema.safeParse(missing).success).toBe(false);
+  });
+
+  test("uetsIngestRequestSchema validates a complete request", () => {
+    expect(
+      uetsIngestRequestSchema.safeParse({
+        jobId: "550e8400-e29b-41d4-a716-446655440000",
+        sessionKey: "sk-test-123",
+        tebligat: validTebligat,
+        matterId: "550e8400-e29b-41d4-a716-446655440001",
+        pdfSha256: "0".repeat(64),
+        pdfByteSize: 1024,
+      }).success,
+    ).toBe(true);
+  });
+
+  test("uetsIngestRequestSchema rejects invalid sha256 length", () => {
+    expect(
+      uetsIngestRequestSchema.safeParse({
+        jobId: "550e8400-e29b-41d4-a716-446655440000",
+        sessionKey: "sk-test-123",
+        tebligat: validTebligat,
+        pdfSha256: "tooshort",
+        pdfByteSize: 1024,
+      }).success,
+    ).toBe(false);
+  });
+
+  test("uetsIngestRequestSchema rejects non-UUID jobId", () => {
+    expect(
+      uetsIngestRequestSchema.safeParse({
+        jobId: "not-a-uuid",
+        sessionKey: "sk-test-123",
+        tebligat: validTebligat,
+        pdfSha256: "0".repeat(64),
+        pdfByteSize: 1024,
+      }).success,
+    ).toBe(false);
+  });
+
+  test("uetsIngestRequestSchema rejects zero byteSize", () => {
+    expect(
+      uetsIngestRequestSchema.safeParse({
+        jobId: "550e8400-e29b-41d4-a716-446655440000",
+        sessionKey: "sk-test-123",
+        tebligat: validTebligat,
+        pdfSha256: "0".repeat(64),
+        pdfByteSize: 0,
+      }).success,
+    ).toBe(false);
   });
 });

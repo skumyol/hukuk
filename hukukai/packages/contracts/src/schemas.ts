@@ -513,6 +513,33 @@ export const templateCreateRequestSchema = z.object({
   schema: z.record(z.string(), z.unknown()).optional(),
 });
 
+export const templateSampleReviewSchema = z.object({
+  sampleId: z.string().min(1),
+  templateKey: z.string().optional(),
+  anonymized: z.boolean(),
+  approved: z.boolean(),
+  reviewedAt: isoDateTimeSchema,
+  caveat: z.string().optional(),
+});
+
+export const templateReviewMetadataSchema = z.object({
+  name: z.string().min(1),
+  baroSicilNo: z.string().min(1).optional(),
+  internalReviewerId: z.string().min(1).optional(),
+  reviewDate: isoDateTimeSchema,
+  version: z.number().int().min(1),
+  scope: z.string().min(1),
+  legalSources: z.array(z.string().min(1)).min(1),
+  changeNote: z.string().min(1),
+  approvedAiSections: z.array(z.string().min(1)).min(1),
+  approvedNeverAiFields: z.array(z.string().min(1)).min(1),
+  exportGateApproval: z.boolean(),
+  validatorTestsPassed: z.boolean().optional(),
+  uyapExportTested: z.boolean().optional(),
+  sampleReviews: z.array(templateSampleReviewSchema).optional(),
+  caveat: z.string().optional(),
+});
+
 export const templateUpdateRequestSchema = z.object({
   id: uuidSchema,
   name: z.string().optional(),
@@ -524,6 +551,9 @@ export const templateUpdateRequestSchema = z.object({
   riskLevel: z.enum(["low", "medium", "high"]).optional(),
   schema: z.record(z.string(), z.unknown()).optional(),
   status: z.enum(["draft_internal", "lawyer_review_pending", "lawyer_reviewed", "active", "deprecated", "archived"]).optional(),
+  lawyerReviewed: z.boolean().optional(),
+  reviewingLawyer: templateReviewMetadataSchema.optional(),
+  reviewedAt: isoDateTimeSchema.optional(),
 });
 
 export const templateCloneRequestSchema = z.object({
@@ -714,7 +744,7 @@ export const helperJobEventRequestSchema = z.object({
 });
 
 export const uyapJobCreateRequestSchema = z.object({
-  kind: z.enum(["uyap_portal_assist", "uyap_document_send", "uyap_query"]),
+  kind: z.enum(["uyap_portal_assist", "uyap_document_send", "uyap_query", "uets_ingest"]),
   matterId: uuidSchema.optional(),
   command: commandNameEnum,
   params: z.record(z.string(), z.unknown()),
@@ -734,4 +764,30 @@ export const uyapJobListRequestSchema = listParamsSchema.extend({
     ])
     .optional(),
   matterId: uuidSchema.optional(),
+});
+
+// SPEC-003 §10 — UETS tebligat schemas
+export const tebligatMetadataSchema = z.object({
+  tebligatId: z.string().min(1),
+  tebligatEvragiId: z.string().min(1),
+  gonderen: z.string().min(1),
+  alici: z.string().min(1),
+  tebligatTarihi: z.string().min(1),
+  tebligatTuru: z.string().min(1),
+  durum: z.enum(["okundu", "okunmadi", "yasal"]),
+  dosyaNo: z.string().optional(),
+  esasNo: z.string().optional(),
+  kararNo: z.string().optional(),
+  mahkeme: z.string().optional(),
+  ozet: z.string().optional(),
+  pdfStorageKey: z.string().optional(),
+});
+
+export const uetsIngestRequestSchema = z.object({
+  jobId: uuidSchema,
+  sessionKey: z.string().min(1),
+  tebligat: tebligatMetadataSchema,
+  matterId: uuidSchema.optional(),
+  pdfSha256: z.string().length(64),
+  pdfByteSize: z.number().int().positive(),
 });

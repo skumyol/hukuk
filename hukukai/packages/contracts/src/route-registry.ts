@@ -684,6 +684,13 @@ export const routeRegistry: RouteContract[] = [
     permission: "matter:read",
     requestSchema: schemas.uyapJobListRequestSchema,
   },
+  {
+    method: "uets.ingest",
+    httpMethod: "POST",
+    pattern: /^\/api\/uets\.ingest$/,
+    requestSchema: schemas.uetsIngestRequestSchema,
+    public: true,
+  },
 ];
 
 // Calendar feed — token-based, not in the normal route table

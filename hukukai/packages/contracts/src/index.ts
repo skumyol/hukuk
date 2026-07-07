@@ -211,10 +211,54 @@ export type HelperJobEventResponse = {
 
 // SPEC-003 §8 — UYAP job CRUD
 export type UyapJobCreateRequest = {
-  kind: "uyap_portal_assist" | "uyap_document_send" | "uyap_query";
+  kind: "uyap_portal_assist" | "uyap_document_send" | "uyap_query" | "uets_ingest";
   matterId?: string;
   command: CommandName;
   params: Record<string, unknown>;
+};
+
+// SPEC-003 §10 — UETS tebligat metadata (from helper scan/fetch)
+export type TebligatMetadata = {
+  tebligatId: string;
+  tebligatEvragiId: string;
+  gonderen: string;
+  alici: string;
+  tebligatTarihi: string;
+  tebligatTuru: string;
+  durum: "okundu" | "okunmadi" | "yasal";
+  dosyaNo?: string;
+  esasNo?: string;
+  kararNo?: string;
+  mahkeme?: string;
+  ozet?: string;
+  pdfStorageKey?: string;
+};
+
+export type UetsScanInboxResult = {
+  tebligatlar: TebligatMetadata[];
+  toplam: number;
+};
+
+export type UetsFetchTebligatResult = {
+  tebligat: TebligatMetadata;
+  pdfSha256: string;
+  pdfByteSize: number;
+};
+
+// SPEC-003 §10 — UETS ingestion request (helper → API after fetching tebligat)
+export type UetsIngestRequest = {
+  jobId: string;
+  sessionKey: string;
+  tebligat: TebligatMetadata;
+  matterId?: string;
+  pdfSha256: string;
+  pdfByteSize: number;
+};
+
+export type UetsIngestResponse = {
+  accepted: boolean;
+  deadlineId?: string;
+  documentId?: string;
 };
 
 export type UyapJobCreateResponse = {
@@ -1105,6 +1149,33 @@ export type TemplateItem = {
   updatedAt: string;
 };
 
+export type TemplateSampleReview = {
+  sampleId: string;
+  templateKey?: string;
+  anonymized: boolean;
+  approved: boolean;
+  reviewedAt: string;
+  caveat?: string;
+};
+
+export type TemplateReviewMetadata = {
+  name: string;
+  baroSicilNo?: string;
+  internalReviewerId?: string;
+  reviewDate: string;
+  version: number;
+  scope: string;
+  legalSources: string[];
+  changeNote: string;
+  approvedAiSections: string[];
+  approvedNeverAiFields: string[];
+  exportGateApproval: boolean;
+  validatorTestsPassed?: boolean;
+  uyapExportTested?: boolean;
+  sampleReviews?: TemplateSampleReview[];
+  caveat?: string;
+};
+
 export type TemplateListRequest = ListParams & {
   category?: string;
   isActive?: boolean;
@@ -1143,6 +1214,9 @@ export type TemplateUpdateRequest = {
   riskLevel?: "low" | "medium" | "high";
   schema?: Record<string, unknown>;
   status?: "draft_internal" | "lawyer_review_pending" | "lawyer_reviewed" | "active" | "deprecated" | "archived";
+  lawyerReviewed?: boolean;
+  reviewingLawyer?: TemplateReviewMetadata;
+  reviewedAt?: string;
 };
 
 export type TemplateUpdateResponse = TemplateItem;
@@ -1304,3 +1378,5 @@ export type HolidayListResponse = {
 export * from "./route-registry";
 export * from "./schemas";
 export * from "./spec-map";
+export * from "./deadline-production-gates";
+export * from "./template-activation-gates";
