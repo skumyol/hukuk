@@ -24,6 +24,7 @@ async function main() {
   console.log("[migrate] applying audit_event INSERT-only grants…");
   // Grant privileges to the app role (hukukai_app)
   try {
+    await client.unsafe("GRANT USAGE ON SCHEMA public TO hukukai_app;");
     await client.unsafe("GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO hukukai_app;");
     await client.unsafe("GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO hukukai_app;");
     await client.unsafe(
