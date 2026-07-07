@@ -1,0 +1,120 @@
+{
+  "description": "SPEC-014 template seeds extracted from real petition examples",
+  "spec": "SPEC-014",
+  "section": "§5.1 Draft MVP System Template Set",
+  "generatedAt": "2026-07-06",
+  "sourceDir": "hukukai_sablon_ornekleri",
+  "templates": [
+    {
+      "templateKey": "genel_dava_dilekcesi",
+      "name": "Genel Dava Dilekçesi",
+      "category": "dilekce",
+      "riskLevel": "high",
+      "status": "draft_internal",
+      "variableCount": 19,
+      "sectionCount": 11,
+      "aiDraftableSections": [
+        "explanations",
+        "legal_grounds",
+        "result_request"
+      ],
+      "sourcesWithPetitionBody": 0,
+      "confirmedSections": []
+    },
+    {
+      "templateKey": "cevap_dilekcesi",
+      "name": "Cevap Dilekçesi",
+      "category": "dilekce",
+      "riskLevel": "high",
+      "status": "draft_internal",
+      "variableCount": 17,
+      "sectionCount": 11,
+      "aiDraftableSections": [
+        "responses",
+        "legal_grounds",
+        "result_request"
+      ],
+      "sourcesWithPetitionBody": 3,
+      "confirmedSections": [
+        "court_header",
+        "evidence",
+        "file_no",
+        "legal_grounds",
+        "parties",
+        "result_request",
+        "subject"
+      ]
+    },
+    {
+      "templateKey": "bilirkisi_raporuna_itiraz",
+      "name": "Bilirkişi Raporuna İtiraz Dilekçesi",
+      "category": "dilekce",
+      "riskLevel": "high",
+      "status": "draft_internal",
+      "variableCount": 14,
+      "sectionCount": 13,
+      "aiDraftableSections": [
+        "objection_details",
+        "legal_grounds",
+        "result_request"
+      ],
+      "sourcesWithPetitionBody": 1,
+      "confirmedSections": [
+        "file_no",
+        "legal_grounds",
+        "notification_date",
+        "parties",
+        "result_request",
+        "subject"
+      ]
+    },
+    {
+      "templateKey": "hukuk_istinaf_dilekcesi",
+      "name": "Hukuk İstinaf Dilekçesi",
+      "category": "dilekce",
+      "riskLevel": "high",
+      "status": "draft_internal",
+      "variableCount": 20,
+      "sectionCount": 14,
+      "aiDraftableSections": [
+        "appeal_grounds",
+        "legal_grounds",
+        "result_request"
+      ],
+      "sourcesWithPetitionBody": 2,
+      "confirmedSections": [
+        "file_no",
+        "legal_grounds",
+        "notification_date",
+        "parties",
+        "subject"
+      ]
+    },
+    {
+      "templateKey": "iscilik_alacaklari_dava_dilekcesi",
+      "name": "İşçilik Alacakları Dava Dilekçesi",
+      "category": "dilekce",
+      "riskLevel": "high",
+      "status": "draft_internal",
+      "variableCount": 24,
+      "sectionCount": 13,
+      "aiDraftableSections": [
+        "employment",
+        "explanations",
+        "legal_grounds",
+        "result_request"
+      ],
+      "sourcesWithPetitionBody": 2,
+      "confirmedSections": [
+        "attachments",
+        "case_value",
+        "evidence",
+        "explanations",
+        "legal_grounds",
+        "parties",
+        "result_request",
+        "subject"
+      ]
+    }
+  ]
+}

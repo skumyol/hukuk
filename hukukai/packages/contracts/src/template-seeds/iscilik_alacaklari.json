@@ -1,0 +1,340 @@
+{
+  "templateKey": "iscilik_alacaklari_dava_dilekcesi",
+  "name": "İşçilik Alacakları Dava Dilekçesi",
+  "category": "dilekce",
+  "riskLevel": "high",
+  "jurisdiction": "TR",
+  "status": "draft_internal",
+  "lawyerReviewed": false,
+  "schema": {
+    "sections": [
+      "court_header",
+      "parties",
+      "subject",
+      "case_value",
+      "mediation",
+      "employment",
+      "claims",
+      "explanations",
+      "legal_grounds",
+      "evidence",
+      "result_request",
+      "attachments",
+      "date_signature"
+    ],
+    "sectionDetails": [
+      {
+        "name": "court_header",
+        "label": "İş Mahkemesi Başlığı",
+        "aiDraftable": false,
+        "instructions": "Nöbetçi İş Mahkemesi preset"
+      },
+      {
+        "name": "parties",
+        "label": "Taraflar",
+        "aiDraftable": false,
+        "instructions": "Davacı/işçi, davalı/işveren, vekiller"
+      },
+      {
+        "name": "subject",
+        "label": "Konu",
+        "aiDraftable": false,
+        "instructions": "İşçilik alacak talebi"
+      },
+      {
+        "name": "case_value",
+        "label": "Dava Değeri",
+        "aiDraftable": false,
+        "instructions": "Belirsiz alacak davası"
+      },
+      {
+        "name": "mediation",
+        "label": "Arabuluculuk Bilgisi",
+        "aiDraftable": false,
+        "instructions": "Arabuluculuk son tutanağı"
+      },
+      {
+        "name": "employment",
+        "label": "Çalışma İlişkisi",
+        "aiDraftable": true,
+        "instructions": "İşe başlama/ayrılma tarihleri, pozisyon"
+      },
+      {
+        "name": "claims",
+        "label": "Alacak Kalemleri",
+        "aiDraftable": false,
+        "instructions": "Yapılandırılmış alacak listesi"
+      },
+      {
+        "name": "explanations",
+        "label": "Açıklamalar",
+        "aiDraftable": true,
+        "instructions": "Olay özeti, iş ilişkisi, fesih"
+      },
+      {
+        "name": "legal_grounds",
+        "label": "Hukuki Sebepler",
+        "aiDraftable": true,
+        "instructions": "İş kanunu dayanağı"
+      },
+      {
+        "name": "evidence",
+        "label": "Deliller",
+        "aiDraftable": false,
+        "instructions": "SGK, bordro, tanık, email"
+      },
+      {
+        "name": "result_request",
+        "label": "Sonuç ve İstem",
+        "aiDraftable": true,
+        "instructions": "Alacak talebi"
+      },
+      {
+        "name": "attachments",
+        "label": "Ekler",
+        "aiDraftable": false,
+        "instructions": "Arabuluculuk tutanağı, SGK kaydı, etc."
+      },
+      {
+        "name": "date_signature",
+        "label": "Tarih ve İmza",
+        "aiDraftable": false,
+        "instructions": "İmza bloğu"
+      }
+    ],
+    "recipientType": "court",
+    "tone": "formal_neutral_turkish",
+    "legalReviewRequired": true,
+    "exportGates": [
+      "required_fields",
+      "deterministic_fields_verified",
+      "lawyer_review_confirmed"
+    ]
+  },
+  "variables": [
+    {
+      "name": "court.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Nöbetçi İş Mahkemesi adı"
+    },
+    {
+      "name": "plaintiff.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davacı (işçi) ad-soyad"
+    },
+    {
+      "name": "plaintiff.tcKn",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davacı T.C. kimlik no"
+    },
+    {
+      "name": "plaintiff.address",
+      "type": "text",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davacı adresi"
+    },
+    {
+      "name": "vekil.name",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil ad-soyad"
+    },
+    {
+      "name": "vekil.baroSicil",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil baro sicil no"
+    },
+    {
+      "name": "vekil.uets",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil UETS no"
+    },
+    {
+      "name": "defendant.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davalı (işveren) şirket adı"
+    },
+    {
+      "name": "defendant.address",
+      "type": "text",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davalı adresi"
+    },
+    {
+      "name": "case.konu",
+      "type": "text",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Dava konusu (işçilik alacağı)"
+    },
+    {
+      "name": "case.davaDegeri",
+      "type": "money",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Dava değeri (kuruş) — belirsiz alacak"
+    },
+    {
+      "name": "mediation.status",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Arabuluculuk sonucu (tutulan/tutulmadı)"
+    },
+    {
+      "name": "mediation.finalReportDate",
+      "type": "date",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Arabuluculuk son tutanağı tarihi"
+    },
+    {
+      "name": "employment.startDate",
+      "type": "date",
+      "required": true,
+      "classification": "deterministic",
+      "description": "İşe başlama tarihi"
+    },
+    {
+      "name": "employment.endDate",
+      "type": "date",
+      "required": true,
+      "classification": "deterministic",
+      "description": "İşten ayrılma tarihi"
+    },
+    {
+      "name": "employment.position",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Pozisyon/görev"
+    },
+    {
+      "name": "employment.wage",
+      "type": "money",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Aylık ücret (kuruş)"
+    },
+    {
+      "name": "claims.items",
+      "type": "text",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Alacak kalemleri (kıdem, ihbar, fazla mesai, etc.)"
+    },
+    {
+      "name": "claims.total",
+      "type": "money",
+      "required": true,
+      "classification": "lawyer_confirm",
+      "description": "Toplam talep miktarı (kuruş)"
+    },
+    {
+      "name": "facts.summary",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Çalışma ilişkisi ve fesih özeti"
+    },
+    {
+      "name": "legal.grounds",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "İş kanunu hukuki dayanak"
+    },
+    {
+      "name": "evidence.list",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Delil listesi (SGK, bordro, tanık, etc.)"
+    },
+    {
+      "name": "request.text",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Sonuç ve istem metni"
+    },
+    {
+      "name": "attachments.list",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Ekli belgeler"
+    }
+  ],
+  "body": "{{court.name}} SAYIN HÂKİMLİĞİ'NE\n\nDAVACI      : {{plaintiff.name}} (T.C. {{plaintiff.tcKn}})\n              {{plaintiff.address}}\nVEKİLİ      : {{vekil.name}} (Baro Sicil: {{vekil.baroSicil}}, UETS: {{vekil.uets}})\nDAVALI      : {{defendant.name}}\n              {{defendant.address}}\n\nKONU       : {{case.konu}}\nDAVA DEĞERİ : {{case.davaDegeri}} TL (Belirsiz Alacak Davası)\n\nARABULUCULUK :\nArabuluculuk sonucu: {{mediation.status}}\nSon tutanak tarihi: {{mediation.finalReportDate}}\n\nAÇIKLAMALAR :\nİşe başlama: {{employment.startDate}} — Ayrılma: {{employment.endDate}}\nPozisyon: {{employment.position}} — Ücret: {{employment.wage}} TL/ay\n<!-- AI:facts.summary -->\n{{facts.summary}}\n<!-- /AI:facts.summary -->\n\nALACAK KALEMLERİ :\n{{claims.items}}\nToplam: {{claims.total}} TL\n\nHUKUKİ SEBEPLER :\n<!-- AI:legal.grounds -->\n{{legal.grounds}}\n<!-- /AI:legal.grounds -->\n\nDELİLLER    : {{evidence.list}}\n\nSONUÇ VE İSTEM :\n<!-- AI:request.text -->\n{{request.text}}\n<!-- /AI:request.text -->\n\nEKLER       : {{attachments.list}}\n\nSaygılarımla,\n{{vekil.name}}\nAvukat",
+  "sourceAnalysis": {
+    "totalSources": 3,
+    "sourcesWithPetitionBody": 2,
+    "confirmedSections": [
+      "attachments",
+      "case_value",
+      "evidence",
+      "explanations",
+      "legal_grounds",
+      "parties",
+      "result_request",
+      "subject"
+    ],
+    "sectionsNotInSources": [
+      "claims",
+      "court_header",
+      "date_signature",
+      "employment",
+      "mediation"
+    ],
+    "sourceFiles": [
+      {
+        "file": "kurt_hukuk_isci_alacaklari.html",
+        "hasPetitionBody": false,
+        "detectedSections": []
+      },
+      {
+        "file": "mihci_isci_alacaklari_dava_dilekcesi.html",
+        "hasPetitionBody": true,
+        "detectedSections": [
+          "parties",
+          "vekil",
+          "subject",
+          "case_value",
+          "explanations",
+          "legal_grounds",
+          "evidence"
+        ]
+      },
+      {
+        "file": "tuncsuditol_isci_alacagi_dava_dilekcesi.html",
+        "hasPetitionBody": true,
+        "detectedSections": [
+          "parties",
+          "vekil",
+          "explanations",
+          "legal_grounds",
+          "evidence",
+          "result_request",
+          "attachments"
+        ]
+      }
+    ]
+  },
+  "notes": "Extracted from 3 source files. 2 contain actual petition text. Section structure confirmed by real examples. Template body uses {{placeholder}} syntax per SPEC-014 §4. AI-draftable sections marked with <!-- AI:section_name --> per template-render.ts. Risk level: high (all MVP templates default to high per SPEC-014 §3). Status: draft_internal — requires lawyer review + sample approval before activation."
+}

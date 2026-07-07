@@ -1,0 +1,285 @@
+{
+  "templateKey": "cevap_dilekcesi",
+  "name": "Cevap Dilekçesi",
+  "category": "dilekce",
+  "riskLevel": "high",
+  "jurisdiction": "TR",
+  "status": "draft_internal",
+  "lawyerReviewed": false,
+  "schema": {
+    "sections": [
+      "court_header",
+      "file_no",
+      "parties",
+      "subject",
+      "procedural_objections",
+      "responses",
+      "evidence",
+      "legal_grounds",
+      "result_request",
+      "attachments",
+      "date_signature"
+    ],
+    "sectionDetails": [
+      {
+        "name": "court_header",
+        "label": "Mahkeme Başlığı",
+        "aiDraftable": false,
+        "instructions": "Court heading from preset"
+      },
+      {
+        "name": "file_no",
+        "label": "Dosya Esas No",
+        "aiDraftable": false,
+        "instructions": "Esas no"
+      },
+      {
+        "name": "parties",
+        "label": "Taraflar",
+        "aiDraftable": false,
+        "instructions": "Davalı/vekil, davacı/vekil"
+      },
+      {
+        "name": "subject",
+        "label": "Konu",
+        "aiDraftable": false,
+        "instructions": "Cevap konusu"
+      },
+      {
+        "name": "procedural_objections",
+        "label": "İlk/Usuli İtirazlar",
+        "aiDraftable": false,
+        "instructions": "Görev, yetki, tahkim, zamanaşımı, etc."
+      },
+      {
+        "name": "responses",
+        "label": "Cevaplar",
+        "aiDraftable": true,
+        "instructions": "Davacı iddialarına cevap"
+      },
+      {
+        "name": "evidence",
+        "label": "Deliller",
+        "aiDraftable": false,
+        "instructions": "Karşı deliller"
+      },
+      {
+        "name": "legal_grounds",
+        "label": "Hukuki Sebepler",
+        "aiDraftable": true,
+        "instructions": "Savunma hukuki dayanağı"
+      },
+      {
+        "name": "result_request",
+        "label": "Sonuç ve İstem",
+        "aiDraftable": true,
+        "instructions": "Reddi talebi"
+      },
+      {
+        "name": "attachments",
+        "label": "Ekler",
+        "aiDraftable": false,
+        "instructions": "Ekli belgeler"
+      },
+      {
+        "name": "date_signature",
+        "label": "Tarih ve İmza",
+        "aiDraftable": false,
+        "instructions": "İmza bloğu"
+      }
+    ],
+    "recipientType": "court",
+    "tone": "formal_neutral_turkish",
+    "legalReviewRequired": true,
+    "exportGates": [
+      "required_fields",
+      "deterministic_fields_verified",
+      "lawyer_review_confirmed"
+    ]
+  },
+  "variables": [
+    {
+      "name": "court.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Mahkeme adı"
+    },
+    {
+      "name": "case.esasNo",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Esas no"
+    },
+    {
+      "name": "defendant.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davalı ad-soyad"
+    },
+    {
+      "name": "defendant.tcKn",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davalı T.C. kimlik no"
+    },
+    {
+      "name": "vekil.name",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Davalı vekili ad-soyad"
+    },
+    {
+      "name": "vekil.baroSicil",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil baro sicil no"
+    },
+    {
+      "name": "vekil.uets",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil UETS no"
+    },
+    {
+      "name": "plaintiff.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davacı ad-soyad"
+    },
+    {
+      "name": "plaintiff.tcKn",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davacı T.C. kimlik no"
+    },
+    {
+      "name": "plaintiff.vekil",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Davacı vekili"
+    },
+    {
+      "name": "case.konu",
+      "type": "text",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Cevap konusu"
+    },
+    {
+      "name": "objections.procedural",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "İlk/usuli itirazlar (yapılandırılmış checklist)"
+    },
+    {
+      "name": "responses.claim_by_claim",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Davacı iddialarına madde madde cevap"
+    },
+    {
+      "name": "legal.grounds",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Savunma hukuki dayanağı"
+    },
+    {
+      "name": "evidence.list",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Karşı delil listesi"
+    },
+    {
+      "name": "request.text",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Davanın reddi talebi"
+    },
+    {
+      "name": "attachments.list",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Ekli belgeler"
+    }
+  ],
+  "body": "{{court.name}} SAYIN HÂKİMLİĞİ'NE\n\nDosya Esas No : {{case.esasNo}}\n\nCEVAPLARINI SUNAN\nDAVALI      : {{defendant.name}} (T.C. {{defendant.tcKn}})\nVEKİLLERİ   : {{vekil.name}} (Baro Sicil: {{vekil.baroSicil}}, UETS: {{vekil.uets}})\n\nDAVACI      : {{plaintiff.name}} (T.C. {{plaintiff.tcKn}})\nVEKİLİ      : {{plaintiff.vekil}}\n\nKONU       : {{case.konu}}\n\nİLK İTİRAZLAR :\n{{objections.procedural}}\n\nCEVAPLAR :\n<!-- AI:responses.claim_by_claim -->\n{{responses.claim_by_claim}}\n<!-- /AI:responses.claim_by_claim -->\n\nHUKUKİ SEBEPLER :\n<!-- AI:legal.grounds -->\n{{legal.grounds}}\n<!-- /AI:legal.grounds -->\n\nDELİLLER    : {{evidence.list}}\n\nSONUÇ VE İSTEM :\n<!-- AI:request.text -->\n{{request.text}}\n<!-- /AI:request.text -->\n\nEKLER       : {{attachments.list}}\n\nSaygılarımla,\n{{vekil.name}}\nAvukat",
+  "sourceAnalysis": {
+    "totalSources": 4,
+    "sourcesWithPetitionBody": 3,
+    "confirmedSections": [
+      "court_header",
+      "evidence",
+      "file_no",
+      "legal_grounds",
+      "parties",
+      "result_request",
+      "subject"
+    ],
+    "sectionsNotInSources": [
+      "attachments",
+      "date_signature",
+      "procedural_objections",
+      "responses"
+    ],
+    "sourceFiles": [
+      {
+        "file": "bal_cevap_dilekcesi.html",
+        "hasPetitionBody": false,
+        "detectedSections": []
+      },
+      {
+        "file": "saim_incekas_davaya_cevap_dilekcesi.html",
+        "hasPetitionBody": true,
+        "detectedSections": [
+          "file_no",
+          "parties",
+          "vekil",
+          "explanations",
+          "result_request"
+        ]
+      },
+      {
+        "file": "saim_incekas_is_mahkemesi_cevap.html",
+        "hasPetitionBody": true,
+        "detectedSections": [
+          "file_no",
+          "vekil",
+          "parties",
+          "subject"
+        ]
+      },
+      {
+        "file": "tuncsuditol_isci_alacagi_cevap.html",
+        "hasPetitionBody": true,
+        "detectedSections": [
+          "court_header",
+          "file_no",
+          "parties",
+          "vekil",
+          "subject",
+          "explanations",
+          "result_request",
+          "legal_grounds",
+          "evidence"
+        ]
+      }
+    ]
+  },
+  "notes": "Extracted from 4 source files. 3 contain actual petition text. Section structure confirmed by real examples. Template body uses {{placeholder}} syntax per SPEC-014 §4. AI-draftable sections marked with <!-- AI:section_name --> per template-render.ts. Risk level: high (all MVP templates default to high per SPEC-014 §3). Status: draft_internal — requires lawyer review + sample approval before activation."
+}

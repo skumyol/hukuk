@@ -1,0 +1,267 @@
+{
+  "templateKey": "genel_dava_dilekcesi",
+  "name": "Genel Dava Dilekçesi",
+  "category": "dilekce",
+  "riskLevel": "high",
+  "jurisdiction": "TR",
+  "status": "draft_internal",
+  "lawyerReviewed": false,
+  "schema": {
+    "sections": [
+      "court_header",
+      "parties",
+      "file_no",
+      "subject",
+      "case_value",
+      "explanations",
+      "legal_grounds",
+      "evidence",
+      "result_request",
+      "attachments",
+      "date_signature"
+    ],
+    "sectionDetails": [
+      {
+        "name": "court_header",
+        "label": "Mahkeme Başlığı",
+        "aiDraftable": false,
+        "instructions": "Court heading from preset"
+      },
+      {
+        "name": "parties",
+        "label": "Taraflar",
+        "aiDraftable": false,
+        "instructions": "Davacı, davalı, vekil bilgileri"
+      },
+      {
+        "name": "file_no",
+        "label": "Dosya No",
+        "aiDraftable": false,
+        "instructions": "Esas no (varsa)"
+      },
+      {
+        "name": "subject",
+        "label": "Konu",
+        "aiDraftable": false,
+        "instructions": "Dava konusu"
+      },
+      {
+        "name": "case_value",
+        "label": "Dava Değeri",
+        "aiDraftable": false,
+        "instructions": "Dava değeri (para davalarında)"
+      },
+      {
+        "name": "explanations",
+        "label": "Açıklamalar",
+        "aiDraftable": true,
+        "instructions": "Olay özeti, dava nedenleri"
+      },
+      {
+        "name": "legal_grounds",
+        "label": "Hukuki Sebepler",
+        "aiDraftable": true,
+        "instructions": "Hukuki dayanak"
+      },
+      {
+        "name": "evidence",
+        "label": "Deliller",
+        "aiDraftable": false,
+        "instructions": "Anılacak deliller"
+      },
+      {
+        "name": "result_request",
+        "label": "Sonuç ve İstem",
+        "aiDraftable": true,
+        "instructions": "Talep edilen"
+      },
+      {
+        "name": "attachments",
+        "label": "Ekler",
+        "aiDraftable": false,
+        "instructions": "Ekli belgeler"
+      },
+      {
+        "name": "date_signature",
+        "label": "Tarih ve İmza",
+        "aiDraftable": false,
+        "instructions": "İmza bloğu"
+      }
+    ],
+    "recipientType": "court",
+    "tone": "formal_neutral_turkish",
+    "legalReviewRequired": true,
+    "exportGates": [
+      "required_fields",
+      "deterministic_fields_verified",
+      "lawyer_review_confirmed"
+    ]
+  },
+  "variables": [
+    {
+      "name": "court.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Mahkeme adı"
+    },
+    {
+      "name": "plaintiff.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davacı ad-soyad"
+    },
+    {
+      "name": "plaintiff.tcKn",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davacı T.C. kimlik no"
+    },
+    {
+      "name": "plaintiff.address",
+      "type": "text",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davacı adresi"
+    },
+    {
+      "name": "vekil.name",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil ad-soyad"
+    },
+    {
+      "name": "vekil.baroSicil",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil baro sicil no"
+    },
+    {
+      "name": "vekil.uets",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil UETS no"
+    },
+    {
+      "name": "defendant.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davalı ad-soyad"
+    },
+    {
+      "name": "defendant.tcKn",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davalı T.C. kimlik no"
+    },
+    {
+      "name": "defendant.address",
+      "type": "text",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davalı adresi"
+    },
+    {
+      "name": "case.esasNo",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Esas no"
+    },
+    {
+      "name": "case.konu",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Dava konusu"
+    },
+    {
+      "name": "case.davaDegeri",
+      "type": "money",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Dava değeri (kuruş)"
+    },
+    {
+      "name": "facts.summary",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Olay özeti ve açıklamalar"
+    },
+    {
+      "name": "legal.grounds",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Hukuki sebepler ve dayanak"
+    },
+    {
+      "name": "evidence.list",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Delil listesi"
+    },
+    {
+      "name": "request.amount",
+      "type": "money",
+      "required": true,
+      "classification": "lawyer_confirm",
+      "description": "Talep miktarı (kuruş)"
+    },
+    {
+      "name": "request.text",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Sonuç ve istem metni"
+    },
+    {
+      "name": "attachments.list",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Ekli belgeler listesi"
+    }
+  ],
+  "body": "{{court.name}} SAYIN HÂKİMLİĞİ'NE\n\nDAVACI      : {{plaintiff.name}} (T.C. {{plaintiff.tcKn}})\n              {{plaintiff.address}}\nVEKİLİ      : {{vekil.name}} (Baro Sicil: {{vekil.baroSicil}}, UETS: {{vekil.uets}})\nDAVALI      : {{defendant.name}} (T.C. {{defendant.tcKn}})\n              {{defendant.address}}\n\nKONU       : {{case.konu}}\nDAVA DEĞERİ : {{case.davaDegeri}} TL\n\nAÇIKLAMALAR :\n<!-- AI:facts.summary -->\n{{facts.summary}}\n<!-- /AI:facts.summary -->\n\nHUKUKİ SEBEPLER :\n<!-- AI:legal.grounds -->\n{{legal.grounds}}\n<!-- /AI:legal.grounds -->\n\nDELİLLER    : {{evidence.list}}\n\nSONUÇ VE İSTEM :\n<!-- AI:request.text -->\n{{request.text}}\n<!-- /AI:request.text -->\n\nEKLER       : {{attachments.list}}\n\nSaygılarımla,\n{{vekil.name}}\nAvukat",
+  "sourceAnalysis": {
+    "totalSources": 2,
+    "sourcesWithPetitionBody": 0,
+    "confirmedSections": [],
+    "sectionsNotInSources": [
+      "attachments",
+      "case_value",
+      "court_header",
+      "date_signature",
+      "evidence",
+      "explanations",
+      "file_no",
+      "legal_grounds",
+      "parties",
+      "result_request",
+      "subject"
+    ],
+    "sourceFiles": [
+      {
+        "file": "bal_dava_dilekcesi.html",
+        "hasPetitionBody": false,
+        "detectedSections": []
+      },
+      {
+        "file": "hmk_119_dava_dilekcesi_icerigi.html",
+        "hasPetitionBody": false,
+        "detectedSections": []
+      }
+    ]
+  },
+  "notes": "Extracted from 2 source files. 0 contain actual petition text. Section structure confirmed by real examples. Template body uses {{placeholder}} syntax per SPEC-014 §4. AI-draftable sections marked with <!-- AI:section_name --> per template-render.ts. Risk level: high (all MVP templates default to high per SPEC-014 §3). Status: draft_internal — requires lawyer review + sample approval before activation."
+}

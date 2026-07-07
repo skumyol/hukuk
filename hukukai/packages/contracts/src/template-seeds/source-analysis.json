@@ -1,0 +1,389 @@
+{
+  "genel_dava": [
+    {
+      "file": "hukukai_sablon_ornekleri/genel_dava/bal_dava_dilekcesi.html",
+      "fileName": "bal_dava_dilekcesi.html",
+      "textLength": 19064,
+      "hasPetitionBody": false,
+      "detectedSections": [],
+      "petitionBodyPreview": null
+    },
+    {
+      "file": "hukukai_sablon_ornekleri/genel_dava/hmk_119_dava_dilekcesi_icerigi.html",
+      "fileName": "hmk_119_dava_dilekcesi_icerigi.html",
+      "textLength": 124910,
+      "hasPetitionBody": false,
+      "detectedSections": [],
+      "petitionBodyPreview": null
+    }
+  ],
+  "cevap_dilekcesi": [
+    {
+      "file": "hukukai_sablon_ornekleri/cevap_dilekcesi/bal_cevap_dilekcesi.html",
+      "fileName": "bal_cevap_dilekcesi.html",
+      "textLength": 11381,
+      "hasPetitionBody": false,
+      "detectedSections": [],
+      "petitionBodyPreview": null
+    },
+    {
+      "file": "hukukai_sablon_ornekleri/cevap_dilekcesi/saim_incekas_davaya_cevap_dilekcesi.html",
+      "fileName": "saim_incekas_davaya_cevap_dilekcesi.html",
+      "textLength": 6084,
+      "hasPetitionBody": true,
+      "detectedSections": [
+        {
+          "name": "file_no",
+          "position": 42,
+          "matched_text": "Dosya No"
+        },
+        {
+          "name": "parties",
+          "position": 156,
+          "matched_text": "DAVACI"
+        },
+        {
+          "name": "vekil",
+          "position": 188,
+          "matched_text": "VEKİLİ"
+        },
+        {
+          "name": "explanations",
+          "position": 293,
+          "matched_text": "AÇIKLAMALAR            :"
+        },
+        {
+          "name": "result_request",
+          "position": 2863,
+          "matched_text": "SONUÇ VE İSTEM        :"
+        }
+      ],
+      "petitionBodyPreview": "ASLİYE HUKUK MAHKEMESİ\nSAYIN HAKİMLİĞİ’NE\nDosya No                       :\nCevaplarını Sunan\nDAVALI                         :\nVEKİLLERİ                   :\nDAVACI                        :\nVEKİLİ                          :\nKONUSU                       : Cevaplarımızın sunulmasından ibarettir.\nAÇIKLAMALAR            :\nDava dilekçesinde özetle; “ “ talep ve dava edilmiştir.\nDavacı tarafın beyanları yerinde olmayıp, reddi gerekir. Şöyle ki;\nYARGITAY\n13. HUKUK DAİRESİ\nE. 2015/29201\nK. 2015/28255\nT. 5"
+    },
+    {
+      "file": "hukukai_sablon_ornekleri/cevap_dilekcesi/saim_incekas_is_mahkemesi_cevap.html",
+      "fileName": "saim_incekas_is_mahkemesi_cevap.html",
+      "textLength": 140148,
+      "hasPetitionBody": true,
+      "detectedSections": [
+        {
+          "name": "file_no",
+          "position": 29,
+          "matched_text": "Dosya No"
+        },
+        {
+          "name": "vekil",
+          "position": 65,
+          "matched_text": "VEKİLİ"
+        },
+        {
+          "name": "parties",
+          "position": 180,
+          "matched_text": "DAVACI"
+        },
+        {
+          "name": "subject",
+          "position": 196,
+          "matched_text": "KONU:"
+        }
+      ],
+      "petitionBodyPreview": "MAHKEMESİ SAYIN HAKİMLİĞİ’NE\nDosya No:\nBEYANDA BULUNAN\n(DAVALI):\nVEKİLİ: Avukat Saim İNCEKAŞ- Turhan Cemal Beriker Bulvarı, Ziya Algan İş Merkezi No:9 K:5 D:41, 01010 Seyhan/ADANA\nDAVACI:\nVEKİLİ:\nKONU: Aleyhe açılan davaya ilişkin cevaplarımız ile davanın reddi talebimizin sunulmasıdır.\nBEYANLARIMIZ\nAşağıda arz ve izah edilen nedenlerden ötürü davacının talebinin haksız ve yersiz olduğu gerekçesiyle reddi gerekmektedir. Şöyle ki;\nA-USULE İLİŞKİN İTİRAZLARIMIZ:\n1-YETKİ İTİRAZIMIZ\nHuzurdaki uyuşma"
+    },
+    {
+      "file": "hukukai_sablon_ornekleri/cevap_dilekcesi/tuncsuditol_isci_alacagi_cevap.html",
+      "fileName": "tuncsuditol_isci_alacagi_cevap.html",
+      "textLength": 31707,
+      "hasPetitionBody": true,
+      "detectedSections": [
+        {
+          "name": "court_header",
+          "position": 10,
+          "matched_text": "SAYIN HAKİMLİĞİNE"
+        },
+        {
+          "name": "file_no",
+          "position": 28,
+          "matched_text": "DOSYA NO"
+        },
+        {
+          "name": "parties",
+          "position": 111,
+          "matched_text": "DAVACI"
+        },
+        {
+          "name": "vekil",
+          "position": 119,
+          "matched_text": "VEKİLİ"
+        },
+        {
+          "name": "subject",
+          "position": 127,
+          "matched_text": "KONU :"
+        },
+        {
+          "name": "explanations",
+          "position": 183,
+          "matched_text": "AÇIKLAMALAR:"
+        },
+        {
+          "name": "result_request",
+          "position": 7292,
+          "matched_text": "Sonuç:"
+        },
+        {
+          "name": "legal_grounds",
+          "position": 28426,
+          "matched_text": "HUKUKİ SEBEPLER:"
+        },
+        {
+          "name": "evidence",
+          "position": 28550,
+          "matched_text": "DELİLLER:"
+        }
+      ],
+      "petitionBodyPreview": "MAHKEMESİ SAYIN HAKİMLİĞİNE\nDOSYA NO :\nDAVAYA CEVAP VEREN DAVALI:\nVEKİLLERİ : Av. xx xx xx – Adres antettedir.\nDAVACI:\nVEKİLİ:\nKONU : Davaya cevaplarımız ve taleplerimiz hakkındadır.\nAÇIKLAMALAR:\nSayın Mahkemenizin tensip tutanağında belirtilen belgeler delil listemiz dâhilinde / işbu dilekçe ekinde Sayın Mahkemeniz dosyasına sunulmaktadır.\n** Müzekkere Cevabına Dair: Sayın Mahkemeniz tarafından müvekkil şirkete yazılan müzekkere ile sunulması istenen tüm bilgi ve belgeleri dosyanıza sunmuş oldu"
+    }
+  ],
+  "bilirkisi_itiraz": [
+    {
+      "file": "hukukai_sablon_ornekleri/bilirkisi_itiraz/ayboga_bilirkisi_raporuna_itiraz.html",
+      "fileName": "ayboga_bilirkisi_raporuna_itiraz.html",
+      "textLength": 19112,
+      "hasPetitionBody": true,
+      "detectedSections": [
+        {
+          "name": "file_no",
+          "position": 26,
+          "matched_text": "DOSYA NO"
+        },
+        {
+          "name": "parties",
+          "position": 47,
+          "matched_text": "İTİRAZ EDEN"
+        },
+        {
+          "name": "vekil",
+          "position": 128,
+          "matched_text": "VEKİLİ"
+        },
+        {
+          "name": "subject",
+          "position": 201,
+          "matched_text": "KONU:"
+        },
+        {
+          "name": "notification_date",
+          "position": 336,
+          "matched_text": "TEBLİĞ TARİHİ:"
+        },
+        {
+          "name": "explanations",
+          "position": 429,
+          "matched_text": "AÇIKLAMALAR:"
+        },
+        {
+          "name": "legal_grounds",
+          "position": 1392,
+          "matched_text": "HUKUKİ SEBEPLER:"
+        },
+        {
+          "name": "result_request",
+          "position": 1459,
+          "matched_text": "SONUÇ VE İSTEM:"
+        }
+      ],
+      "petitionBodyPreview": "ASLİYE HUKUK MAHKEMESİ’NE\nDOSYA NO: 2026/…… E.\nİTİRAZ EDEN (DAVACI/DAVALI): Adı Soyadı — T.C. Kimlik No: ……………… — Adres: ………………\nVEKİLİ: Av. ……………… (Baro Sicil No: ………)\nKARŞI TARAF: Adı Soyadı / Unvanı\nKONU: ……/……/2026 tarihli bilirkişi raporuna karşı itirazlarımız ile ek rapor alınması / yeni bilirkişi görevlendirilmesi talebimizdir.\nTEBLİĞ TARİHİ: ……/……/2026 (İtirazımız HMK m.281 uyarınca iki haftalık yasal süre içindedir.)\nAÇIKLAMALAR:\n1. Sayın Mahkemenizin yukarıda esas numarası yazılı dosyas"
+    },
+    {
+      "file": "hukukai_sablon_ornekleri/bilirkisi_itiraz/tuzcuoglu_bilirkisi_raporuna_itiraz.html",
+      "fileName": "tuzcuoglu_bilirkisi_raporuna_itiraz.html",
+      "textLength": 15621,
+      "hasPetitionBody": false,
+      "detectedSections": [],
+      "petitionBodyPreview": null
+    }
+  ],
+  "hukuk_istinaf": [
+    {
+      "file": "hukukai_sablon_ornekleri/hukuk_istinaf/mihci_hukuk_istinaf_dilekcesi.html",
+      "fileName": "mihci_hukuk_istinaf_dilekcesi.html",
+      "textLength": 10730,
+      "hasPetitionBody": true,
+      "detectedSections": [
+        {
+          "name": "court_header",
+          "position": 0,
+          "matched_text": "BÖLGE ADLİYE MAHKEMESİ"
+        },
+        {
+          "name": "parties",
+          "position": 87,
+          "matched_text": "İSTİNAF TALEP EDEN"
+        },
+        {
+          "name": "vekil",
+          "position": 156,
+          "matched_text": "VEKİLİ"
+        },
+        {
+          "name": "notification_date",
+          "position": 414,
+          "matched_text": "TEBLİĞ TARİHİ:"
+        },
+        {
+          "name": "subject",
+          "position": 507,
+          "matched_text": "KONU:"
+        },
+        {
+          "name": "explanations",
+          "position": 620,
+          "matched_text": "AÇIKLAMALAR:"
+        },
+        {
+          "name": "legal_grounds",
+          "position": 3130,
+          "matched_text": "HUKUKİ SEBEPLER:"
+        },
+        {
+          "name": "file_no",
+          "position": 3709,
+          "matched_text": "Dosya No"
+        }
+      ],
+      "petitionBodyPreview": "BÖLGE ADLİYE MAHKEMESİ İLGİLİ HUKUK DAİRESİ’NE\nGönderilmek Üzere\n…………… İŞ MAHKEMESİ’NE\nİSTİNAF TALEP EDEN DAVALI:  İsim-Soyisim, T.C Kimlik Numarası, Adres\nVEKİLİ:  İsim-Soyisim, Baro Sicil Numarası, Adres, UETS Numarası\n(Avukatınız var ise bu kısmı doldurunuz)\nDAVACI: İsim-Soyisim, T.C Kimlik Numarası, Adres\nVEKİLİ:  İsim-Soyisim, Baro Sicil Numarası, Adres, UETS Numarası\n(Avukatı var ise bu kısmı doldurunuz)\nTEBLİĞ TARİHİ: …./…../…..\n(İlgili mahkeme kararının size tebliğ edildiği tarih yazılma"
+    },
+    {
+      "file": "hukukai_sablon_ornekleri/hukuk_istinaf/mihci_sure_tutum_dilekcesi.html",
+      "fileName": "mihci_sure_tutum_dilekcesi.html",
+      "textLength": 7301,
+      "hasPetitionBody": true,
+      "detectedSections": [
+        {
+          "name": "court_header",
+          "position": 0,
+          "matched_text": "BÖLGE ADLİYE MAHKEMESİ"
+        },
+        {
+          "name": "vekil",
+          "position": 142,
+          "matched_text": "VEKİLİ"
+        },
+        {
+          "name": "subject",
+          "position": 247,
+          "matched_text": "KONU:"
+        },
+        {
+          "name": "explanations",
+          "position": 354,
+          "matched_text": "AÇIKLAMALAR:"
+        },
+        {
+          "name": "file_no",
+          "position": 1199,
+          "matched_text": "Dosya No"
+        }
+      ],
+      "petitionBodyPreview": "BÖLGE ADLİYE MAHKEMESİ’NE\nGönderilmek Üzere\n…………………………….. MAHKEMESİ’NE\nSÜRE TUTUM TALEBİNDE BULUNAN: İsim-Soyisim, T.C Kimlik Numarası, Adres\nVEKİLİ: İsim-Soyisim, Baro Sicil Numarası, Adres, UETS Numarası\n(Avukatınız var ise bu kısmı doldurunuz)\nKONU: ……… esas numaralı ………. mahkemesinin verdiği kararı istinaf talebi ve süre tutum talebi içermektedir.\nAÇIKLAMALAR: ………  Mahkemesi’nin …/…/… tarihli ve Esas: …/… sayılı kararını, …………. talepli olarak istinaf ediyoruz. Süre tutum talebimiz doğrultusu"
+    }
+  ],
+  "iscilik_alacaklari": [
+    {
+      "file": "hukukai_sablon_ornekleri/iscilik_alacaklari/kurt_hukuk_isci_alacaklari.html",
+      "fileName": "kurt_hukuk_isci_alacaklari.html",
+      "textLength": 5005,
+      "hasPetitionBody": false,
+      "detectedSections": [],
+      "petitionBodyPreview": null
+    },
+    {
+      "file": "hukukai_sablon_ornekleri/iscilik_alacaklari/mihci_isci_alacaklari_dava_dilekcesi.html",
+      "fileName": "mihci_isci_alacaklari_dava_dilekcesi.html",
+      "textLength": 11662,
+      "hasPetitionBody": true,
+      "detectedSections": [
+        {
+          "name": "parties",
+          "position": 24,
+          "matched_text": "DAVACI"
+        },
+        {
+          "name": "vekil",
+          "position": 74,
+          "matched_text": "VEKİLİ"
+        },
+        {
+          "name": "subject",
+          "position": 229,
+          "matched_text": "KONU:"
+        },
+        {
+          "name": "case_value",
+          "position": 339,
+          "matched_text": "DAVA DEĞERİ:"
+        },
+        {
+          "name": "explanations",
+          "position": 383,
+          "matched_text": "AÇIKLAMALAR:"
+        },
+        {
+          "name": "legal_grounds",
+          "position": 2981,
+          "matched_text": "DELİLLER:"
+        },
+        {
+          "name": "evidence",
+          "position": 2981,
+          "matched_text": "DELİLLER:"
+        }
+      ],
+      "petitionBodyPreview": "NÖBETÇİ İŞ MAHKEMESİ’NE\nDAVACI:  İsim-Soyisim, T.C Kimlik Numarası, Adres\nVEKİLİ:  İsim-Soyisim, Baro Sicil Numarası, Adres, UETS Numarası\n(Avukatınız var ise bu kısmı doldurunuz)\nDAVALI: İsim-Soyisim, T.C Kimlik Numarası, Adres\nKONU: Fazlaya ilişkin alacaklarımız saklı kalmak kaydıyla ….. TL tutarında işçi alacağı talebinden ibarettir.\nDAVA DEĞERİ: ……. TL(Belirsiz Alacak Davası)\nAÇIKLAMALAR:\nMüvekkil, davalı şirketin organizasyonunda …/…/… tarihinde güzellik ve saç bakım hizmetleri personeli ol"
+    },
+    {
+      "file": "hukukai_sablon_ornekleri/iscilik_alacaklari/tuncsuditol_isci_alacagi_dava_dilekcesi.html",
+      "fileName": "tuncsuditol_isci_alacagi_dava_dilekcesi.html",
+      "textLength": 10378,
+      "hasPetitionBody": true,
+      "detectedSections": [
+        {
+          "name": "parties",
+          "position": 47,
+          "matched_text": "DAVACI"
+        },
+        {
+          "name": "vekil",
+          "position": 127,
+          "matched_text": "VEKİLİ"
+        },
+        {
+          "name": "explanations",
+          "position": 834,
+          "matched_text": "AÇIKLAMALAR:"
+        },
+        {
+          "name": "legal_grounds",
+          "position": 5330,
+          "matched_text": "HUKUKİ NEDENLER:"
+        },
+        {
+          "name": "evidence",
+          "position": 5417,
+          "matched_text": "DELİLLER:"
+        },
+        {
+          "name": "result_request",
+          "position": 6105,
+          "matched_text": "SONUÇ VE İSTEM:"
+        },
+        {
+          "name": "attachments",
+          "position": 8014,
+          "matched_text": "Ekler:"
+        }
+      ],
+      "petitionBodyPreview": "NÖBETÇİ İŞ MAHKEMESİNE\nAdli Yardım Taleplidir.\nDAVACI :\nADRESİ: İhsaniye mah. 4903 sk. dış kapı:23 iç kapı:136 Akdeniz/ Mersin\nVEKİLİ : Av. Tunç Sudi TOL – Adres antettedir.\nDAVALILAR:\nADRESİ:\nDAVA\nKONUSU: 6100 Sayılı Kanunun 109. Maddesi kapsamında ; (Alacak kalemleri yönünden fazlaya ilişkin talep ve dava haklarımız saklı kalmak kaydıyla) 100,00 TL Ücret alacağı, 100,00 -TL Kıdem Tazminatı, 100,00-TL İhbar Tazminatı, 100,00 -TL Yıllık izin ücreti tahsili talebimizi içerir kısmi alacak davamız "
+    }
+  ]
+}

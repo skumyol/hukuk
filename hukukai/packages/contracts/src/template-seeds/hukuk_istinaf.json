@@ -1,0 +1,314 @@
+{
+  "templateKey": "hukuk_istinaf_dilekcesi",
+  "name": "Hukuk İstinaf Dilekçesi",
+  "category": "dilekce",
+  "riskLevel": "high",
+  "jurisdiction": "TR",
+  "status": "draft_internal",
+  "lawyerReviewed": false,
+  "schema": {
+    "sections": [
+      "first_court_header",
+      "regional_court_header",
+      "parties",
+      "file_no",
+      "decision_date",
+      "notification_date",
+      "deadline",
+      "subject",
+      "appeal_grounds",
+      "evidence",
+      "legal_grounds",
+      "result_request",
+      "attachments",
+      "date_signature"
+    ],
+    "sectionDetails": [
+      {
+        "name": "first_court_header",
+        "label": "İlk Derece Mahkemesi",
+        "aiDraftable": false,
+        "instructions": "Kararı veren mahkeme"
+      },
+      {
+        "name": "regional_court_header",
+        "label": "Bölge Adliye Mahkemesi",
+        "aiDraftable": false,
+        "instructions": "BAM dairesi"
+      },
+      {
+        "name": "parties",
+        "label": "Taraflar",
+        "aiDraftable": false,
+        "instructions": "İstinaf eden, karşı taraf, vekiller"
+      },
+      {
+        "name": "file_no",
+        "label": "Esas/Karar No",
+        "aiDraftable": false,
+        "instructions": "İlk derece mahkeme esas ve karar no"
+      },
+      {
+        "name": "decision_date",
+        "label": "Karar Tarihi",
+        "aiDraftable": false,
+        "instructions": "İlk derece mahkeme karar tarihi"
+      },
+      {
+        "name": "notification_date",
+        "label": "Tebliğ Tarihi",
+        "aiDraftable": false,
+        "instructions": "Karar tebliğ tarihi"
+      },
+      {
+        "name": "deadline",
+        "label": "Süre Son Gün",
+        "aiDraftable": false,
+        "instructions": "SPEC-013 hesaplanan istinaf süresi"
+      },
+      {
+        "name": "subject",
+        "label": "Konu",
+        "aiDraftable": false,
+        "instructions": "İstinaf talebi"
+      },
+      {
+        "name": "appeal_grounds",
+        "label": "İstinaf Sebepleri",
+        "aiDraftable": true,
+        "instructions": "İstinaf gerekçeleri"
+      },
+      {
+        "name": "evidence",
+        "label": "Deliller",
+        "aiDraftable": false,
+        "instructions": "İstinaf delilleri"
+      },
+      {
+        "name": "legal_grounds",
+        "label": "Hukuki Sebepler",
+        "aiDraftable": true,
+        "instructions": "Hukuki dayanak"
+      },
+      {
+        "name": "result_request",
+        "label": "Sonuç ve İstem",
+        "aiDraftable": true,
+        "instructions": "Bozma/değiştirme talebi"
+      },
+      {
+        "name": "attachments",
+        "label": "Ekler",
+        "aiDraftable": false,
+        "instructions": "Ekli belgeler"
+      },
+      {
+        "name": "date_signature",
+        "label": "Tarih ve İmza",
+        "aiDraftable": false,
+        "instructions": "İmza bloğu"
+      }
+    ],
+    "recipientType": "court",
+    "tone": "formal_neutral_turkish",
+    "legalReviewRequired": true,
+    "exportGates": [
+      "required_fields",
+      "deterministic_fields_verified",
+      "lawyer_review_confirmed"
+    ]
+  },
+  "variables": [
+    {
+      "name": "first_court.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "İlk derece mahkeme adı"
+    },
+    {
+      "name": "regional_court.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "BAM dairesi adı"
+    },
+    {
+      "name": "appellant.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "İstinaf eden ad-soyad"
+    },
+    {
+      "name": "appellant.tcKn",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "İstinaf eden T.C. kimlik no"
+    },
+    {
+      "name": "appellant.address",
+      "type": "text",
+      "required": true,
+      "classification": "deterministic",
+      "description": "İstinaf eden adres"
+    },
+    {
+      "name": "vekil.name",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil ad-soyad"
+    },
+    {
+      "name": "vekil.baroSicil",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil baro sicil no"
+    },
+    {
+      "name": "vekil.uets",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil UETS no"
+    },
+    {
+      "name": "appellee.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Karşı taraf ad-soyad"
+    },
+    {
+      "name": "appellee.tcKn",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Karşı taraf T.C. kimlik no"
+    },
+    {
+      "name": "case.esasNo",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "İlk derece mahkeme esas no"
+    },
+    {
+      "name": "case.kararNo",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "İlk derece mahkeme karar no"
+    },
+    {
+      "name": "case.kararTarihi",
+      "type": "date",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Karar tarihi"
+    },
+    {
+      "name": "case.tebligTarihi",
+      "type": "date",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Karar tebliğ tarihi"
+    },
+    {
+      "name": "deadline.dueAt",
+      "type": "date",
+      "required": true,
+      "classification": "deterministic",
+      "description": "İstinaf süre son gün (SPEC-013)"
+    },
+    {
+      "name": "appeal.grounds",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "İstinaf sebepleri ve gerekçeleri"
+    },
+    {
+      "name": "legal.grounds",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Hukuki dayanak"
+    },
+    {
+      "name": "evidence.list",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "İstinaf delilleri"
+    },
+    {
+      "name": "request.text",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "İstinaf talebi (bozma/değiştirme)"
+    },
+    {
+      "name": "attachments.list",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Ekli belgeler (gerekçeli karar, etc.)"
+    }
+  ],
+  "body": "{{regional_court.name}} İLGİLİ HUKUK DAİRESİ'NE\nGönderilmek Üzere\n{{first_court.name}} SAYIN HÂKİMLİĞİ'NE\n\nİSTİNAF TALEP EDEN\n{{appellant_label}}  : {{appellant.name}} (T.C. {{appellant.tcKn}})\n              {{appellant.address}}\nVEKİLİ      : {{vekil.name}} (Baro Sicil: {{vekil.baroSicil}}, UETS: {{vekil.uets}})\n\nKARŞI TARAF\n{{appellee_label}}  : {{appellee.name}} (T.C. {{appellee.tcKn}})\n\nTEBLİĞ TARİHİ : {{case.tebligTarihi}}\nESAS NO      : {{case.esasNo}}\nKARAR NO     : {{case.kararNo}}\nKARAR TARİHİ : {{case.kararTarihi}}\nSÜRE SON GÜN : {{deadline.dueAt}}\n\nKONU       : {{first_court.name}}'nin {{case.esasNo}} esas, {{case.kararNo}} karar sayılı\n              {{case.kararTarihi}} tarihli kararına karşı istinaf talebinden ibarettir.\n\nİSTİNAF SEBEPLERİ :\n<!-- AI:appeal.grounds -->\n{{appeal.grounds}}\n<!-- /AI:appeal.grounds -->\n\nHUKUKİ SEBEPLER :\n<!-- AI:legal.grounds -->\n{{legal.grounds}}\n<!-- /AI:legal.grounds -->\n\nDELİLLER    : {{evidence.list}}\n\nSONUÇ VE İSTEM :\n<!-- AI:request.text -->\n{{request.text}}\n<!-- /AI:request.text -->\n\nEKLER       : {{attachments.list}}\n\nSaygılarımla,\n{{vekil.name}}\nAvukat",
+  "sourceAnalysis": {
+    "totalSources": 2,
+    "sourcesWithPetitionBody": 2,
+    "confirmedSections": [
+      "file_no",
+      "legal_grounds",
+      "notification_date",
+      "parties",
+      "subject"
+    ],
+    "sectionsNotInSources": [
+      "appeal_grounds",
+      "attachments",
+      "date_signature",
+      "deadline",
+      "decision_date",
+      "evidence",
+      "first_court_header",
+      "regional_court_header",
+      "result_request"
+    ],
+    "sourceFiles": [
+      {
+        "file": "mihci_hukuk_istinaf_dilekcesi.html",
+        "hasPetitionBody": true,
+        "detectedSections": [
+          "court_header",
+          "parties",
+          "vekil",
+          "notification_date",
+          "subject",
+          "explanations",
+          "legal_grounds",
+          "file_no"
+        ]
+      },
+      {
+        "file": "mihci_sure_tutum_dilekcesi.html",
+        "hasPetitionBody": true,
+        "detectedSections": [
+          "court_header",
+          "vekil",
+          "subject",
+          "explanations",
+          "file_no"
+        ]
+      }
+    ]
+  },
+  "notes": "Extracted from 2 source files. 2 contain actual petition text. Section structure confirmed by real examples. Template body uses {{placeholder}} syntax per SPEC-014 §4. AI-draftable sections marked with <!-- AI:section_name --> per template-render.ts. Risk level: high (all MVP templates default to high per SPEC-014 §3). Status: draft_internal — requires lawyer review + sample approval before activation."
+}

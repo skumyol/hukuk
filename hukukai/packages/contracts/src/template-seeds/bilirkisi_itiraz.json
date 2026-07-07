@@ -1,0 +1,258 @@
+{
+  "templateKey": "bilirkisi_raporuna_itiraz",
+  "name": "Bilirkişi Raporuna İtiraz Dilekçesi",
+  "category": "dilekce",
+  "riskLevel": "high",
+  "jurisdiction": "TR",
+  "status": "draft_internal",
+  "lawyerReviewed": false,
+  "schema": {
+    "sections": [
+      "court_header",
+      "file_no",
+      "parties",
+      "subject",
+      "report_date",
+      "notification_date",
+      "deadline",
+      "objection_details",
+      "objection_types",
+      "legal_grounds",
+      "result_request",
+      "attachments",
+      "date_signature"
+    ],
+    "sectionDetails": [
+      {
+        "name": "court_header",
+        "label": "Mahkeme Başlığı",
+        "aiDraftable": false,
+        "instructions": "Court heading from preset"
+      },
+      {
+        "name": "file_no",
+        "label": "Dosya Esas No",
+        "aiDraftable": false,
+        "instructions": "Esas no"
+      },
+      {
+        "name": "parties",
+        "label": "Taraflar",
+        "aiDraftable": false,
+        "instructions": "Davacı/vekil, davalı/vekil"
+      },
+      {
+        "name": "subject",
+        "label": "Konu",
+        "aiDraftable": false,
+        "instructions": "Bilirkişi raporuna itiraz"
+      },
+      {
+        "name": "report_date",
+        "label": "Rapor Tarihi",
+        "aiDraftable": false,
+        "instructions": "İtiraz konusu rapor tarihi"
+      },
+      {
+        "name": "notification_date",
+        "label": "Tebliğ Tarihi",
+        "aiDraftable": false,
+        "instructions": "Rapor tebliğ tarihi"
+      },
+      {
+        "name": "deadline",
+        "label": "Süre Son Gün",
+        "aiDraftable": false,
+        "instructions": "SPEC-013 hesaplanan süre"
+      },
+      {
+        "name": "objection_details",
+        "label": "İtirazlar",
+        "aiDraftable": true,
+        "instructions": "Eksik/hatalı/çelişkili noktalar"
+      },
+      {
+        "name": "objection_types",
+        "label": "İtiraz Türleri",
+        "aiDraftable": false,
+        "instructions": "Yapılandırılmış itiraz türleri"
+      },
+      {
+        "name": "legal_grounds",
+        "label": "Hukuki Değerlendirme",
+        "aiDraftable": true,
+        "instructions": "İtiraz hukuki dayanağı"
+      },
+      {
+        "name": "result_request",
+        "label": "Sonuç ve İstem",
+        "aiDraftable": true,
+        "instructions": "Ek rapor/yeni bilirkişi talebi"
+      },
+      {
+        "name": "attachments",
+        "label": "Ekler",
+        "aiDraftable": false,
+        "instructions": "Ekli belgeler"
+      },
+      {
+        "name": "date_signature",
+        "label": "Tarih ve İmza",
+        "aiDraftable": false,
+        "instructions": "İmza bloğu"
+      }
+    ],
+    "recipientType": "court",
+    "tone": "formal_neutral_turkish",
+    "legalReviewRequired": true,
+    "exportGates": [
+      "required_fields",
+      "deterministic_fields_verified",
+      "lawyer_review_confirmed"
+    ]
+  },
+  "variables": [
+    {
+      "name": "court.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Mahkeme adı"
+    },
+    {
+      "name": "case.esasNo",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Esas no"
+    },
+    {
+      "name": "plaintiff.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davacı ad-soyad"
+    },
+    {
+      "name": "vekil.name",
+      "type": "string",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Vekil ad-soyad"
+    },
+    {
+      "name": "defendant.name",
+      "type": "string",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Davalı ad-soyad"
+    },
+    {
+      "name": "case.konu",
+      "type": "text",
+      "required": true,
+      "classification": "deterministic",
+      "description": "İtiraz konusu rapor bilgisi"
+    },
+    {
+      "name": "report.date",
+      "type": "date",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Bilirkişi rapor tarihi"
+    },
+    {
+      "name": "report.serviceDate",
+      "type": "date",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Rapor tebliğ tarihi"
+    },
+    {
+      "name": "deadline.dueAt",
+      "type": "date",
+      "required": true,
+      "classification": "deterministic",
+      "description": "Süre son gün (SPEC-013)"
+    },
+    {
+      "name": "objections.types",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Yapılandırılmış itiraz türleri (hesaplama hatası, eksik inceleme, etc.)"
+    },
+    {
+      "name": "objections.details",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Eksik/hatalı/çelişkili noktaların açıklaması"
+    },
+    {
+      "name": "legal.grounds",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "İtiraz hukuki dayanağı"
+    },
+    {
+      "name": "request.text",
+      "type": "text",
+      "required": true,
+      "classification": "ai_draft",
+      "description": "Ek rapor/yeni bilirkişi/açıklama talebi"
+    },
+    {
+      "name": "attachments.list",
+      "type": "text",
+      "required": false,
+      "classification": "deterministic",
+      "description": "Ekli belgeler"
+    }
+  ],
+  "body": "{{court.name}} SAYIN HÂKİMLİĞİ'NE\n\nDosya Esas No : {{case.esasNo}}\n\nDAVACI      : {{plaintiff.name}}\nVEKİLİ      : {{vekil.name}}\nDAVALI      : {{defendant.name}}\nVEKİLİ      :\n\nKONU       : {{report.date}} tarihli bilirkişi raporuna yönelik itirazlarımızı içerir dilekçemizdir.\n\nAÇIKLAMALAR :\nSayın Mahkemeniz huzurunda görülmekte olan dosyada {{report.serviceDate}} tarihinde tebliğ edilen\nbilirkişi raporuna süresi içinde itirazlarımızı sunuyoruz. Süre son gün: {{deadline.dueAt}}.\n\nİTİRAZLAR :\nİtiraz türleri: {{objections.types}}\n<!-- AI:objections.details -->\n{{objections.details}}\n<!-- /AI:objections.details -->\n\nHUKUKİ DEĞERLENDİRME :\n<!-- AI:legal.grounds -->\n{{legal.grounds}}\n<!-- /AI:legal.grounds -->\n\nSONUÇ VE İSTEM :\n<!-- AI:request.text -->\n{{request.text}}\n<!-- /AI:request.text -->\n\nEKLER       : {{attachments.list}}\n\nSaygılarımla,\n{{vekil.name}}\nAvukat",
+  "sourceAnalysis": {
+    "totalSources": 2,
+    "sourcesWithPetitionBody": 1,
+    "confirmedSections": [
+      "file_no",
+      "legal_grounds",
+      "notification_date",
+      "parties",
+      "result_request",
+      "subject"
+    ],
+    "sectionsNotInSources": [
+      "attachments",
+      "court_header",
+      "date_signature",
+      "deadline",
+      "objection_details",
+      "objection_types",
+      "report_date"
+    ],
+    "sourceFiles": [
+      {
+        "file": "ayboga_bilirkisi_raporuna_itiraz.html",
+        "hasPetitionBody": true,
+        "detectedSections": [
+          "file_no",
+          "parties",
+          "vekil",
+          "subject",
+          "notification_date",
+          "explanations",
+          "legal_grounds",
+          "result_request"
+        ]
+      },
+      {
+        "file": "tuzcuoglu_bilirkisi_raporuna_itiraz.html",
+        "hasPetitionBody": false,
+        "detectedSections": []
+      }
+    ]
+  },
+  "notes": "Extracted from 2 source files. 1 contain actual petition text. Section structure confirmed by real examples. Template body uses {{placeholder}} syntax per SPEC-014 §4. AI-draftable sections marked with <!-- AI:section_name --> per template-render.ts. Risk level: high (all MVP templates default to high per SPEC-014 §3). Status: draft_internal — requires lawyer review + sample approval before activation."
+}
