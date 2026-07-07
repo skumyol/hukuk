@@ -192,7 +192,7 @@
     <div class="slice-head"><h2>Slice 5B — UYAP Workbench (Deferred)</h2><span class="layers">L5 · native helper</span></div>
     <p class="goal">Full UYAP automation: UETS ingestion, artifact promotion, signed updates.</p>
     <ul>
-      <li><span class="tag todo">todo</span> UETS / e-Tebligat ingestion → <code>needs_review</code> deadlines &amp; documents <span class="ref">(L4/L5)</span></li>
+      <li><span class="tag done">done</span> UETS / e-Tebligat ingestion — <code>uets.scanInbox</code> + <code>uets.fetchTebligat</code> command stubs, <code>uets.ingest</code> API endpoint creating <code>needs_review</code> deadlines (source=uets, 14-day default) + documents (source_kind=uets) + uyap_artifacts, UETS inbox UI with scan/fetch, 8 new contract schema tests (483 total, 0 fail) <span class="ref">(SPEC-003 §10, L4/L5)</span></li>
       <li><span class="tag todo">todo</span> Artifact promotion: helper-produced documents → existing document upload APIs <span class="ref">(SPEC-005)</span></li>
       <li><span class="tag todo">todo</span> Helper signed release + auto-update channel (EV Authenticode + macOS notarization) <span class="ref">(T6)</span></li>
       <li><span class="tag todo">todo</span> Real UYAP portal automation (replace command stubs with browser automation) <span class="ref">(ADR-002)</span></li>
