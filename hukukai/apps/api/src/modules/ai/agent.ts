@@ -1,13 +1,6 @@
 // SPEC-012 — Agent + Tools integration
-// MVP = single orchestrator turn, not multi-agent (D33 deferred)
+// Multi-turn agent flow: orchestrator calls runAgentTurn() in a bounded loop.
 // ToolValidator handles: count cap (6/turn), injection sanitization, PII data-class guard, per-tool query cap, RBAC
-//
-// NOTE: This module is scaffold for the future multi-turn agent flow (D33).
-// It is NOT wired into the orchestrator yet. The orchestrator (orchestrator.ts)
-// does its own LLM call + JSON parsing. When D33 is unblocked, the orchestrator
-// should call runAgentTurn() instead of its inline LLM call, and tool execution
-// + audit events should be added here.
-// Tests exercise this module in isolation.
 
 import type { LlmProvider, Msg } from "../providers/llm/types";
 import { validateToolCalls, type ToolCall, type ToolValidationResult } from "../kararlar/tool-validator";
@@ -26,7 +19,10 @@ export type AgentTurnParams = {
   rbacChecker?: (tool: string) => boolean;
   callCountByTool?: Record<string, number>;
   maxTokens?: number;
+  conversationHistory?: Msg[];
 };
+
+export const MAX_AGENT_TURNS = 3;
 
 const SYSTEM_PROMPT = `Sen bir Türk hukuk asistanısın. Aşağıdaki araçları kullanabilirsin:
 
@@ -52,6 +48,7 @@ Kurallar:
 export async function runAgentTurn(params: AgentTurnParams): Promise<AgentResult> {
   const messages: Msg[] = [
     { role: "system", content: SYSTEM_PROMPT },
+    ...(params.conversationHistory ?? []),
     { role: "user", content: buildUserMessage(params) },
   ];
 

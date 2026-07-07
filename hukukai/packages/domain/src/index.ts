@@ -55,7 +55,10 @@ export type JobKind =
   | "transcribe"
   | "export"
   | "backup"
-  | "holiday_sync";
+  | "holiday_sync"
+  | "tenant_export"
+  | "tenant_shred"
+  | "retention_sweep";
 export type JobStatus =
   | "draft"
   | "queued"
@@ -460,6 +463,7 @@ export type JwtClaims = {
   tenant_id: string;
   roles: UserRole[];
   sid: string;
+  mfa_verified: boolean;
   iat: number;
   exp: number;
 };

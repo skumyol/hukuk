@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { runAgentTurn } from "./agent";
+import { runAgentTurn, MAX_AGENT_TURNS } from "./agent";
 import { StubLlmProvider } from "../providers/llm/stub";
 import { setLlmProvider } from "../providers";
 import type { ToolCall } from "../kararlar/tool-validator";
+import type { Msg } from "../providers/llm/types";
 
 describe("agent", () => {
   test("returns text without tool calls when no tools needed", async () => {
@@ -150,5 +151,51 @@ describe("agent", () => {
       provider,
     });
     expect(result.tokenBudgetUsed).toBeGreaterThanOrEqual(0);
+  });
+
+  test("passes conversation history to provider", async () => {
+    let receivedMessages: Msg[] = [];
+    const mockProvider = {
+      id: "mock",
+      hosting: "local" as const,
+      model: "mock-model",
+      async chat(messages: Msg[]) {
+        receivedMessages = messages;
+        return {
+          text: "Final answer",
+          promptTokens: 100,
+          completionTokens: 50,
+          model: "mock-model",
+        };
+      },
+      async *chatStream() {
+        yield { text: "test", done: true };
+      },
+    };
+
+    const history: Msg[] = [
+      { role: "assistant", content: "Önceki araç çağrısı" },
+      { role: "user", content: "Araç sonuçları: ..." },
+    ];
+
+    await runAgentTurn({
+      query: "Devam et",
+      provider: mockProvider,
+      conversationHistory: history,
+    });
+
+    // System prompt + 2 history messages + 1 current user message = 4
+    expect(receivedMessages).toHaveLength(4);
+    expect(receivedMessages[0].role).toBe("system");
+    expect(receivedMessages[1].role).toBe("assistant");
+    expect(receivedMessages[1].content).toBe("Önceki araç çağrısı");
+    expect(receivedMessages[2].role).toBe("user");
+    expect(receivedMessages[2].content).toContain("Araç sonuçları");
+    expect(receivedMessages[3].role).toBe("user");
+    expect(receivedMessages[3].content).toContain("Devam et");
+  });
+
+  test("MAX_AGENT_TURNS is 3", () => {
+    expect(MAX_AGENT_TURNS).toBe(3);
   });
 });

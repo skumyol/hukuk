@@ -685,11 +685,73 @@ export const routeRegistry: RouteContract[] = [
     requestSchema: schemas.uyapJobListRequestSchema,
   },
   {
+    method: "uyap.artifact.promote",
+    httpMethod: "POST",
+    pattern: /^\/api\/uyap\.artifact\.promote$/,
+    permission: "document:write",
+    requestSchema: schemas.uyapArtifactPromoteRequestSchema,
+  },
+  {
     method: "uets.ingest",
     httpMethod: "POST",
     pattern: /^\/api\/uets\.ingest$/,
     requestSchema: schemas.uetsIngestRequestSchema,
     public: true,
+  },
+  // SPEC-007 §5 — Backup status (admin-only)
+  {
+    method: "backup.status",
+    httpMethod: "GET",
+    pattern: /^\/api\/backup\.status$/,
+    permission: "admin:*",
+  },
+  // KVKK compliance — tenant export/shred (admin-only)
+  {
+    method: "tenant.export",
+    httpMethod: "POST",
+    pattern: /^\/api\/tenant\.export$/,
+    permission: "admin:*",
+  },
+  {
+    method: "tenant.shred",
+    httpMethod: "POST",
+    pattern: /^\/api\/tenant\.shred$/,
+    permission: "admin:*",
+    requestSchema: schemas.tenantShredRequestSchema,
+  },
+  // KVKK compliance — retention policy CRUD (admin-only)
+  {
+    method: "retention.policy.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/retention\.policy\.list$/,
+    permission: "admin:*",
+  },
+  {
+    method: "retention.policy.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/retention\.policy\.create$/,
+    permission: "admin:*",
+    requestSchema: schemas.retentionPolicyCreateRequestSchema,
+  },
+  {
+    method: "retention.policy.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/retention\.policy\.update$/,
+    permission: "admin:*",
+    requestSchema: schemas.retentionPolicyUpdateRequestSchema,
+  },
+  {
+    method: "retention.policy.delete",
+    httpMethod: "POST",
+    pattern: /^\/api\/retention\.policy\.delete$/,
+    permission: "admin:*",
+    requestSchema: schemas.retentionPolicyDeleteRequestSchema,
+  },
+  {
+    method: "retention.run",
+    httpMethod: "POST",
+    pattern: /^\/api\/retention\.run$/,
+    permission: "admin:*",
   },
 ];
 

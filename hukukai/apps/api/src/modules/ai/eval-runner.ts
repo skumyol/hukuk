@@ -248,7 +248,7 @@ export type EvalRunnerParams = {
 
 export async function runEvalSuite(params?: EvalRunnerParams): Promise<EvalReport> {
   const cases = params?.cases ?? GOLDEN_CASES;
-  const actor: Actor = params?.actor ?? { tenantId: "eval-tenant", userId: "eval-user" };
+  const actor: Actor = params?.actor ?? { tenantId: "eval-tenant", userId: "eval-user", roles: ["avukat"] };
   const results: EvalResult[] = [];
 
   for (const testCase of cases) {

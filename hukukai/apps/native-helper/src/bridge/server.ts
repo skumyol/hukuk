@@ -5,6 +5,7 @@ import type {
 } from "@hukukai/contracts";
 import { bridgeCommandSchema, bridgePairMessageSchema } from "@hukukai/contracts";
 import { helperCapabilities } from "../capabilities";
+import { getRuntimeLocalAuditLog } from "../audit/runtime";
 import { isHostLoopback, isOriginAllowed, securitySelfCheck } from "./security";
 import { performPairing, createSession, HELPER_VERSION } from "./pairing";
 import { addSession, getSession, removeSession, validateCommand } from "./session";
@@ -138,8 +139,14 @@ type BunWs = Parameters<
 
 async function handlePairMessage(ws: BunWs, token: string): Promise<void> {
   const result = await performPairing(token, helperCapabilities);
+  const auditLog = getRuntimeLocalAuditLog();
 
   if (!result.success || !result.sessionKey || !result.capabilities) {
+    await auditLog?.append("bridge.command_rejected", {
+      name: "pair",
+      reason: result.error ?? "PAIR_REJECTED",
+      token,
+    });
     ws.send(
       JSON.stringify({
         type: "error",
@@ -159,6 +166,12 @@ async function handlePairMessage(ws: BunWs, token: string): Promise<void> {
   data.sessionKey = result.sessionKey;
   data.capabilities = result.capabilities;
 
+  await auditLog?.append("bridge.paired", {
+    sessionKey: result.sessionKey,
+    capabilities: result.capabilities,
+    helperVersion: HELPER_VERSION,
+  });
+
   ws.send(
     JSON.stringify({
       type: "paired",
@@ -171,8 +184,16 @@ async function handlePairMessage(ws: BunWs, token: string): Promise<void> {
 
 async function handleCommandMessage(ws: BunWs, command: BridgeCommand): Promise<void> {
   const data = ws.data as WsData;
+  const auditLog = getRuntimeLocalAuditLog();
 
   if (!data.sessionKey) {
+    await auditLog?.append("bridge.command_rejected", {
+      id: command.id,
+      name: command.name,
+      jobId: command.jobId,
+      reason: "NOT_PAIRED",
+      sessionKey: command.sessionKey,
+    });
     ws.send(
       JSON.stringify({
         type: "error",
@@ -186,6 +207,13 @@ async function handleCommandMessage(ws: BunWs, command: BridgeCommand): Promise<
   }
 
   if (command.sessionKey !== data.sessionKey) {
+    await auditLog?.append("bridge.command_rejected", {
+      id: command.id,
+      name: command.name,
+      jobId: command.jobId,
+      reason: "SESSION_KEY_MISMATCH",
+      sessionKey: command.sessionKey,
+    });
     ws.send(
       JSON.stringify({
         type: "error",
@@ -200,6 +228,13 @@ async function handleCommandMessage(ws: BunWs, command: BridgeCommand): Promise<
 
   const session = getSession(command.sessionKey);
   if (!session) {
+    await auditLog?.append("bridge.command_rejected", {
+      id: command.id,
+      name: command.name,
+      jobId: command.jobId,
+      reason: "SESSION_EXPIRED",
+      sessionKey: command.sessionKey,
+    });
     ws.send(
       JSON.stringify({
         type: "error",
@@ -216,6 +251,13 @@ async function handleCommandMessage(ws: BunWs, command: BridgeCommand): Promise<
 
   const validation = validateCommand(command.sessionKey, command, data.capabilities ?? []);
   if (!validation.valid) {
+    await auditLog?.append("bridge.command_rejected", {
+      id: command.id,
+      name: command.name,
+      jobId: command.jobId,
+      reason: validation.reason ?? "VALIDATION_FAILED",
+      sessionKey: command.sessionKey,
+    });
     ws.send(
       JSON.stringify({
         type: "error",
@@ -233,7 +275,7 @@ async function handleCommandMessage(ws: BunWs, command: BridgeCommand): Promise<
     ws.send(JSON.stringify(event));
   };
 
-  await executeCommand(command, sendEvent);
+  await executeCommand(command, sendEvent, { auditLog: auditLog ?? undefined });
 }
 
 export { buildInfoResponse, getHelperStatus };

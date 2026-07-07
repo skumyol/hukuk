@@ -128,6 +128,25 @@ Lawyer-draft defaults:
 
 Exact policy behavior must be encoded as fixture-tested pure functions, not scattered conditionals in handlers.
 
+### 3.4.1 İYUK / administrative-justice timing
+
+İdari yargı deadlines must be modeled as a separate rule family, not mixed into ordinary civil petition/response flows. Lawyer activation input confirms the İYUK m.8 counting anchor: periods begin on the day following tebliğ, publication, or announcement. General filing-period defaults are 60 days for Danıştay/idare mahkemesi cases and 30 days for vergi mahkemesi cases unless a special law provides otherwise.
+
+Administrative-justice deadline requests must capture these structured fields before filing-ready output:
+
+- Administrative act/procedure type.
+- Tebliğ / written-notification date.
+- Publication or announcement date, if applicable.
+- Case type: iptal davası, tam yargı davası, vergi davası, etc.
+- Competent court: idare mahkemesi, vergi mahkemesi, Danıştay.
+- Whether a special statute provides a different period.
+- Whether mandatory or optional administrative application was made.
+- Whether an İYUK 10 or İYUK 11 process exists.
+- Implied-rejection date, if applicable.
+- Whether stay of execution (`yürütmenin durdurulması`) is requested.
+
+For administrative templates, export is blocked unless notification/publication trigger, special-period check, competent court, and administrative-application status are entered and reviewed.
+
 ### 3.5 v0 Seed Rules
 
 Seed the 12+ rules listed in `docs/product/avukat-gorusme-sure-hesaplama.md` as lawyer draft fixtures:
@@ -236,8 +255,9 @@ Later money calculators:
 - Turkish official holidays 2025-2026 seeded (36 entries: fixed, religious per Diyanet, judicial vacation markers)
 - iCal-based holiday sync via Graphile Worker (`holiday_sync` system-level job, weekly scheduling, `POST /api/holiday.sync` manual trigger, pure iCal parser with 10 tests)
 
-**Remaining (blocked on lawyer sign-off):**
+**Remaining production gates:**
 - 20-50 lawyer-approved fixture scenarios for production use
 - Official-source validation for every seeded rule
+- İYUK administrative-justice fixture set covering İYUK m.8 start rule, 60/30-day filing periods, İYUK 10/11 flows, implied rejection, special-law overrides, and stay-of-execution request scenarios
 - Money calculators (faiz, harç, gider avansı, AAÜT)
 - Admin UI for rule/tariff/calendar management

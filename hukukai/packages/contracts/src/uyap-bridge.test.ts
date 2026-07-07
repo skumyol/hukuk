@@ -10,6 +10,7 @@ import {
   pairingVerifyRequestSchema,
   tebligatMetadataSchema,
   uetsIngestRequestSchema,
+  uyapArtifactPromoteRequestSchema,
   uyapJobCreateRequestSchema,
   uyapJobListRequestSchema,
 } from "./schemas";
@@ -300,6 +301,28 @@ describe("SPEC-003 §10 — UETS tebligat schemas", () => {
         tebligat: validTebligat,
         pdfSha256: "0".repeat(64),
         pdfByteSize: 0,
+      }).success,
+    ).toBe(false);
+  });
+
+  test("uyapArtifactPromoteRequestSchema validates artifact promotion", () => {
+    expect(
+      uyapArtifactPromoteRequestSchema.safeParse({
+        artifactId: "550e8400-e29b-41d4-a716-446655440000",
+        matterId: "550e8400-e29b-41d4-a716-446655440001",
+        originalFilename: "uyap-belge.pdf",
+        contentSha256: "a".repeat(64),
+        byteSize: 2048,
+      }).success,
+    ).toBe(true);
+  });
+
+  test("uyapArtifactPromoteRequestSchema rejects invalid sha256", () => {
+    expect(
+      uyapArtifactPromoteRequestSchema.safeParse({
+        artifactId: "550e8400-e29b-41d4-a716-446655440000",
+        matterId: "550e8400-e29b-41d4-a716-446655440001",
+        contentSha256: "bad",
       }).success,
     ).toBe(false);
   });

@@ -97,5 +97,29 @@ services:
       timeout: 5s
       retries: 5
 
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      kratos:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-hukukai.com}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://hukukai.com}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:2019/config/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   postgres_data:
+  caddy_data:
+  caddy_config:

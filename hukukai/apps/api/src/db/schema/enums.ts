@@ -74,6 +74,9 @@ export const jobKindEnum = pgEnum("job_kind", [
   "export",
   "backup",
   "holiday_sync",
+  "tenant_export",
+  "tenant_shred",
+  "retention_sweep",
 ]);
 export const jobStatusEnum = pgEnum("job_status", [
   "draft",

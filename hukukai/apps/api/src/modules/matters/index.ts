@@ -5,5 +5,5 @@ export const mattersModule: ApiModuleDescriptor = {
   specs: ["SPEC-002"],
   summary:
     "Dava-core RPC handlers for clients, matters, parties, court files, hearings, deadlines, tasks, and notes.",
-  status: "scaffold",
+  status: "active",
 };

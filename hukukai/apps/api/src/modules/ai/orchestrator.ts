@@ -10,10 +10,17 @@ import { checkBasis, type BasisResult } from "./basis-gate";
 import { routeProvider, isRefusal } from "./router";
 import { verifyCitation, verifyClaims, evaluateAnswerContract, type CitationInput, type ClaimInput, type VerifiedCitation, type VerifiedClaim } from "./verify";
 import { persistAiRun, persistClaims, persistCitations } from "./persist";
+import { runAgentTurn, MAX_AGENT_TURNS } from "./agent";
+import { executeTools, formatToolResults } from "./tool-executor";
+import { TOOL_PERMISSIONS } from "../kararlar/tool-validator";
+import { hasPermission, type PermissionScope } from "../identity/rbac";
+import type { JwtClaims } from "../identity/jwt";
+import type { Msg } from "../providers/llm/types";
 
 export type Actor = {
   tenantId: string;
   userId: string;
+  roles: string[];
 };
 
 const MASKING_CONFIDENCE_THRESHOLD = 0.85;
@@ -148,22 +155,80 @@ export async function aiAsk(actor: Actor, request: AiAskRequest): Promise<AiAskR
     });
   }
 
-  // 5. Assemble prompt + call LLM
-  // TODO(D33): When multi-turn agent is unblocked, replace this inline LLM call
-  // with runAgentTurn() from ./agent.ts for tool-call support.
-  const systemPrompt = assembleSystemPrompt(dataClass, masked);
+  // 5. Multi-turn agent loop (SPEC-012 §6)
+  // Run runAgentTurn() in a bounded loop: LLM → parse tool calls → validate → execute → feed back
   const contextText = assembleContext(chunks);
-  const userMessage = `Bağlam:\n${contextText}\n\nSoru: ${request.message}`;
+  const contextChunks = chunks.map((c) => c.text);
 
-  let completion;
+  // Build RBAC checker from user roles + TOOL_PERMISSIONS mapping
+  const claims: JwtClaims = {
+    sub: userId,
+    tenant_id: tenantId,
+    roles: actor.roles,
+    sid: "",
+    iat: 0,
+    exp: 0,
+  };
+  const rbacChecker = (tool: string): boolean => {
+    const scope = TOOL_PERMISSIONS[tool] as PermissionScope | undefined;
+    if (!scope) return false;
+    return hasPermission(claims, scope);
+  };
+
+  let callCountByTool: Record<string, number> = {};
+  let conversationHistory: Msg[] = [];
+  let finalText = "";
+  let totalPromptTokens = 0;
+  let totalCompletionTokens = 0;
+  let providerModel = routeDecision.provider.model;
+  let pendingConfirmation: { tool: string; estimate: string } | undefined;
+
   try {
-    completion = await routeDecision.provider.chat(
-      [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userMessage },
-      ],
-      { temperature: 0.2, maxTokens: 2000 },
-    );
+    for (let turn = 0; turn < MAX_AGENT_TURNS; turn++) {
+      const agentResult = await runAgentTurn({
+        query: request.message,
+        contextChunks,
+        provider: routeDecision.provider,
+        rbacChecker,
+        callCountByTool,
+        conversationHistory,
+      });
+
+      totalPromptTokens += agentResult.tokenBudgetUsed;
+
+      // pending_confirmation → surface to user, persist as rejected
+      if (agentResult.pendingConfirmation) {
+        pendingConfirmation = agentResult.pendingConfirmation;
+        finalText = agentResult.text;
+        break;
+      }
+
+      // No tool calls → this is the final answer
+      if (agentResult.toolCalls.length === 0) {
+        finalText = agentResult.text;
+        break;
+      }
+
+      // Execute validated tools
+      const toolActor = { tenantId, userId };
+      const toolResults = await executeTools(toolActor, agentResult.toolCalls, matterId);
+
+      // Update per-tool call counts
+      for (const call of agentResult.toolCalls) {
+        callCountByTool[call.tool] = (callCountByTool[call.tool] ?? 0) + 1;
+      }
+
+      // Feed tool results back as conversation history for next turn
+      conversationHistory.push(
+        { role: "assistant", content: agentResult.text },
+        { role: "user", content: `Araç sonuçları:\n\n${formatToolResults(toolResults)}` },
+      );
+
+      // If this was the last turn, use whatever text we have
+      if (turn === MAX_AGENT_TURNS - 1) {
+        finalText = agentResult.text;
+      }
+    }
   } catch (err) {
     // LLM provider failure — persist as rejected and return error
     const errMsg = err instanceof Error ? err.message : String(err);
@@ -200,8 +265,49 @@ export async function aiAsk(actor: Actor, request: AiAskRequest): Promise<AiAskR
     });
   }
 
+  // If we exhausted turns without a final answer
+  if (!finalText) {
+    finalText = "Yanıt oluşturulamadı — araç sorguları tamamlandı ancak nihai cevap üretilmedi.";
+  }
+
+  // pending_confirmation → persist as rejected and return with confirmation info
+  if (pendingConfirmation) {
+    return withTenantContext(tenantId, async (tx) => {
+      const runId = await persistAiRun(tx, {
+        userId,
+        matterId,
+        mode,
+        dataClass,
+        provider: routeDecision.provider.id,
+        model: providerModel,
+        region: routeDecision.hosting,
+        masked,
+        processingBasisId: basisResult.ok ? basisResult.basisId : undefined,
+        consentId: basisResult.ok ? basisResult.consentId : undefined,
+        confidence: "0.000",
+        status: "rejected",
+        answer: undefined,
+      });
+      return {
+        runId,
+        status: "rejected" as const,
+        answer: undefined,
+        citations: [],
+        claims: [],
+        confidence: 0,
+        verification: "rejected" as const,
+        notice: `Onay gerekli: ${pendingConfirmation.estimate}`,
+        dataClass,
+        provider: routeDecision.provider.id,
+        model: providerModel,
+        masked,
+        pendingConfirmation,
+      };
+    });
+  }
+
   // 6. Parse LLM response
-  const parsed = parseLLMResponse(completion.text, chunks);
+  const parsed = parseLLMResponse(finalText, chunks);
 
   // 7. Verify citations + claims
   // Get document page counts for citation verification
@@ -256,13 +362,13 @@ export async function aiAsk(actor: Actor, request: AiAskRequest): Promise<AiAskR
       mode,
       dataClass,
       provider: routeDecision.provider.id,
-      model: completion.model || routeDecision.provider.model,
+      model: providerModel,
       region: routeDecision.hosting,
       masked,
       processingBasisId: basisResult.ok ? basisResult.basisId : undefined,
       consentId: basisResult.ok ? basisResult.consentId : undefined,
-      promptTokens: completion.promptTokens,
-      completionTokens: completion.completionTokens,
+      promptTokens: totalPromptTokens,
+      completionTokens: totalCompletionTokens,
       confidence: confidenceStr,
       status: contract.status,
       answer,
@@ -318,7 +424,7 @@ export async function aiAsk(actor: Actor, request: AiAskRequest): Promise<AiAskR
       notice: contract.notice,
       dataClass,
       provider: routeDecision.provider.id,
-      model: completion.model || routeDecision.provider.model,
+      model: providerModel,
       masked,
     };
   });
@@ -355,6 +461,7 @@ async function getDocumentPageCounts(
 // --- Streaming variant (SPEC-004 §11) ---
 // Returns an AsyncIterable of SSE-formatted chunks for real-time UI updates.
 // The orchestrator does retrieve → mask → route → stream LLM → verify → persist.
+// TODO(D33): Multi-turn streaming not yet wired — aiAskStream stays single-turn.
 
 export type StreamDelta =
   | { type: "text"; content: string }

@@ -25,8 +25,23 @@ A native/Electron process on the user's machine that performs local, OS-level, a
 
 ## Current state
 
-Scaffold: prints `{ service, status, capabilities }`. No bridge server, no UYAP logic yet. The current static `status:"ready"` output is not production readiness; SPEC-003 requires a real pairing/Origin/sessionKey self-check before any helper build may report ready.
+Implemented helper bridge:
+
+- Loopback HTTP/WebSocket bridge binds to `127.0.0.1`.
+- Origin allowlist, Host validation, single-use pairing token flow, session-key enforcement, command rate limiting, and concurrent-job caps are implemented.
+- Implemented command families advertised by the helper: `uyap.portalAssist`, `uyap.documentSend`, and `uets.ingest`.
+- UYAP-affecting send flow is split into `uyap.prepareSend` and `uyap.confirmSend`; `prepareSend` only requests confirmation and never reports a completed send.
+- Portal automation is behind an adapter boundary. Default mode is `stub`; `HUKUKAI_HELPER_PORTAL_MODE=manual` can open the UYAP Avukat Portal for user-driven login, but scraping/submission automation remains disabled until a real tested adapter is supplied.
+- Signed update manifest verification exists for channel/platform/version selection, manifest signatures, and artifact SHA-256 validation.
+- Update staging persists a rollback-aware state file after verifying a signed compatible manifest and artifact hash.
+- The update apply runner accepts explicit executable+args install, health-check, and rollback commands. It refuses to mark a version applied unless install succeeds, runs a post-update health check, and rolls back automatically when configured.
+- Platform update command resolution supports explicit config or env vars such as `HUKUKAI_HELPER_UPDATE_DARWIN_ARM64_INSTALL_EXECUTABLE`, `HUKUKAI_HELPER_UPDATE_DARWIN_ARM64_INSTALL_ARGS`, `HUKUKAI_HELPER_UPDATE_HEALTH_EXECUTABLE`, and `HUKUKAI_HELPER_UPDATE_DARWIN_ARM64_ROLLBACK_EXECUTABLE`. Args are newline-delimited to avoid shell parsing.
+- Service-control commands are resolved separately via env vars such as `HUKUKAI_HELPER_SERVICE_INSTALL_AUTOSTART_EXECUTABLE`, `HUKUKAI_HELPER_SERVICE_RESTART_EXECUTABLE`, and `HUKUKAI_HELPER_SERVICE_STOP_EXECUTABLE`. The update runner can invoke `restart` after a healthy apply; restart failure leaves the update in `rollback_required`.
+- Local tamper-evident helper logs are available as hash-chained JSONL when `HUKUKAI_HELPER_AUDIT_LOG_PATH` or `HUKUKAI_HELPER_LOG_DIR` is configured. Bridge command/event records and update state transitions redact session keys, tokens, and confirmation proofs.
 
 ## Next (per roadmap Slice 5)
 
-Implement the secure loopback bridge (ADR-003), capability negotiation, the user-confirmed job runner, and signed auto-update.
+Remaining Slice 5B work:
+
+- Real UYAP portal automation adapter for query/safahat/download/send under the user's own session.
+- Installer packaging, OS code signing/notarization, and platform-specific service command implementations around the configured update/apply/autostart hooks.

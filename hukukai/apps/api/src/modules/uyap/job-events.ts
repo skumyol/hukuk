@@ -34,6 +34,27 @@ export async function handleJobEvent(
     return { accepted: false };
   }
 
+  if (event.type === "result" && jobRow.requiresUserConfirmation && !jobRow.confirmedByUserId) {
+    await withTenantContext(tenantId, async (tx) => {
+      await tx
+        .update(schema.job)
+        .set({
+          status: "awaiting_user",
+          error: "Confirmation-required helper result rejected because the job is not confirmed",
+        })
+        .where(eq(schema.job.id, jobId));
+
+      await writeAuditEvent(tx, {
+        actorUserId: userId,
+        action: "uyap.job_result_rejected_unconfirmed",
+        resourceType: "job",
+        resourceId: jobId,
+        metadata: { event: event.type },
+      });
+    });
+    return { accepted: false };
+  }
+
   // Update job status based on event type
   if (event.type === "result") {
     await withTenantContext(tenantId, async (tx) => {

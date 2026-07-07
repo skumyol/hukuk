@@ -1,4 +1,9 @@
-import type { UyapJobCreateResponse, UyapJobListResponse } from "@hukukai/contracts";
+import type {
+  UyapArtifactPromoteRequest,
+  UyapArtifactPromoteResponse,
+  UyapJobCreateResponse,
+  UyapJobListResponse,
+} from "@hukukai/contracts";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { schema, withTenantContext } from "../../db";
 import { enqueue } from "../../queue";
@@ -24,6 +29,14 @@ const CONFIRMATION_REQUIRED_COMMANDS = new Set([
   "sign.eimza",
   "sign.mobil",
 ]);
+
+function notFound(resource: string): ApiErrorException {
+  return new ApiErrorException(ErrorCodes.NOT_FOUND, `${resource} not found`, undefined, 404);
+}
+
+function validation(message: string): ApiErrorException {
+  return new ApiErrorException(ErrorCodes.VALIDATION_ERROR, message, undefined, 422);
+}
 
 export async function createUyapJob(
   actor: ActorContext,
@@ -138,6 +151,95 @@ export async function listUyapJobs(
         updatedAt: row.updatedAt.toISOString(),
       })),
       nextCursor: hasMore ? (items[items.length - 1]?.id ?? null) : null,
+    };
+  });
+}
+
+export async function promoteUyapArtifact(
+  actor: ActorContext,
+  input: UyapArtifactPromoteRequest,
+): Promise<UyapArtifactPromoteResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [artifact] = await tx
+      .select()
+      .from(schema.uyapArtifact)
+      .where(eq(schema.uyapArtifact.id, input.artifactId))
+      .limit(1);
+
+    if (!artifact) throw notFound("UYAP artifact");
+
+    if (artifact.documentId) {
+      return {
+        artifactId: artifact.id,
+        documentId: artifact.documentId,
+        status: "already_promoted",
+      };
+    }
+
+    const [matter] = await tx
+      .select({ id: schema.matter.id })
+      .from(schema.matter)
+      .where(eq(schema.matter.id, input.matterId))
+      .limit(1);
+
+    if (!matter) throw notFound("Matter");
+
+    const storageKey = input.storageKey ?? artifact.storageKey;
+    if (!storageKey) throw validation("storageKey is required to promote this artifact");
+
+    const meta = (artifact.meta ?? {}) as Record<string, unknown>;
+    const originalFilename =
+      input.originalFilename ??
+      (typeof meta.filename === "string" ? meta.filename : undefined) ??
+      `${artifact.kind ?? "uyap_artifact"}_${artifact.id}.pdf`;
+    const mimeType =
+      input.mimeType ??
+      (typeof meta.mimeType === "string" ? meta.mimeType : undefined) ??
+      "application/pdf";
+    const contentSha256 =
+      input.contentSha256 ?? (typeof meta.sha256 === "string" ? meta.sha256 : undefined);
+    const byteSize =
+      input.byteSize ?? (typeof meta.byteSize === "number" ? meta.byteSize : undefined);
+
+    const [doc] = await tx
+      .insert(schema.document)
+      .values({
+        tenantId: actor.tenantId,
+        matterId: input.matterId,
+        sourceKind: "uyap",
+        originalFilename,
+        mimeType,
+        byteSize,
+        contentSha256,
+        storageKey,
+        status: "needs_review",
+        uploadedByUserId: actor.userId,
+      })
+      .returning({ id: schema.document.id });
+
+    await tx
+      .update(schema.uyapArtifact)
+      .set({ documentId: doc.id, storageKey, updatedAt: new Date() })
+      .where(eq(schema.uyapArtifact.id, artifact.id));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "uyap.artifact_promoted",
+      resourceType: "document",
+      resourceId: doc.id,
+      metadata: {
+        artifactId: artifact.id,
+        jobId: artifact.jobId,
+        matterId: input.matterId,
+        sourceKind: "uyap",
+        status: "needs_review",
+      },
+    });
+
+    return {
+      artifactId: artifact.id,
+      documentId: doc.id,
+      status: "promoted",
     };
   });
 }

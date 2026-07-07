@@ -2,7 +2,17 @@ import { eq, sql } from "drizzle-orm";
 import { db, schema, withTenantContext } from "../../db";
 import { writeAuditEvent } from "../audit/writer";
 import { generateRefreshToken, type JwtClaims, signSessionJwt } from "./jwt";
-import { getSession, type KratosSession } from "./kratos-client";
+import { getSession, type KratosSession, type KratosAuthMethod } from "./kratos-client";
+
+const MFA_METHODS: ReadonlySet<string> = new Set(["totp", "webauthn", "lookup_secret"]);
+
+function isMfaVerified(session: KratosSession): boolean {
+  const methods = session.authentication_methods ?? [];
+  const completedMfa = methods.filter(
+    (m: KratosAuthMethod) => MFA_METHODS.has(m.method) && m.completed_at,
+  );
+  return completedMfa.length > 0;
+}
 
 // SPEC-006 §5 — Login flow: validate Kratos session → resolve app_user + roles → mint JWT
 
@@ -92,11 +102,13 @@ export async function exchangeKratosSessionForJwt(
 
   // 4. Mint session JWT
   const sessionId = kratosSession.id;
+  const mfaVerified = isMfaVerified(kratosSession);
   const accessToken = await signSessionJwt({
     userId: user.id,
     tenantId: user.tenantId,
     roles,
     sessionId,
+    mfaVerified,
   });
 
   // 5. Generate + store refresh token (SPEC-006 §4: revocable, httpOnly cookie)
@@ -131,6 +143,7 @@ export async function exchangeKratosSessionForJwt(
       tenant_id: user.tenantId,
       roles,
       sid: sessionId,
+      mfa_verified: mfaVerified,
       iat: Math.floor(Date.now() / 1000),
       exp: Math.floor(Date.now() / 1000) + 15 * 60,
     },

@@ -103,6 +103,7 @@ export type CommandName =
   | "uyap.downloadDocument"
   | "uyap.prepareSend"
   | "uyap.confirmSend"
+  | "uyap.promoteArtifact"
   | "uets.scanInbox"
   | "uets.fetchTebligat"
   | "sign.eimza"
@@ -259,6 +260,22 @@ export type UetsIngestResponse = {
   accepted: boolean;
   deadlineId?: string;
   documentId?: string;
+};
+
+export type UyapArtifactPromoteRequest = {
+  artifactId: string;
+  matterId: string;
+  originalFilename?: string;
+  mimeType?: string;
+  storageKey?: string;
+  contentSha256?: string;
+  byteSize?: number;
+};
+
+export type UyapArtifactPromoteResponse = {
+  artifactId: string;
+  documentId: string;
+  status: "promoted" | "already_promoted";
 };
 
 export type UyapJobCreateResponse = {
@@ -1373,6 +1390,94 @@ export type HolidayListResponse = {
     year: number;
     sourceRef?: string;
   }>;
+};
+
+// --- SPEC-007 §5 — Backup status ---
+
+export type BackupStatusResponse = {
+  lastBackup: {
+    occurredAt: string | null;
+    success: boolean;
+    detail: string | null;
+  };
+  lastRestoreDrill: {
+    occurredAt: string | null;
+    success: boolean;
+    detail: string | null;
+  };
+};
+
+// --- KVKK compliance (SPEC-001 §6.9, launch-blockers L6/L7) ---
+
+export type TenantExportResponse = {
+  jobId: string;
+  status: "queued";
+};
+
+export type TenantShredRequest = {
+  confirmToken?: string;
+};
+
+export type TenantShredResponse = {
+  confirmToken?: string;
+  jobId?: string;
+  status: "confirmation_required" | "queued";
+};
+
+export type RetentionResourceType =
+  | "client"
+  | "matter"
+  | "party"
+  | "court_file"
+  | "hearing"
+  | "deadline"
+  | "task"
+  | "note"
+  | "document"
+  | "ledger_entry"
+  | "audit_event"
+  | "consent_record";
+
+export type RetentionPolicyItem = {
+  id: string;
+  resourceType: RetentionResourceType;
+  retainDays: number | null;
+  action: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type RetentionPolicyListResponse = {
+  items: RetentionPolicyItem[];
+};
+
+export type RetentionPolicyCreateRequest = {
+  resourceType: RetentionResourceType;
+  retainDays?: number;
+  action?: string;
+};
+
+export type RetentionPolicyCreateResponse = RetentionPolicyItem;
+
+export type RetentionPolicyUpdateRequest = {
+  id: string;
+  retainDays?: number;
+  action?: string;
+  isActive?: boolean;
+};
+
+export type RetentionPolicyUpdateResponse = RetentionPolicyItem;
+
+export type RetentionPolicyDeleteRequest = {
+  id: string;
+};
+
+export type RetentionPolicyDeleteResponse = { deleted: true };
+
+export type RetentionRunResponse = {
+  jobId: string;
+  status: "queued";
 };
 
 export * from "./route-registry";

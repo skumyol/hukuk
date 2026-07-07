@@ -1,7 +1,16 @@
-import type { BridgeCommand, BridgeEvent, TebligatMetadata, UetsScanInboxResult } from "@hukukai/contracts";
+import type {
+  ArtifactRef,
+  BridgeCommand,
+  BridgeEvent,
+  TebligatMetadata,
+  UetsScanInboxResult,
+} from "@hukukai/contracts";
 import type { CommandHandler } from "../bridge/types";
 import { reportJobEvent } from "../bridge/pairing";
 import { releaseJob } from "../bridge/session";
+import type { LocalAuditLog } from "../audit/local-log";
+import { createPortalAutomation, type PortalActionResult } from "../portal/automation";
+import { uploadArtifactToStorage, type ArtifactBytes } from "../artifact/promotion";
 
 // SPEC-003 §8 — Command stubs
 // Implemented stubs: uyap.queryFile (read-only), uyap.prepareSend (confirmation-required),
@@ -12,12 +21,55 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const portalAutomation = createPortalAutomation();
+
+function resultToEvent(cmdId: string, jobId: string | undefined, result: PortalActionResult): BridgeEvent {
+  if (!result.ok) {
+    return {
+      type: "error",
+      id: cmdId,
+      jobId,
+      code: result.errorCode ?? "PORTAL_AUTOMATION_FAILED",
+      reason: result.reason ?? "Portal automation failed",
+      retryable: result.retryable ?? false,
+    };
+  }
+  const artifacts = Array.isArray(result.data?.artifacts)
+    ? (result.data.artifacts as ArtifactRef[])
+    : undefined;
+  return {
+    type: "result",
+    id: cmdId,
+    jobId,
+    artifacts,
+    data: result.data,
+  };
+}
+
+async function sendAndReport(
+  sessionKey: string,
+  jobId: string | undefined,
+  event: BridgeEvent,
+  sendEvent: (event: BridgeEvent) => void,
+): Promise<void> {
+  sendEvent(event);
+  if (jobId) await reportJobEvent(sessionKey, jobId, event);
+}
+
+const uyapOpenSession: CommandHandler = async (command, sendEvent) => {
+  const jobId = command.jobId;
+  const cmdId = command.id;
+
+  await sendAndReport(command.sessionKey, jobId, { type: "ack", id: cmdId, jobId }, sendEvent);
+  const result = await portalAutomation.openSession();
+  await sendAndReport(command.sessionKey, jobId, resultToEvent(cmdId, jobId, result), sendEvent);
+};
+
 const uyapQueryFile: CommandHandler = async (command, sendEvent) => {
   const jobId = command.jobId;
   const cmdId = command.id;
 
-  sendEvent({ type: "ack", id: cmdId, jobId });
-  if (jobId) await reportJobEvent(command.sessionKey, jobId, { type: "ack", id: cmdId, jobId });
+  await sendAndReport(command.sessionKey, jobId, { type: "ack", id: cmdId, jobId }, sendEvent);
 
   await delay(500);
   sendEvent({ type: "progress", id: cmdId, jobId, pct: 50, message: "Sorgulanıyor..." });
@@ -31,19 +83,26 @@ const uyapQueryFile: CommandHandler = async (command, sendEvent) => {
     });
 
   await delay(500);
-  const result: BridgeEvent = {
-    type: "result",
-    id: cmdId,
-    jobId,
-    data: {
-      esasNo: "2024/1234",
-      davaci: "Örnek Davacı",
-      davali: "Örnek Davalı",
-      safahat: [],
-    },
-  };
-  sendEvent(result);
-  if (jobId) await reportJobEvent(command.sessionKey, jobId, result);
+  const result = await portalAutomation.queryFile(command.params);
+  await sendAndReport(command.sessionKey, jobId, resultToEvent(cmdId, jobId, result), sendEvent);
+};
+
+const uyapListSafahat: CommandHandler = async (command, sendEvent) => {
+  const jobId = command.jobId;
+  const cmdId = command.id;
+
+  await sendAndReport(command.sessionKey, jobId, { type: "ack", id: cmdId, jobId }, sendEvent);
+  const result = await portalAutomation.listSafahat(command.params);
+  await sendAndReport(command.sessionKey, jobId, resultToEvent(cmdId, jobId, result), sendEvent);
+};
+
+const uyapDownloadDocument: CommandHandler = async (command, sendEvent) => {
+  const jobId = command.jobId;
+  const cmdId = command.id;
+
+  await sendAndReport(command.sessionKey, jobId, { type: "ack", id: cmdId, jobId }, sendEvent);
+  const result = await portalAutomation.downloadDocument(command.params);
+  await sendAndReport(command.sessionKey, jobId, resultToEvent(cmdId, jobId, result), sendEvent);
 };
 
 const uyapPrepareSend: CommandHandler = async (command, sendEvent) => {
@@ -53,28 +112,69 @@ const uyapPrepareSend: CommandHandler = async (command, sendEvent) => {
   sendEvent({ type: "ack", id: cmdId, jobId });
   if (jobId) await reportJobEvent(command.sessionKey, jobId, { type: "ack", id: cmdId, jobId });
 
+  const prepared = await portalAutomation.prepareSend(command.params);
+  if (!prepared.ok) {
+    await sendAndReport(command.sessionKey, jobId, resultToEvent(cmdId, jobId, prepared), sendEvent);
+    return;
+  }
+
   // Request user confirmation
   const needsConfirm: BridgeEvent = {
     type: "needs_confirmation",
     id: cmdId,
     jobId: jobId ?? "",
-    summary: "Belge gönderimi: dosya mahkemeye gönderilecek",
-    cost: { pages: 1 },
+    summary:
+      typeof prepared.data?.summary === "string"
+        ? prepared.data.summary
+        : "Belge gönderimi: dosya mahkemeye gönderilecek",
+    cost:
+      prepared.data?.cost && typeof prepared.data.cost === "object"
+        ? (prepared.data.cost as Record<string, unknown>)
+        : undefined,
   };
   sendEvent(needsConfirm);
   if (jobId) await reportJobEvent(command.sessionKey, jobId, needsConfirm);
 
-  // In a real implementation, we'd wait for uyap.confirmSend here.
-  // For the stub, we just return after a delay.
-  await delay(1000);
-  const result: BridgeEvent = {
-    type: "result",
-    id: cmdId,
-    jobId,
-    data: { status: "sent", receiptNo: "STUB-RECEIPT-001" },
-  };
-  sendEvent(result);
-  if (jobId) await reportJobEvent(command.sessionKey, jobId, result);
+  // SPEC-003 §9: prepareSend must not perform or report a UYAP-affecting send.
+  // The actual send is a separate uyap.confirmSend command after server + local confirmation.
+};
+
+const uyapConfirmSend: CommandHandler = async (command, sendEvent) => {
+  const jobId = command.jobId;
+  const cmdId = command.id;
+  const confirmationProof = command.params.confirmationProof;
+
+  sendEvent({ type: "ack", id: cmdId, jobId });
+  if (jobId) await reportJobEvent(command.sessionKey, jobId, { type: "ack", id: cmdId, jobId });
+
+  if (!jobId || typeof confirmationProof !== "string" || confirmationProof.trim().length === 0) {
+    const err: BridgeEvent = {
+      type: "error",
+      id: cmdId,
+      jobId,
+      code: "CONFIRMATION_REQUIRED",
+      reason: "uyap.confirmSend requires jobId and confirmationProof",
+      retryable: false,
+    };
+    sendEvent(err);
+    if (jobId) await reportJobEvent(command.sessionKey, jobId, err);
+    return;
+  }
+
+  await delay(500);
+  sendEvent({ type: "progress", id: cmdId, jobId, pct: 50, message: "Onay kanıtı doğrulandı, gönderim hazırlanıyor..." });
+  if (jobId)
+    await reportJobEvent(command.sessionKey, jobId, {
+      type: "progress",
+      id: cmdId,
+      jobId,
+      pct: 50,
+      message: "Onay kanıtı doğrulandı, gönderim hazırlanıyor...",
+    });
+
+  await delay(500);
+  const result = await portalAutomation.confirmSend(command.params);
+  await sendAndReport(command.sessionKey, jobId, resultToEvent(cmdId, jobId, result), sendEvent);
 };
 
 const uetsScanInbox: CommandHandler = async (command, sendEvent) => {
@@ -213,6 +313,59 @@ const uetsFetchTebligat: CommandHandler = async (command, sendEvent) => {
   if (jobId) await reportJobEvent(command.sessionKey, jobId, result);
 };
 
+const uyapPromoteArtifact: CommandHandler = async (command, sendEvent) => {
+  const jobId = command.jobId;
+  const cmdId = command.id;
+
+  sendEvent({ type: "ack", id: cmdId, jobId });
+  if (jobId) await reportJobEvent(command.sessionKey, jobId, { type: "ack", id: cmdId, jobId });
+
+  const uploadUrl = command.params.uploadUrl as string | undefined;
+  const artifactBytes = command.params.artifactBytes as unknown as ArtifactBytes | undefined;
+
+  if (!uploadUrl || !artifactBytes) {
+    const err: BridgeEvent = {
+      type: "error",
+      id: cmdId,
+      jobId,
+      code: "VALIDATION_ERROR",
+      reason: "uyap.promoteArtifact requires uploadUrl and artifactBytes",
+      retryable: false,
+    };
+    sendEvent(err);
+    if (jobId) await reportJobEvent(command.sessionKey, jobId, err);
+    return;
+  }
+
+  const result = await uploadArtifactToStorage({ uploadUrl, artifact: artifactBytes });
+
+  if (!result.ok) {
+    const err: BridgeEvent = {
+      type: "error",
+      id: cmdId,
+      jobId,
+      code: result.errorCode ?? "UPLOAD_FAILED",
+      reason: result.reason ?? "Artifact upload failed",
+      retryable: false,
+    };
+    sendEvent(err);
+    if (jobId) await reportJobEvent(command.sessionKey, jobId, err);
+    return;
+  }
+
+  const event: BridgeEvent = {
+    type: "result",
+    id: cmdId,
+    jobId,
+    data: {
+      sha256: result.sha256,
+      byteSize: result.byteSize,
+    },
+  };
+  sendEvent(event);
+  if (jobId) await reportJobEvent(command.sessionKey, jobId, event);
+};
+
 const notImplemented: CommandHandler = async (command, sendEvent) => {
   const err: BridgeEvent = {
     type: "error",
@@ -227,8 +380,13 @@ const notImplemented: CommandHandler = async (command, sendEvent) => {
 };
 
 const handlers: Record<string, CommandHandler> = {
+  "uyap.openSession": uyapOpenSession,
   "uyap.queryFile": uyapQueryFile,
+  "uyap.listSafahat": uyapListSafahat,
+  "uyap.downloadDocument": uyapDownloadDocument,
   "uyap.prepareSend": uyapPrepareSend,
+  "uyap.confirmSend": uyapConfirmSend,
+  "uyap.promoteArtifact": uyapPromoteArtifact,
   "uets.scanInbox": uetsScanInbox,
   "uets.fetchTebligat": uetsFetchTebligat,
 };
@@ -236,10 +394,29 @@ const handlers: Record<string, CommandHandler> = {
 export async function executeCommand(
   command: BridgeCommand,
   sendEvent: (event: BridgeEvent) => void,
+  options: { auditLog?: LocalAuditLog } = {},
 ): Promise<void> {
+  await options.auditLog?.append("bridge.command_received", {
+    id: command.id,
+    jobId: command.jobId,
+    name: command.name,
+    params: command.params,
+    sessionKey: command.sessionKey,
+  });
+
+  const auditedSendEvent = (event: BridgeEvent) => {
+    sendEvent(event);
+    void options.auditLog?.append("bridge.event_sent", {
+      commandId: command.id,
+      commandName: command.name,
+      jobId: command.jobId,
+      event,
+    });
+  };
+
   try {
     const handler = handlers[command.name] ?? notImplemented;
-    await handler(command, sendEvent);
+    await handler(command, auditedSendEvent);
   } catch (err) {
     const errorEvent: BridgeEvent = {
       type: "error",
@@ -249,7 +426,7 @@ export async function executeCommand(
       reason: err instanceof Error ? err.message : String(err),
       retryable: false,
     };
-    sendEvent(errorEvent);
+    auditedSendEvent(errorEvent);
     if (command.jobId) await reportJobEvent(command.sessionKey, command.jobId, errorEvent);
   } finally {
     if (command.jobId) releaseJob(command.sessionKey, command.jobId);

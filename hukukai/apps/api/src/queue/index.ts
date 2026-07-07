@@ -78,6 +78,9 @@ const kindConfigs: Partial<Record<JobKind, JobKindConfig>> = {
   export: { maxAttempts: 3, concurrency: 1 },
   backup: { maxAttempts: 2, concurrency: 1 },
   holiday_sync: { maxAttempts: 3, concurrency: 1 },
+  tenant_export: { maxAttempts: 2, concurrency: 1, leaseTimeoutMs: 10 * 60 * 1000 },
+  tenant_shred: { maxAttempts: 1, concurrency: 1, leaseTimeoutMs: 30 * 60 * 1000 },
+  retention_sweep: { maxAttempts: 2, concurrency: 1, leaseTimeoutMs: 10 * 60 * 1000 },
 };
 
 export function getKindConfig(kind: string): JobKindConfig {

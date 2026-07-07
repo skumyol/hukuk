@@ -20,6 +20,7 @@ import type {
   TemplateUpdateResponse,
   TemplateItem,
 } from "@hukukai/contracts";
+import { validateTemplateActivationGate } from "@hukukai/contracts";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { schema, type Tx, withTenantContext } from "../../db";
 import { writeAuditEvent } from "../audit/writer";
@@ -43,6 +44,11 @@ function notFound(resource: string): ApiErrorException {
 
 function validation(message: string, fields?: string[]): ApiErrorException {
   return new ApiErrorException(ErrorCodes.VALIDATION_ERROR, message, { fields }, 422);
+}
+
+function coerceReviewedAt(value: string | undefined, fallback: Date | null): Date | null {
+  if (value) return new Date(value);
+  return fallback;
 }
 
 function rowToItem(row: TemplateRow): TemplateItem {
@@ -178,6 +184,22 @@ export async function updateTemplate(
       throw validation("System templates cannot be modified. Use template.clone to create a tenant copy.");
     }
 
+    const nextStatus = input.status ?? existing.status;
+    const reviewStatusRequested = nextStatus === "lawyer_reviewed" || nextStatus === "active";
+    const nextLawyerReviewed =
+      input.lawyerReviewed ?? (existing.lawyerReviewed || reviewStatusRequested);
+    const nextReviewingLawyer = input.reviewingLawyer ?? existing.reviewingLawyer;
+    const gateErrors = validateTemplateActivationGate({
+      name: input.name ?? existing.name,
+      tenantId: existing.tenantId,
+      status: nextStatus,
+      lawyerReviewed: nextLawyerReviewed,
+      reviewingLawyer: nextReviewingLawyer as Record<string, unknown> | null,
+    });
+    if (gateErrors.length > 0) {
+      throw validation("Template legal activation gate failed", gateErrors);
+    }
+
     // Deactivate old version
     await tx
       .update(schema.documentTemplate)
@@ -196,12 +218,12 @@ export async function updateTemplate(
         jurisdiction: input.jurisdiction ?? existing.jurisdiction,
         version: existing.version + 1,
         isActive: input.isActive ?? true,
-        lawyerReviewed: existing.lawyerReviewed,
+        lawyerReviewed: nextLawyerReviewed,
         riskLevel: input.riskLevel ?? existing.riskLevel,
         schema: input.schema ?? existing.schema,
-        status: input.status ?? existing.status,
-        reviewingLawyer: existing.reviewingLawyer,
-        reviewedAt: existing.reviewedAt,
+        status: nextStatus,
+        reviewingLawyer: nextReviewingLawyer,
+        reviewedAt: coerceReviewedAt(input.reviewedAt, existing.reviewedAt),
       })
       .returning();
 

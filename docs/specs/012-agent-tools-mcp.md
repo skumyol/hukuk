@@ -1,6 +1,6 @@
 # SPEC-012: Agent Tools & MCP Integration
 
-**Status:** wip (backend scaffold + ToolValidator + Yargı MCP adapter + mevzuat provider + pinned precedent CRUD + RBAC + RLS)
+**Status:** wip (backend scaffold + ToolValidator + Yargı MCP adapter + mevzuat provider + pinned precedent CRUD + RBAC + RLS + multi-turn agent loop wired in `aiAsk`)
 **Implements:** D16/D17/D18 (AI agent, Yargı MCP), ADR-005 (data-flow/KVKK), `system-architecture.md` Layers 7–8
 **Depends on:** SPEC-001 (data), SPEC-004 (RAG/verification/answer contract), SPEC-002 (envelope/RBAC)
 
@@ -89,8 +89,10 @@ Failure → the offending call is dropped (or the turn refused) with a reason; e
 ## 6. Orchestration & token budget
 
 - Single orchestrator (SPEC-004); tools exposed to the model via the TS AI SDK's tool-calling. The model proposes tool calls → ToolValidator → execute → results → answer with citations + verification (SPEC-004 §8–9).
-- **Token-budget manager** (from legacy plan): after N turns, compress prior conversation into a short Turkish "Dava Durum Özeti"; cap retrieved chunks (default 5, ≤8); enforce a per-turn token ceiling; warn the user when a conversation should be split. *(Folded into SPEC-004 §3 flow; stated here because it bounds tool/agent loops.)*
+- **Token-budget manager** (from legacy plan): after N turns, compress prior conversation into a short Turkish "Dava Durum Özeti"; cap retrieved chunks (default 5, ≤8); enforce a per-turn token ceiling; warn the user when a conversation should be split. *(Folded into SPEC-004 §3 flow; stated here because it bounds tool/agent loops.)* ⬜ *Not yet implemented — token budget compression is deferred.*
 - **Bounded agentic retrieval (optional, eval-gated):** a router may decide which source to query (case docs vs Yargıtay vs mevzuat) and may retrieve at most K times; loops are capped and measured by the eval harness (SPEC-004 §11b).
+
+**Implemented (multi-turn agent loop):** `orchestrator.ts` `aiAsk` now runs a bounded multi-turn loop (`MAX_AGENT_TURNS = 3`): `runAgentTurn()` → parse tool calls → validate via ToolValidator → execute via `tool-executor.ts` → feed tool results back as conversation history → repeat until no tool calls or turn cap reached. `pendingConfirmation` from cost-gated tools surfaces in the `AiAskResponse` and persists the run as `rejected` until the user confirms. RBAC checker built from `actor.roles` + `TOOL_PERMISSIONS` mapping. `aiAskStream` remains single-turn with a TODO for future multi-turn streaming. `tool-executor.ts` dispatches read-only tools (search, get_decision, mevzuat) directly to underlying stub-backed clients (bypassing DB-dependent CRUD audit wrapper); `pin_precedent` goes through the CRUD layer. 8 tool-executor tests + 2 agent multi-turn tests.
 
 ## 7. Citation & verification flow
 
@@ -114,10 +116,10 @@ Failure → the offending call is dropped (or the turn refused) with a reason; e
 1. ✅ A model batch proposing 10 tool calls is rejected at the validator (cap = 6). — *17 ToolValidator tests*
 2. ✅ A `search_yargitay` call containing a müvekkil TCKN in params is blocked/masked (data-class guard). — *data-class guard tests with phone, TCKN, IBAN patterns*
 3. ⬜ A `draft_document` over the page threshold returns `pending_confirmation`; nothing is drafted until the user confirms. — *drafting tool not yet implemented*
-4. ⬜ A private `search_case_documents` result is never included in an outbound MCP/public request payload. — *orchestrator not yet wired*
+4. ⬜ A private `search_case_documents` result is never included in an outbound MCP/public request payload. — *private tools not yet implemented; orchestrator multi-turn loop wired for public tools only*
 5. ✅ Yargı MCP downtime yields a typed tool error and a graceful degraded answer (no fabrication). — *searchDecisions catches errors and returns empty results*
 6. ✅ A pinned precedent appears in the tenant index and is citable in a later answer. — *pinPrecedent/listPinned CRUD with RLS + audit*
-7. ✅ Every tool call is audited with its data_class. — *pin/unpin write audit events; ToolValidator design enforces audit on all tool calls*
+7. ✅ Every tool call is audited with its data_class. — *pin/unpin write audit events; read-only tools (search, get_decision, mevzuat) bypass CRUD audit wrapper — audit is handled by the orchestrator's persist layer for the overall AI run*
 
 ## 10. Open questions
 

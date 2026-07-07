@@ -30,6 +30,7 @@ Her override gerekçe, dayanak, kullanıcı, zaman ve önce/sonra sonucu ile aud
 - Hafta/ay/yıl sürelerinde karşılık gelen gün kuralı uygulanır.
 - Resmi tatiller ve hafta sonları süreye dahildir; son gün resmi tatile veya hafta sonuna denk gelirse ilk iş günü mesai sonunda biter.
 - Adli tatil global pause olarak kodlanmaz. HMK, İYUK, CMK ve İİK ayrı politika alanlarıyla modellenir.
+- İYUK süreleri adli yargı dilekçe/cevap/itiraz sürelerinden ayrı ele alınır. İYUK m.8 yaklaşımına göre süreler kural olarak tebliğ, yayın veya ilan tarihini izleyen günden itibaren işlemeye başlar; özel kanun istisnaları ve İYUK 10/11 süreçleri ayrıca modellenir.
 - CMK istinaf/temyiz için 1 Haziran 2024 sonrası ana kural "gerekçeli kararın tebliğinden itibaren 2 hafta" yönündedir; eski dosyalar için eski kural versiyonu korunur.
 
 ---
@@ -85,6 +86,23 @@ Bu tablo **seed edilebilir taslak** olarak kullanılabilir, fakat tüm satırlar
 | İİK | `odeme_emrine_itiraz` | 7 gün | ödeme emri tebliği | `icra_special` | İİK m.62 | HMK adli tatil otomatik uygulanmaz. |
 | İİK | `itirazin_iptali` | 1 yıl | itirazın alacaklıya tebliği/öğrenme | ayrı değerlendirme | İİK m.67 | Başlangıç event'i fixture ile netleştirilmeli. |
 | İİK | `istihkak_iddia` | 7 gün | öğrenme/tutanak/tebliğ | `icra_special` | İİK m.96 | Ayrı test senaryosu şart. |
+
+### İYUK / idari yargı özel alanları
+
+İdari yargı hesapları için sistem dava açma süresini hesaplarken şu alanları zorunlu istemelidir:
+
+- işlem türü
+- tebliğ / yazılı bildirim tarihi
+- yayın veya ilan tarihi, varsa
+- dava türü: iptal davası, tam yargı davası, vergi davası vb.
+- görevli mahkeme: idare mahkemesi, vergi mahkemesi, Danıştay
+- özel kanunda farklı süre olup olmadığı
+- zorunlu veya ihtiyari idari başvuru yapılıp yapılmadığı
+- İYUK 10 veya İYUK 11 süreci bulunup bulunmadığı
+- zımni ret tarihi, varsa
+- yürütmenin durdurulması talebi olup olmadığı
+
+İdari yargı şablonları filing-ready export için daha sıkı gate kullanır: tebliğ/ilan trigger'ı, özel süre kontrolü, görevli mahkeme ve idari başvuru durumu girilmeden çıktı verilmez.
 
 ## 3. İcra hukuku özel durumları (ikincil — sonra)
 1. **İcra/takip tatili** diye ayrı bir kavram var mı, süreleri nasıl etkiler?

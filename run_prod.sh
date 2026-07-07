@@ -32,8 +32,16 @@ case "${1:-start}" in
     MIGRATION_DATABASE_URL="${MIGRATION_DATABASE_URL:-postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai}" bun run db:migrate
     DATABASE_URL="${DATABASE_URL:-postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai}" bun run db:lint
     ;;
+  backup)
+    echo "[prod] running manual backup…"
+    bash scripts/backup.sh
+    ;;
+  restore-drill)
+    echo "[prod] running restore drill…"
+    bash scripts/restore-drill.sh
+    ;;
   *)
-    echo "Usage: $0 {start|stop|restart|logs [service]|migrate|--check}"
+    echo "Usage: $0 {start|stop|restart|logs [service]|migrate|backup|restore-drill|--check}"
     exit 1
     ;;
 esac

@@ -791,3 +791,53 @@ export const uetsIngestRequestSchema = z.object({
   pdfSha256: z.string().length(64),
   pdfByteSize: z.number().int().positive(),
 });
+
+export const uyapArtifactPromoteRequestSchema = z.object({
+  artifactId: uuidSchema,
+  matterId: uuidSchema,
+  originalFilename: z.string().min(1).optional(),
+  mimeType: z.string().min(1).optional(),
+  storageKey: z.string().min(1).optional(),
+  contentSha256: z.string().length(64).optional(),
+  byteSize: z.number().int().positive().optional(),
+});
+
+// SPEC-007 §5 — Backup status (no request body, GET only)
+
+// KVKK compliance — tenant export/shred
+export const tenantShredRequestSchema = z.object({
+  confirmToken: z.string().min(1).optional(),
+});
+
+// KVKK compliance — retention policy CRUD
+const retentionResourceTypeEnum = z.enum([
+  "client",
+  "matter",
+  "party",
+  "court_file",
+  "hearing",
+  "deadline",
+  "task",
+  "note",
+  "document",
+  "ledger_entry",
+  "audit_event",
+  "consent_record",
+]);
+
+export const retentionPolicyCreateRequestSchema = z.object({
+  resourceType: retentionResourceTypeEnum,
+  retainDays: z.number().int().min(1).max(3650).optional(),
+  action: z.enum(["archive", "hard_delete"]).optional(),
+});
+
+export const retentionPolicyUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  retainDays: z.number().int().min(1).max(3650).optional(),
+  action: z.enum(["archive", "hard_delete"]).optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const retentionPolicyDeleteRequestSchema = z.object({
+  id: uuidSchema,
+});

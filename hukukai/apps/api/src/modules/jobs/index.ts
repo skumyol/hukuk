@@ -5,5 +5,5 @@ export const jobsModule: ApiModuleDescriptor = {
   specs: ["SPEC-008"],
   summary:
     "Graphile Worker queue adapter, business job rows, retries, dead letters, replay, and stuck-job handling.",
-  status: "scaffold",
+  status: "active",
 };

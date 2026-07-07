@@ -48,7 +48,7 @@ import {
   saveImportProfile,
 } from "./modules/import/crud";
 import { cancelJobAction, confirmJobAction, getJob, listJobs } from "./modules/jobs/crud";
-import { createUyapJob, listUyapJobs } from "./modules/uyap/crud";
+import { createUyapJob, listUyapJobs, promoteUyapArtifact } from "./modules/uyap/crud";
 import { handleJobEvent } from "./modules/uyap/job-events";
 import { handleUetsIngest } from "./modules/uyap/uets-ingest";
 import {
@@ -59,6 +59,16 @@ import {
 } from "./modules/uyap/pairing";
 import { withTenantContext } from "./db";
 import { writeAuditEvent } from "./modules/audit/writer";
+import {
+  createRetentionPolicy,
+  deleteRetentionPolicy,
+  listRetentionPolicies,
+  runRetentionSweep,
+  tenantExport,
+  tenantShred,
+  updateRetentionPolicy,
+} from "./modules/compliance/crud";
+import { getBackupStatus } from "./workers/backup";
 import {
   addCourtFile,
   addDeadline,
@@ -1026,6 +1036,44 @@ export const routes: RouteDef[] = [
       );
     },
   },
+  {
+    method: "POST",
+    pattern: /^\/api\/uyap\.artifact\.promote$/,
+    permission: "document:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | {
+            artifactId?: string;
+            matterId?: string;
+            originalFilename?: string;
+            mimeType?: string;
+            storageKey?: string;
+            contentSha256?: string;
+            byteSize?: number;
+          }
+        | undefined;
+
+      if (!body?.artifactId || !body?.matterId) {
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "artifactId and matterId required"),
+          { status: 422 },
+        );
+      }
+
+      const result = await promoteUyapArtifact(actor, {
+        artifactId: body.artifactId,
+        matterId: body.matterId,
+        originalFilename: body.originalFilename,
+        mimeType: body.mimeType,
+        storageKey: body.storageKey,
+        contentSha256: body.contentSha256,
+        byteSize: body.byteSize,
+      });
+
+      return Response.json(success(result));
+    },
+  },
   // SPEC-003 §10 — UETS ingestion (helper → API, sessionKey auth)
   {
     method: "POST",
@@ -1837,6 +1885,119 @@ export const routes: RouteDef[] = [
           }),
         ),
       );
+    },
+  },
+  // SPEC-007 §5 — Backup status (admin-only)
+  {
+    method: "GET",
+    pattern: /^\/api\/backup\.status$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async () => {
+      return Response.json(success(await getBackupStatus()));
+    },
+  },
+  // KVKK compliance — tenant export (admin-only)
+  {
+    method: "POST",
+    pattern: /^\/api\/tenant\.export$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(success(await tenantExport(actor)));
+    },
+  },
+  // KVKK compliance — tenant crypto-shred (admin-only, two-step confirmation)
+  {
+    method: "POST",
+    pattern: /^\/api\/tenant\.shred$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { confirmToken?: string }
+        | undefined;
+      return Response.json(success(await tenantShred(actor, body?.confirmToken)));
+    },
+  },
+  // KVKK compliance — retention policy CRUD (admin-only)
+  {
+    method: "GET",
+    pattern: /^\/api\/retention\.policy\.list$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(success(await listRetentionPolicies(actor)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/retention\.policy\.create$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { resourceType?: string; retainDays?: number; action?: string }
+        | undefined;
+      if (!body?.resourceType) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "resourceType required"), { status: 422 });
+      }
+      return Response.json(
+        success(
+          await createRetentionPolicy(actor, {
+            resourceType: body.resourceType as never,
+            retainDays: body.retainDays,
+            action: body.action,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/retention\.policy\.update$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { id?: string; retainDays?: number; action?: string; isActive?: boolean }
+        | undefined;
+      if (!body?.id) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      }
+      return Response.json(
+        success(
+          await updateRetentionPolicy(actor, {
+            id: body.id,
+            retainDays: body.retainDays,
+            action: body.action,
+            isActive: body.isActive,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/retention\.policy\.delete$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { id?: string }
+        | undefined;
+      if (!body?.id) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      }
+      return Response.json(success(await deleteRetentionPolicy(actor, body.id)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/retention\.run$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(success(await runRetentionSweep(actor)));
     },
   },
 ];

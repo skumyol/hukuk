@@ -52,6 +52,7 @@ export type JwtClaims = {
   tenant_id: string;
   roles: string[];
   sid: string; // session id
+  mfa_verified: boolean;
   iat: number;
   exp: number;
 };
@@ -61,6 +62,7 @@ export async function signSessionJwt(params: {
   tenantId: string;
   roles: string[];
   sessionId: string;
+  mfaVerified?: boolean;
   ttlSeconds?: number;
 }): Promise<string> {
   const { privateKey } = await getKeys();
@@ -71,6 +73,7 @@ export async function signSessionJwt(params: {
     tenant_id: params.tenantId,
     roles: params.roles,
     sid: params.sessionId,
+    mfa_verified: params.mfaVerified ?? false,
   })
     .setProtectedHeader({ alg: ALG, kid: KID })
     .setIssuedAt()
@@ -90,6 +93,7 @@ export async function verifySessionJwt(token: string): Promise<JwtClaims> {
     tenant_id: payload.tenant_id as string,
     roles: payload.roles as string[],
     sid: payload.sid as string,
+    mfa_verified: Boolean(payload.mfa_verified),
     iat: payload.iat as number,
     exp: payload.exp as number,
   };

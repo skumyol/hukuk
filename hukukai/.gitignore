@@ -18,6 +18,12 @@ __pycache__/
 .env.*
 !.env.example
 
+# SOPS secrets (SPEC-007 §3) — only secrets.example.yaml is committed
+secrets.yaml
+secrets.enc.yaml
+*.age
+age.key
+
 # Local data
 .hukukai/
 *.db

@@ -14,12 +14,18 @@ export type KratosIdentity = {
   metadata_public?: Record<string, unknown>;
 };
 
+export type KratosAuthMethod = {
+  method: "password" | "totp" | "webauthn" | "oidc" | "lookup_secret";
+  completed_at: string;
+};
+
 export type KratosSession = {
   id: string;
   identity: KratosIdentity;
   active: boolean;
   expires_at: string;
   authenticated_at: string;
+  authentication_methods?: KratosAuthMethod[];
 };
 
 async function kratosFetch(path: string, init?: RequestInit, admin = true) {

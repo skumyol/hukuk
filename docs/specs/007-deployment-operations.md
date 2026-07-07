@@ -1,6 +1,6 @@
 # SPEC-007: Deployment & Operations
 
-**Status:** draft
+**Status:** wip
 **Implements:** D1/D2/D10/D20/D21/D22/D28, `system-architecture.md` Layers 0 & 10
 **Depends on:** SPEC-001 (DB), SPEC-006 (Kratos)
 
@@ -61,6 +61,7 @@ Prod entrypoint: `run_prod.sh` (repo root) manages the prod Docker stack (`start
 - **Object storage (blobs):** versioning + lifecycle; periodic replication off-VPS.
 - **Secrets/keys:** recovery procedure documented (losing the age key or per-tenant data keys = unrecoverable data; treat as P0).
 - **Restore drill:** a scheduled, **tested restore** into a scratch environment (an untested backup is not a backup). On a single-node MVP, backups are the primary safety net — uptime expectations are set accordingly.
+- **Implementation status:** `scripts/backup.sh` (pg_dump + S3 upload + 7-day local retention) and `scripts/restore-drill.sh` (scratch DB restore + table/row/RLS/extension verification) implemented. Graphile Worker tasks (`workers/backup.ts`) shell out to scripts, capture exit code + stdout/stderr, and write system-level audit events (`system.backup`, `system.restore_drill`) with `tenant_id=null`. `backup.status` admin API endpoint (`GET /api/backup.status`) queries last backup/drill timestamps + results from audit events. `run_prod.sh backup` + `restore-drill` subcommands for manual triggering. Cron scheduling via Graphile Worker: daily 02:00 backup, weekly Sun 04:00 restore drill. KVKK compliance module (`modules/compliance/`) provides `tenant.export` (portability), `tenant.shred` (two-step crypto-shred with legal-hold check), `retention.policy.*` CRUD, and `retention.run` (sweep worker, daily 03:00 cron). Migration 0008 adds `tenant_export`, `tenant_shred`, `retention_sweep` to `job_kind` enum. 20 tests passing.
 
 ## 6. VPS hardening
 
@@ -73,6 +74,7 @@ Prod entrypoint: `run_prod.sh` (repo root) manages the prod Docker stack (`start
 - `health.ping` (liveness) + `health.check` (readiness: DB, object store, Kratos, queue reachable) — structured `HealthStatus`.
 - Compose healthchecks gate startup order (DB → migrate → api/worker).
 - OpenTelemetry traces/metrics → collector; **Sentry** for errors; structured logs with `tenant_id`/`request_id`, **never PII in logs**. Audit stream is separate + immutable (SPEC-001 §6.9).
+- **Implementation status:** `otel.ts` module is implemented — `initObservability()` configures `DiagConsoleLogger` (INFO in dev, WARN in prod), lazy-imports NodeSDK with OTLP trace/metric exporters (BatchSpanProcessor, PeriodicExportingMetricReader at 30s interval), resource attributes (service name/version/namespace/deployment env), and Sentry init with PII scrubbing (`beforeSend` deletes request headers/cookies/data, redacts extra fields matching token/password/secret/key/auth patterns, ignores ECONNRESET/ECONNREFUSED/ETIMEDOUT/UND_ERR_SOCKET). Tracer helpers: `getTracer()`, `startSpan()`, `withSpan()` (sync + Promise), `withSpanAsync()`. Env-gated: dev=console spans, prod=OTLP endpoint via `OTEL_EXPORTER_OTLP_ENDPOINT`. Sentry gated by `SENTRY_DSN`/`sentryDsn` config.
 
 ## 8. CI/CD (D21)
 
@@ -90,7 +92,7 @@ Prod entrypoint: `run_prod.sh` (repo root) manages the prod Docker stack (`start
 1. `docker compose up` on a clean VPS yields a working stack (web, api, worker, db, pgbouncer, kratos, object store, caddy/TLS).
 2. No secret is present in plaintext in the repo or image layers; SOPS-decrypt happens only on host.
 3. DB and Kratos are unreachable from the public internet; only 80/443 are open.
-4. A scheduled backup runs and a **restore into a scratch env reproduces the data**.
+4. A scheduled backup runs and a **restore into a scratch env reproduces the data**. ✅ (backup + restore-drill workers with audit events, `backup.status` endpoint, cron scheduling implemented)
 5. CI fails on a tenant-isolation, contract-parity, RLS-coverage, or AI-eval regression.
 6. Exceeding a per-tenant AI rate limit returns `RATE_LIMITED`.
 7. A signed helper update applies; a corrupted/altered artifact is rejected; a failed update rolls back.
