@@ -1,3 +1,5 @@
+import { securitySelfCheck } from "./security";
+
 export const bridgeSecurityRequirements = {
   bindHost: "127.0.0.1",
   pairingTokenTtlSeconds: 60,
@@ -6,5 +8,8 @@ export const bridgeSecurityRequirements = {
   requiresSessionKeyPerMessage: true,
   rejectsTokenReplay: true,
   spec: "SPEC-003",
-  status: "scaffold",
+  status: "wip" as const,
 } as const;
+
+export { startBridgeServer, buildInfoResponse, getHelperStatus } from "./server";
+export { securitySelfCheck };

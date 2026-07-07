@@ -11,7 +11,7 @@ export const helperCapabilities: NativeHelperCapability[] = [
 ];
 
 export const helperCapabilityStatus = {
-  status: "stub",
+  status: "unpaired",
   reason:
-    "SPEC-003 pairing, Origin/Host validation, sessionKey, and command execution are not implemented yet.",
+    "SPEC-003 bridge server, pairing handshake, and security checks are implemented. Command handlers are stubs.",
 } as const;
