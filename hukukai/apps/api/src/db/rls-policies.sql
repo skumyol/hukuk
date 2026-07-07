@@ -274,6 +274,17 @@ CREATE POLICY deadline_override_tenant_isolation ON deadline_override
 -- §6.13 Global reference tables — NO RLS (court_catalog, mevzuat_cache)
 -- These are public reference data with no tenant_id column.
 
+-- §6.16 Document templates (SPEC-014)
+-- System templates (tenant_id IS NULL) are readable by all tenants.
+-- Tenant templates are scoped to the owning tenant.
+-- INSERT/UPDATE only allowed for tenant's own templates (system templates are read-only via RLS).
+ALTER TABLE document_template ENABLE ROW LEVEL SECURITY;
+ALTER TABLE document_template FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS document_template_tenant_isolation ON document_template;
+CREATE POLICY document_template_tenant_isolation ON document_template
+  USING (tenant_id IS NULL OR tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+
 -- §6.6 Documents & citations (SPEC-005)
 ALTER TABLE document ENABLE ROW LEVEL SECURITY;
 ALTER TABLE document FORCE ROW LEVEL SECURITY;

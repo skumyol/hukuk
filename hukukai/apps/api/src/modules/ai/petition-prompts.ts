@@ -10,7 +10,7 @@ import type { TemplateVariable } from "./template-render";
 
 export type RiskLevel = "low" | "medium" | "high";
 
-// --- Template schema (from SPEC-014 §3, will be DB columns when unblocked) ---
+// --- Template schema (from SPEC-014 §3, stored in document_template.schema JSONB) ---
 
 export type TemplateSchema = {
   sections?: Array<{

@@ -57,6 +57,11 @@ function rowToItem(row: TemplateRow): TemplateItem {
     version: row.version,
     isActive: row.isActive,
     lawyerReviewed: row.lawyerReviewed,
+    riskLevel: row.riskLevel,
+    schema: (row.schema as Record<string, unknown>) ?? undefined,
+    status: row.status,
+    reviewingLawyer: (row.reviewingLawyer as Record<string, unknown>) ?? undefined,
+    reviewedAt: row.reviewedAt?.toISOString() ?? undefined,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -78,6 +83,8 @@ export async function listTemplates(
       sql`${schema.documentTemplate.tenantId} IS NULL OR ${schema.documentTemplate.tenantId} = current_setting('app.current_tenant')::uuid`,
       category ? eq(schema.documentTemplate.category, category) : undefined,
       isActive !== undefined ? eq(schema.documentTemplate.isActive, isActive) : undefined,
+      input.status ? eq(schema.documentTemplate.status, input.status) : undefined,
+      input.riskLevel ? eq(schema.documentTemplate.riskLevel, input.riskLevel) : undefined,
     ].filter(Boolean);
 
     const rows = await tx
@@ -134,6 +141,9 @@ export async function createTemplate(
         version: 1,
         isActive: true,
         lawyerReviewed: false,
+        riskLevel: input.riskLevel ?? "high",
+        schema: input.schema ?? {},
+        status: "draft_internal",
       })
       .returning();
 
@@ -187,6 +197,11 @@ export async function updateTemplate(
         version: existing.version + 1,
         isActive: input.isActive ?? true,
         lawyerReviewed: existing.lawyerReviewed,
+        riskLevel: input.riskLevel ?? existing.riskLevel,
+        schema: input.schema ?? existing.schema,
+        status: input.status ?? existing.status,
+        reviewingLawyer: existing.reviewingLawyer,
+        reviewedAt: existing.reviewedAt,
       })
       .returning();
 
@@ -229,6 +244,11 @@ export async function cloneTemplate(
         version: 1,
         isActive: true,
         lawyerReviewed: false, // Clone starts as unreviewed
+        riskLevel: source.riskLevel,
+        schema: source.schema,
+        status: "draft_internal", // Clone resets to draft
+        reviewingLawyer: null,
+        reviewedAt: null,
       })
       .returning();
 
