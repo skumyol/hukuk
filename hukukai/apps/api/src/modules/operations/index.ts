@@ -4,6 +4,6 @@ export const operationsModule: ApiModuleDescriptor = {
   name: "operations",
   specs: ["SPEC-007"],
   summary:
-    "Deployment readiness hooks, health checks, rate-limit integration, backup/restore evidence, and ops runbooks.",
-  status: "scaffold",
+    "Deployment readiness hooks, health check readiness probe (DB + Kratos + Graphile queue), per-tenant rate limiting, backup/restore scripts, and ops runbooks.",
+  status: "wip",
 };

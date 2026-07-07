@@ -1,0 +1,129 @@
+# HukukAI — Staging Docker Compose
+# SPEC-007 §2 — Staging strategy: same Compose file as prod, different env/secrets,
+# separate VPS (cheaper). Same images, same migrations, smaller resources.
+#
+# Usage: docker compose -f docker-compose.staging.yml up -d
+#
+# Differences from prod:
+#   - Smaller PgBouncer pool (DEFAULT_POOL_SIZE=10)
+#   - Staging domain (staging.hukukai.com)
+#   - Separate S3 bucket for blobs/backups
+#   - No production data — seeded with test fixtures only
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hukukai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-hukukai}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hukukai} -d ${POSTGRES_DB:-hukukai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_USER: ${POSTGRES_USER:-hukukai}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      AUTH_TYPE: plain
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 50
+      DEFAULT_POOL_SIZE: 10
+    ports:
+      - "127.0.0.1:6432:6432"
+    volumes:
+      - ./docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U hukukai_app"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kratos-migrate:
+    image: oryd/kratos:v1.3.0
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DSN: ${KRATOS_DSN:?Set KRATOS_DSN in .env}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://staging.hukukai.com}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://staging.hukukai.com}
+      ADMIN_BASE_URL: ${ADMIN_BASE_URL:-http://localhost:4434}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-staging.hukukai.com}
+      SMTP_CONNECTION_URI: ${SMTP_CONNECTION_URI:?Set SMTP_CONNECTION_URI in .env}
+    volumes:
+      - ./docker/kratos/kratos.prod.yml:/etc/config/kratos/kratos.yml:ro
+      - ./docker/kratos/identity.schema.json:/etc/config/kratos/identity.schema.json:ro
+    command: -c /etc/config/kratos/kratos.yml migrate sql -e --yes
+
+  kratos:
+    image: oryd/kratos:v1.3.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kratos-migrate:
+        condition: service_completed_successfully
+    environment:
+      DSN: ${KRATOS_DSN:?Set KRATOS_DSN in .env}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://staging.hukukai.com}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://staging.hukukai.com}
+      ADMIN_BASE_URL: ${ADMIN_BASE_URL:-http://localhost:4434}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-staging.hukukai.com}
+      SMTP_CONNECTION_URI: ${SMTP_CONNECTION_URI:?Set SMTP_CONNECTION_URI in .env}
+    ports:
+      - "127.0.0.1:4433:4433"
+      - "127.0.0.1:4434:4434"
+    volumes:
+      - ./docker/kratos/kratos.prod.yml:/etc/config/kratos/kratos.yml:ro
+      - ./docker/kratos/identity.schema.json:/etc/config/kratos/identity.schema.json:ro
+    command: serve -c /etc/config/kratos/kratos.yml
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:4434/admin/health/alive"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      kratos:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-staging.hukukai.com}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://staging.hukukai.com}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:2019/config/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

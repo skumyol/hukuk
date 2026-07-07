@@ -1,0 +1,25 @@
+# HukukAI — Cron template for backups and restore drill
+# SPEC-007 §5 (D22)
+#
+# Install: crontab hukukai/scripts/backup.cron
+# Adjust paths to match your deployment location.
+#
+# Environment variables must be available to cron. Either:
+#   1. Source .env in the cron command, or
+#   2. Set them in /etc/environment, or
+#   3. Use a wrapper script that loads .env first
+
+# ─── Daily backup at 02:00 ───
+# Creates compressed pg_dump of app + Kratos DBs, uploads to S3 if configured,
+# prunes local backups older than 7 days.
+0 2 * * * cd /opt/hukukai && . .env && ./scripts/backup.sh >> /var/log/hukukai-backup.log 2>&1
+
+# ─── Weekly restore drill at 04:00 on Sundays ───
+# Restores latest backup into a scratch DB, verifies tables/rows/RLS/extensions,
+# drops scratch DB. An untested backup is not a backup.
+0 4 * * 0 cd /opt/hukukai && . .env && ./scripts/restore-drill.sh >> /var/log/hukukai-restore-drill.log 2>&1
+
+# ─── Health check every 5 minutes (optional) ───
+# Logs health status. Pair with an external uptime monitor (UptimeRobot, Better Stack)
+# for alerting.
+*/5 * * * * curl -sf http://localhost:4000/api/health.check >> /var/log/hukukai-health.log 2>&1

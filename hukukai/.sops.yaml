@@ -1,0 +1,24 @@
+# SOPS configuration — SPEC-007 §3 (D10)
+# Secrets are encrypted with age (X25519). The age private key is held by ops,
+# never committed to the repo. Install sops + age to use:
+#
+#   brew install sops age
+#
+# Generate an age key pair:
+#   age-keygen -o age.key            # private key — store outside repo (e.g. 1Password)
+#   age-keygen -y age.key            # prints the public key — put it below
+#
+# Encrypt:
+#   sops --encrypt secrets.example.yaml > secrets.enc.yaml
+#
+# Decrypt at deploy time (see scripts/secrets-decrypt.sh):
+#   SOPS_AGE_KEY_FILE=age.key sops --decrypt secrets.enc.yaml > .env
+#
+# Edit encrypted file in-place:
+#   SOPS_AGE_KEY_FILE=age.key sops secrets.enc.yaml
+
+creation_rules:
+  # Encrypt all secret files with the age key below.
+  # Replace with your actual age public key (starts with age1...).
+  - path_regex: secrets.*\.yaml$
+    age: "age1REPLACE_WITH_YOUR_PUBLIC_KEY"

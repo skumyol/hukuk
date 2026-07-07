@@ -1,0 +1,131 @@
+# HukukAI — Caddy reverse proxy (SPEC-007 §4, D28)
+#
+# Caddy terminates TLS (auto-renew via Let's Encrypt), sets security headers,
+# routes traffic, and applies coarse per-IP rate limiting.
+#
+# Usage:
+#   caddy run --config docker/caddy/Caddyfile
+#
+# Or via Docker (add to docker-compose.prod.yml):
+#   caddy:
+#     image: caddy:2
+#     restart: unless-stopped
+#     ports:
+#       - "80:80"
+#       - "443:443"
+#     volumes:
+#       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+#       - caddy_data:/data
+#       - caddy_config:/config
+#     environment:
+#       WEB_ORIGIN: "${WEB_ORIGIN:-https://hukukai.com}"
+#
+# Replace {$DOMAIN} with your domain or set DOMAIN env var.
+
+{$DOMAIN} {
+	# ─── Security headers ───
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		# CORS for API (adjust origin for production)
+		Access-Control-Allow-Origin "{$WEB_ORIGIN}"
+		Access-Control-Allow-Methods "GET, POST, OPTIONS"
+		Access-Control-Allow-Headers "Authorization, Content-Type"
+		Access-Control-Max-Age "3600"
+	}
+
+	# ─── Coarse rate limiting (per-IP) ───
+	# Login endpoint: 10 req/min per IP
+	@api/auth.login {
+		path /api/auth.login
+	}
+	rate_limit @api/auth.login {
+		zone auth_login {
+			key {remote_host}
+			events 10
+			window 1m
+		}
+	}
+
+	# AI endpoints: 30 req/min per IP
+	@api/ai {
+		path /api/ai.* /api/ai.ask.stream
+	}
+	rate_limit @api/ai {
+		zone ai_orchestration {
+			key {remote_host}
+			events 30
+			window 1m
+		}
+	}
+
+	# Upload endpoints: 20 req/min per IP
+	@api/upload {
+		path /api/document.requestUpload /api/document.commitUpload /api/document.batchImport /api/document.batchCommit
+	}
+	rate_limit @api/upload {
+		zone uploads {
+			key {remote_host}
+			events 20
+			window 1m
+		}
+	}
+
+	# General API: 120 req/min per IP
+	@api {
+		path /api/*
+	}
+	rate_limit @api {
+		zone api_general {
+			key {remote_host}
+			events 120
+			window 1m
+		}
+	}
+
+	# ─── Routing ───
+	# Kratos public API (self-hosted, proxied through Caddy for TLS)
+	@kratos_public {
+		path /self-service/* /sessions /oidc/* /.well-known/ory/*
+	}
+	reverse_proxy @kratos_public localhost:4433
+
+	# Kratos admin API — NOT exposed publicly (uncomment for local access only)
+	# handle /admin/* {
+	#   reverse_proxy localhost:4434
+	# }
+
+	# API (modular monolith on :4000)
+	handle /api/* {
+		reverse_proxy localhost:4000
+	}
+
+	# SSE endpoint (needs buffering disabled)
+	handle /events {
+		reverse_proxy localhost:4000 {
+			flush_interval -1
+		}
+	}
+
+	# Calendar iCal feed
+	handle /calendar/* {
+		reverse_proxy localhost:4000
+	}
+
+	# Web (Next.js SSR on :3000)
+	handle {
+		reverse_proxy localhost:3000
+	}
+
+	# Handle OPTIONS preflight
+	@options method OPTIONS
+	handle @options {
+		header Access-Control-Allow-Origin "{$WEB_ORIGIN}"
+		header Access-Control-Allow-Methods "GET, POST, OPTIONS"
+		header Access-Control-Allow-Headers "Authorization, Content-Type"
+		respond 204
+	}
+}
