@@ -37,6 +37,8 @@ import {
 } from "./modules/finance/crud";
 import { exchangeKratosSessionForJwt, logout, refreshAccessToken } from "./modules/identity/auth";
 import { AuthError, type AuthedRequest, authMiddleware } from "./modules/identity/auth-middleware";
+import { checkRateLimit, extractIp, rateLimitResponse } from "./modules/operations/rate-limiter";
+import { getHealthStatus, healthStatusToHttpStatus } from "./modules/operations/health";
 import { getJwks } from "./modules/identity/jwt";
 import { hasPermission, type PermissionScope } from "./modules/identity/rbac";
 import {
@@ -46,6 +48,16 @@ import {
   saveImportProfile,
 } from "./modules/import/crud";
 import { cancelJobAction, confirmJobAction, getJob, listJobs } from "./modules/jobs/crud";
+import { createUyapJob, listUyapJobs } from "./modules/uyap/crud";
+import { handleJobEvent } from "./modules/uyap/job-events";
+import {
+  checkVerifyRateLimit,
+  generatePairingToken,
+  registerSession,
+  verifyPairingToken,
+} from "./modules/uyap/pairing";
+import { withTenantContext } from "./db";
+import { writeAuditEvent } from "./modules/audit/writer";
 import {
   addCourtFile,
   addDeadline,
@@ -164,6 +176,7 @@ function actorFromRequest(req: AuthedRequest) {
   return {
     tenantId: req.auth.claims.tenant_id,
     userId: req.auth.claims.sub,
+    roles: req.auth.claims.roles,
   };
 }
 
@@ -182,24 +195,15 @@ export const routes: RouteDef[] = [
   {
     method: "GET",
     pattern: /^\/api\/health\.check$/,
-    handler: () =>
-      Response.json(
-        success({
-          status: "ok",
-          service: "hukukai-api",
-          architecture: "web-first-practice-erp",
-          modules: apiModuleRegistry.map((m) => ({
-            name: m.name,
-            specs: m.specs,
-            status: m.status,
-          })),
-          workers: workerRegistry.map((w) => ({
-            name: w.name,
-            specs: w.specs,
-            status: w.status,
-          })),
-        }),
-      ),
+    handler: async () => {
+      const health = await getHealthStatus(
+        apiModuleRegistry.map((m) => ({ name: m.name, specs: m.specs, status: m.status })),
+        workerRegistry.map((w) => ({ name: w.name, specs: w.specs, status: w.status })),
+      );
+      return Response.json(success(health), {
+        status: healthStatusToHttpStatus(health.status),
+      });
+    },
   },
   // JWKS endpoint (public)
   {
@@ -873,6 +877,152 @@ export const routes: RouteDef[] = [
       if (!id)
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
       return Response.json(success(await confirmJobAction(actor, id)));
+    },
+  },
+  // SPEC-003 — Helper bridge & UYAP
+  {
+    method: "POST",
+    pattern: /^\/api\/helper\.pairingToken$/,
+    permission: "helper:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const result = generatePairingToken(actor.tenantId, actor.userId);
+
+      await withTenantContext(actor.tenantId, async (tx) => {
+        await writeAuditEvent(tx, {
+          actorUserId: actor.userId,
+          action: "helper.pairing_token_issued",
+          resourceType: "helper",
+        });
+      });
+
+      return Response.json(success(result));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/helper\.pairingVerify$/,
+    handler: async (req) => {
+      const ip = extractIp(req);
+      if (!checkVerifyRateLimit(ip)) {
+        return Response.json(error(ErrorCodes.RATE_LIMITED, "Too many verify attempts"), {
+          status: 429,
+        });
+      }
+
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { token?: string }
+        | undefined;
+      if (!body?.token) {
+        return Response.json(success({ valid: false }));
+      }
+
+      const result = verifyPairingToken(body.token);
+      return Response.json(success(result));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/helper\.sessionRegister$/,
+    handler: async (req) => {
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | {
+            pairingId?: string;
+            sessionKey?: string;
+            helperVersion?: string;
+            capabilities?: string[];
+          }
+        | undefined;
+
+      if (!body?.pairingId || !body?.sessionKey || !body?.helperVersion) {
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "pairingId, sessionKey, and helperVersion required"),
+          { status: 422 },
+        );
+      }
+
+      const registered = registerSession(
+        body.pairingId,
+        body.sessionKey,
+        body.helperVersion,
+        body.capabilities ?? [],
+      );
+
+      return Response.json(success({ registered }));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/helper\.jobEvent$/,
+    handler: async (req) => {
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { jobId?: string; sessionKey?: string; event?: unknown }
+        | undefined;
+
+      if (!body?.jobId || !body?.sessionKey || !body?.event) {
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "jobId, sessionKey, and event required"),
+          { status: 422 },
+        );
+      }
+
+      const result = await handleJobEvent(
+        body.jobId,
+        body.sessionKey,
+        body.event as never,
+      );
+      return Response.json(success(result));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/uyap\.job\.create$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | {
+            kind?: string;
+            matterId?: string;
+            command?: string;
+            params?: Record<string, unknown>;
+          }
+        | undefined;
+
+      if (!body?.kind || !body?.command) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "kind and command required"), {
+          status: 422,
+        });
+      }
+
+      const result = await createUyapJob(actor, {
+        kind: body.kind as "uyap_portal_assist" | "uyap_document_send" | "uyap_query",
+        matterId: body.matterId,
+        command: body.command,
+        params: body.params ?? {},
+      });
+
+      return Response.json(success(result));
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/uyap\.job\.list$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const params = paramsObject(req);
+      return Response.json(
+        success(
+          await listUyapJobs(actor, {
+            status: params.status,
+            kind: params.kind,
+            matterId: params.matterId,
+            limit: params.limit ? Number.parseInt(params.limit, 10) : undefined,
+            cursor: params.cursor,
+          }),
+        ),
+      );
     },
   },
   // Tenant onboarding / data import (SPEC-011)
@@ -1832,6 +1982,16 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
       return Response.json(error(err.code, err.message), { status });
     }
     throw err;
+  }
+
+  // Rate limit check (SPEC-007 §4, D28) — per-tenant/user/IP token bucket
+  const rateLimitResult = checkRateLimit(path, {
+    tenantId: req.auth?.claims.tenant_id,
+    userId: req.auth?.claims.sub,
+    ip: extractIp(req),
+  });
+  if (!rateLimitResult.allowed) {
+    return rateLimitResponse(rateLimitResult.retryAfterSec);
   }
 
   // Pre-validate request body against contract schema (D11)

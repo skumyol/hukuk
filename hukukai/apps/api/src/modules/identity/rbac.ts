@@ -18,6 +18,8 @@ export type PermissionScope =
   | "note:read"
   | "note:write"
   | "uyap_job:confirm"
+  | "helper:read"
+  | "helper:write"
   | "finance:read"
   | "finance:write"
   | "notification:read"
@@ -49,6 +51,8 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "note:read",
     "note:write",
     "uyap_job:confirm",
+    "helper:read",
+    "helper:write",
     "finance:read",
     "finance:write",
     "notification:read",
@@ -75,6 +79,8 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "note:read",
     "note:write",
     "uyap_job:confirm",
+    "helper:read",
+    "helper:write",
     "finance:read",
     "notification:read",
     "notification:write",
@@ -97,6 +103,7 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "task:write",
     "note:read",
     "note:write",
+    "helper:read",
     "notification:read",
     "document:read",
     "document:write",
@@ -111,6 +118,7 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "task:write",
     "note:read",
     "note:write",
+    "helper:read",
     "notification:read",
     "document:read",
     "kararlar:read",
