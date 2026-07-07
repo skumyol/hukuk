@@ -568,3 +568,64 @@ export type DeadlineComputeResult = {
   steps: string[];
   warnings: string[];
 };
+
+// SPEC-014 — Document templates (Dilekçe & Contracts)
+
+export type TemplateRiskLevel = "low" | "medium" | "high";
+
+export type TemplateStatus =
+  | "draft_internal"
+  | "lawyer_review_pending"
+  | "lawyer_reviewed"
+  | "active"
+  | "deprecated"
+  | "archived";
+
+export type TemplateSchemaSection = {
+  name: string;
+  label: string;
+  aiDraftable?: boolean;
+  instructions?: string;
+};
+
+export type TemplateSchema = {
+  sections?: TemplateSchemaSection[];
+  recipientType?: string;
+  tone?: string;
+  legalReviewRequired?: boolean;
+  exportGates?: string[];
+};
+
+export type ReviewingLawyer = {
+  name: string;
+  baroSicilNo?: string;
+  reviewDate: string;
+  version: number;
+  scope?: string;
+  legalSources?: string[];
+  changeNote?: string;
+  approvedAiSections?: string[];
+  approvedNeverAiFields?: string[];
+  exportGateApproval?: boolean;
+  caveat?: string;
+};
+
+export type DocumentTemplate = {
+  id: UUID;
+  tenantId: UUID | null;
+  name: string;
+  category: string;
+  body: string;
+  variables: Record<string, unknown>;
+  jurisdiction?: string;
+  version: number;
+  isActive: boolean;
+  lawyerReviewed: boolean;
+  riskLevel: TemplateRiskLevel;
+  schema?: TemplateSchema;
+  status: TemplateStatus;
+  reviewingLawyer?: ReviewingLawyer;
+  reviewedAt?: ISODateTime;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+};

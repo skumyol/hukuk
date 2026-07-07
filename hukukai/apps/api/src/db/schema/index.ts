@@ -46,4 +46,4 @@ export { courtFile, party } from "./parties";
 // Kararlar (SPEC-012 / D18)
 export { courtSourceEnum, pinnedPrecedent } from "./kararlar";
 // Document templates (SPEC-014)
-export { documentTemplate } from "./templates";
+export { documentTemplate, templateRiskLevelEnum, templateStatusEnum } from "./templates";
