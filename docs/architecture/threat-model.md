@@ -132,7 +132,7 @@ API → Yargı MCP / mevzuat.gov.tr (public legal data — no masking needed)
 - Single-use token tracking is in-memory on the helper; if the helper restarts within a token's TTL window, the replay protection resets. Keep TTL short enough that this window is not exploitable (< 30s).
 - If an XSS vuln exists in the web app, the attacker controls the browser-side bridge call — mitigation: strict CSP headers, no inline scripts, thorough XSS hygiene in the Next.js app.
 
-**Test gates:** Handshake + capability-negotiation tests (T7); DNS-rebinding rejection test; token-replay rejection test.
+**Test gates:** Handshake + capability-negotiation tests (T7) ✅ implemented; DNS-rebinding rejection test ✅ (Host validation); token-replay rejection test ✅ (single-use enforcement).
 
 ---
 
@@ -222,7 +222,7 @@ API → Yargı MCP / mevzuat.gov.tr (public legal data — no masking needed)
 - The job confirmation dialog must display the full action summary (matter, court file, document name, action type) — a vague "confirm?" dialog is a UX-level UYAP abuse vector. Acceptance criterion in SPEC-003/018.
 - If the helper process on the user's machine is compromised (e.g., by malware), the UYAP session is at risk — this is the user's trusted environment, not a server-side risk, but it is real. The helper should not persist UYAP session tokens after job completion.
 
-**Test gates:** Job state machine test (confirmed_by_user required for uyap_document_send); confirmation dialog contract test (SPEC-018).
+**Test gates:** Job state machine test (confirmed_by_user required for uyap_document_send) ✅; confirmation dialog contract test (SPEC-018) — UI implemented with confirmation button on awaiting_user jobs.
 
 ---
 
@@ -254,8 +254,8 @@ API → Yargı MCP / mevzuat.gov.tr (public legal data — no masking needed)
 | Priority | Threat | Current Status | Gate |
 |---|---|---|---|
 | P0 | Tenant RLS bleed | ✅ green in CI | T1/T2 launch-blockers |
-| P0 | Bridge DNS rebinding + token replay | ⚠ tested by T7 | T7 launch-blockers |
-| P0 | UYAP job confirmation bypass | ⚠ state machine spec | SPEC-003 + test |
+| P0 | Bridge DNS rebinding + token replay | ✅ implemented + tested (T7) | T7 launch-blockers |
+| P0 | UYAP job confirmation bypass | ✅ state machine + UI implemented | SPEC-003 + test |
 | P0 | Secrets in plaintext | ⚠ T5 + gitleaks CI | T5 launch-blockers |
 | P0 | VPS restore drill | ⚠ T4 | T4 launch-blockers |
 | P1 | Prompt injection via document content | ⚠ claim-verify layer | SPEC-017 eval |

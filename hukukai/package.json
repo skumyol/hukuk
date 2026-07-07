@@ -13,7 +13,7 @@
     "dev:helper": "bun run --filter '@hukukai/native-helper' dev",
     "build": "bun run --filter '*' build",
     "typecheck": "bun run --filter '*' typecheck",
-    "test": "bun test packages apps/api/src/modules",
+    "test": "bun test packages apps/api/src/modules apps/native-helper/src",
     "test:integration:import": "RUN_DB_INTEGRATION=1 bun test apps/api/src/modules/import/import.integration.test.ts",
     "test:integration:documents": "RUN_DB_INTEGRATION=1 bun test apps/api/src/modules/documents/document.integration.test.ts",
     "test:contracts": "bun test packages/contracts",
