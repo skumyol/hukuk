@@ -4,13 +4,13 @@ Single entry point for all project documentation. **Start at the top, follow the
 
 ## Current implementation status
 
-The repository is at **architecture/specification + scaffold** maturity. The active code under `hukukai/` builds and typechecks, and Slice 0 now has Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile scaffolding, refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. Fast unit/contract tests are separated from DB-backed RLS/PgBouncer tests; the DB gates run in the infra-backed CI job and require Postgres/PgBouncer locally. Dev and prod Docker Compose files are split (`docker-compose.dev.yml` with Mailpit, `docker-compose.prod.yml` with env-based secrets and `127.0.0.1`-bound ports), orchestrated by `run_dev.sh` (infra + Web + API + worker) and `run_prod.sh` (start/stop/restart/logs/migrate/--check). Slice 3 (Kararlar — İçtihat & Mevzuat) is now implemented: Yargı MCP client adapter, mevzuat provider with freshness guard, pinned_precedent table with RLS, ToolValidator safety layer, 6 API routes with contracts, and 217 passing tests. Slice 4 (AI Workspace) is now substantially implemented: two-stage PII masking (regex + Ollama NER), provider routing with region enforcement, citation/claim verification with Turkish number parsing, eval harness with real pipeline execution and CI gate, SSE streaming, audit events for all AI actions, matter AI chat page, and 310 passing tests.
+The repository is at **scaffold + active implementation** maturity. The active code under `hukukai/` builds and typechecks. Slice 0 (Foundation) is nearly complete: Docker/Drizzle/RLS/Kratos/RBAC/audit/Graphile are implemented with refresh-token storage, RLS-safe auth bootstrap functions, idempotent RLS policy SQL, and queue outbox helpers. Remaining Slice 0 blockers: age key generation on prod VPS, scheduled backup/restore execution, staging VPS provisioning. SOPS secrets config + decrypt script, Caddy reverse proxy with TLS/security headers/per-IP rate limiting, per-tenant API token-bucket rate limiter, backup/restore scripts, cron template, health check readiness probe, staging docker-compose, and ops runbooks are implemented. Fast unit/contract tests are separated from DB-backed RLS/PgBouncer tests; the DB gates run in the infra-backed CI job and require Postgres/PgBouncer locally. Dev and prod Docker Compose files are split (`docker-compose.dev.yml` with Mailpit, `docker-compose.prod.yml` with env-based secrets and `127.0.0.1`-bound ports), orchestrated by `run_dev.sh` (infra + Web + API + worker) and `run_prod.sh` (start/stop/restart/logs/migrate/--check). Slice 1 (Dava Core) is substantially implemented: contract-first RPC types with Zod schemas and route registry, modular-monolith API + Graphile Worker, real dashboard API, full CRUD for all core entities with soft-delete and legal-hold guard, notes, fee/expense ledger, deadline engine v0, notifications + calendar, SSE real-time updates, CSV data import, and web UI consuming live APIs. Slice 2 (Documents) is implemented: UDF/PDF/DOCX extraction, OCR adapter, Turkish legal chunking, pgvector embeddings, PDF.js viewer with citation deep-links, audio transcription with stub Whisper. Slice 3 (Kararlar) is implemented: Yargı MCP client adapter, mevzuat provider with freshness guard, pinned_precedent table with RLS, ToolValidator safety layer, 6 API routes with contracts. Slice 4 (AI Workspace) is substantially implemented: two-stage PII masking (regex + Ollama NER), masking preview & avukat consent, provider routing with region enforcement, citation/claim verification with Turkish number parsing, eval harness with real pipeline execution and CI gate, SSE streaming, audit events for all AI actions, matter AI chat page, dilekçe template CRUD + 3-layer prompt architecture + DOCX/PDF/UDF export pipeline + risk level & structured schema DB migration (`template_risk_level`/`template_status` pgEnums, `riskLevel`/`schema`/`status`/`reviewingLawyer`/`reviewedAt` columns, 5 MVP system templates seeded as `lawyer_review_pending`). 360+ test files across the codebase.
 
 **The system operates in two modes (ADR-005 §"Phased compliance"):**
 - **Mode 1 — Development / non-compliant (current):** stub providers, PII masking gateway implemented (regex + Ollama NER, Mode 1 level), processing-basis gate enforced (Mode 1 level), region routing enforced. The full pipeline works end-to-end with mock data. All compliance interfaces (adapter pattern, hosting classifications, audit structures) are designed and coded. Not yet tied to real `processing_basis_record`/`consent_record` rows or production-hardened NER model.
 - **Mode 2 — Production / KVKK-compliant (before real tenant go-live):** real providers with region routing, PII masking gateway, processing/transfer-basis enforcement, consent records, full audit trail. Transition is gated by `product/launch-blockers.md` (L1–L8).
 
-It is **not production-safe** yet: secrets management (SOPS), prod deploy/ops, restore drill, masking preview & avukat consent step (SPEC-004 §6c), NER model quality benchmark, UYAP bridge security, and legal calculators remain open. Mock scaffold data is development-gated behind `ENABLE_MOCK_DATA=true`. Treat the specs below as the build contract and `product/launch-blockers.md` as the go-live gate.
+It is **not production-safe** yet: age key generation on prod VPS, scheduled backup/restore execution, staging VPS provisioning, NER model quality benchmark, UYAP bridge security, and legal calculators remain open. Mock scaffold data is development-gated behind `ENABLE_MOCK_DATA=true`. Treat the specs below as the build contract and `product/launch-blockers.md` as the go-live gate.
 
 ## Read in this order
 
@@ -46,24 +46,24 @@ Code ownership for every SPEC-001..018 is tracked in `hukukai/packages/contracts
 
 | # | Spec | Status |
 |---|------|--------|
-| 001 | Data model & RLS (keystone) | draft |
-| 002 | API contract — dava core | draft |
-| 003 | UYAP helper bridge (+ kurumsal_ws mode) | draft |
-| 004 | AI workspace (RAG, masking, rerank, verify, eval) | draft |
-| 005 | Document ingestion (UDF, OCR adapter, chunking) | draft |
-| 006 | Auth & identity (Ory Kratos) | draft |
-| 007 | Deployment & operations (Compose, secrets, backups, CI) | draft |
-| 008 | Job queue & worker (Graphile Worker) | draft |
-| 009 | Notifications & calendar | draft |
-| 010 | Document viewer (PDF.js) & real-time SSE | draft |
-| 011 | Tenant onboarding & data import | draft |
+| 001 | Data model & RLS (keystone) | wip |
+| 002 | API contract — dava core | active |
+| 003 | UYAP helper bridge (+ kurumsal_ws mode) | scaffold |
+| 004 | AI workspace (RAG, masking, rerank, verify, eval) | wip |
+| 005 | Document ingestion (UDF, OCR adapter, chunking) | active |
+| 006 | Auth & identity (Ory Kratos) | active |
+| 007 | Deployment & operations (Compose, secrets, backups, CI) | wip |
+| 008 | Job queue & worker (Graphile Worker) | active |
+| 009 | Notifications & calendar | active |
+| 010 | Document viewer (PDF.js) & real-time SSE | active |
+| 011 | Tenant onboarding & data import | wip |
 | 012 | Agent tools & MCP (Yargı MCP, ToolValidator) | wip |
-| 013 | Deadline (süre) engine & legal calculators | draft |
-| 014 | Document templates (dilekçe) | draft |
-| 015 | Audio transcription (Whisper) | planned |
-| 016 | UYAP Kurumsal Web Servisi (enterprise) | planned |
-| 017 | AI evaluation harness | draft |
-| 018 | Avukat dashboard UI | draft |
+| 013 | Deadline (süre) engine & legal calculators | wip |
+| 014 | Document templates (dilekçe) | wip |
+| 015 | Audio transcription (Whisper) | wip |
+| 016 | UYAP Kurumsal Web Servisi (enterprise) | deferred |
+| 017 | AI evaluation harness | wip |
+| 018 | Avukat dashboard UI | wip |
 
 ## Source-of-truth rule
 
@@ -90,11 +90,17 @@ See [`product/launch-blockers.md`](product/launch-blockers.md). Headline gates: 
 ## Legal-content gates
 
 - [`product/avukat-gorusme-sure-hesaplama.md`](product/avukat-gorusme-sure-hesaplama.md) — SPEC-013 süre/hesaplama rules. **Lawyer draft received; implement deadline engine v0 only, with draft fixtures and tests. Production legal use requires official-source validation and 20-50 lawyer-approved scenarios.**
-- [`product/dilekce-sablonlari.md`](product/dilekce-sablonlari.md) — SPEC-014 template catalog. **Lawyer draft received; first 5 templates may be scaffolded as drafts, but system templates are not lawyer-approved until samples are reviewed/versioned. Spec updated with risk levels (`low`/`medium`/`high`), structured `schema` JSONB, 3-layer prompt architecture, CRUD API surface, and DOCX/PDF/UDF export pipeline. Unblocked items implemented: template CRUD APIs (7 routes with RLS + audit), 3-layer prompt architecture (`petition-prompts.ts`), DOCX/PDF/UDF export pipeline (`export.ts`), RBAC permissions, 26 tests. Risk classifications and schema fields remain blocked on lawyer sign-off.**
+- [`product/dilekce-sablonlari.md`](product/dilekce-sablonlari.md) — SPEC-014 template catalog. **Turkish-lawyer MVP/risk and activation answers received; first 5 templates are litigation-focused, with ödeme emrine itiraz split into a separate icra quick-form path. Risk classification DB fields are approved for implementation. System templates stay `lawyer_review_pending` until 3-5 anonymized samples per MVP template, validator tests, UYAP/export tests, and versioned review metadata are complete. Spec updated with risk levels, structured `schema` JSONB, status lifecycle, deterministic validator layer, CRUD API surface, and DOCX/PDF/UDF export pipeline. All unblocked items implemented: template CRUD APIs, prompt architecture, export pipeline, RBAC permissions, tests, and risk level + structured schema DB migration (migration 0007: `template_risk_level` + `template_status` pgEnums, `riskLevel`/`schema`/`status`/`reviewingLawyer`/`reviewedAt` columns, domain types, contracts + Zod, CRUD wiring, RLS policy, 5 MVP system templates seeded as `lawyer_review_pending`).**
 
 ## Product UI plans
 
 - [`product/avukat-dashboard-ui-plan.md`](product/avukat-dashboard-ui-plan.md) — screen-by-screen avukat dashboard plan; specified by SPEC-018 and governed by root `DESIGN.md`.
+
+## Ops runbooks
+
+- [`engineering/runbooks/backup-restore.md`](engineering/runbooks/backup-restore.md) — backup schedule, restore drill procedure, RTO/RPO targets (SPEC-007 §5/D22)
+- [`engineering/runbooks/vps-hardening.md`](engineering/runbooks/vps-hardening.md) — SSH, firewall, fail2ban, container security, verification checklist (SPEC-007 §6)
+- [`engineering/runbooks/incident-hearing-day.md`](engineering/runbooks/incident-hearing-day.md) — P0 incident response for VPS outage on a hearing day
 
 ## Historical notes
 
