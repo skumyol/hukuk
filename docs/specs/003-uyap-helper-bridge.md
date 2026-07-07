@@ -1,6 +1,6 @@
 # SPEC-003: UYAP Helper Bridge Protocol
 
-**Status:** draft
+**Status:** active (extension mode implemented)
 **Implements:** ADR-002 (UYAP portal-assist boundaries), ADR-003 (bridge security), `system-architecture.md` D14 / Layer 5
 **Depends on:** SPEC-001 (`job`, `uyap_artifact`), SPEC-002 (server job endpoints)
 
@@ -21,6 +21,23 @@ There is **no public API for the UYAP Avukat Portal** (see `docs/engineering/ups
 - **`kurumsal_ws` (enterprise tier, additive):** the **official Kurumsal UYAP Web Servisleri** — SOAP/XML over SSL via a dedicated TT VPN lease line — available **only to institutions with >4000 files**, under contract + fee. For large büros/corporate legal departments. It plugs into the **same `job`/`uyap_artifact` model**; only the transport differs (official SOAP instead of portal automation). No helper/bridge needed for this mode (server-to-UYAP over VPN), but it's gated by eligibility, so it's a roadmap/enterprise capability, not MVP.
 
 The rest of this spec specifies `portal_assist`. `kurumsal_ws` is recorded so the `job.kind` space and adapters anticipate it.
+
+### 1c. Extension mode (implemented — Phase 1+2+3)
+
+The `portal_assist` mode is implemented as a **hybrid browser extension + native helper** architecture:
+
+- **Chrome MV3 extension** (`apps/uyap-extension/`) runs content scripts on `avukat.uyap.gov.tr` in the lawyer's already-authenticated browser session. It extracts **structured page snapshots** (`UyapPageSnapshot`: text blocks + tables, never raw HTML/cookies) via 6 page adapters:
+  - `UyapSessionDetector` — detects page type from URL
+  - `UyapCaseDetailAdapter` — case info + safahat/duruşma tables
+  - `UyapCaseSearchAdapter` — search form + results table, `search_case` action
+  - `UyapHearingsAdapter` — duruşma table extraction
+  - `UyapDocumentsAdapter` — evrak table, `download_document`/`open_document` actions
+  - `UyapSubmissionAdapter` — upload form, `upload_file`/`submit_after_user_confirmation` actions
+- **Chrome Native Messaging** (`com.hukukai.helper`) provides stdio-based communication between the extension and the helper process, using a 4-byte little-endian length-prefixed JSON protocol (`ExtensionMessageEnvelope` / `HelperResponseEnvelope` with id correlation).
+- **Helper-side `ExtensionPortalAutomation`** implements the `PortalAutomation` interface (`openSession`, `queryFile`, `listSafahat`, `downloadDocument`, `prepareSend`, `confirmSend`) by sending messages to the extension via the native messaging bridge.
+- **Sync review** (`sync-review.ts`): UYAP snapshots are diffed against local matter data (`buildSyncDiff` → `UyapSyncDiff[]`), producing a `UyapSyncReview` with status `pending_review` or `auto_applied`. The web app `SyncReviewPanel` displays diffs in an expandable table with approve/reject actions.
+- **Security constraints preserved:** no credential storage, no cookie access, user-triggered sync only, all UYAP-affecting actions audited (`bridge.extension_message` event type). Extension requests only `https://avukat.uyap.gov.tr/*` host permissions + `scripting`, `storage`, `nativeMessaging` permissions.
+- **QA:** 5 fixture HTML pages (case detail, search, hearings, documents, upload), fixture regression tests, real-browser fixture harness, native-messaging tests, and sync-review tests.
 
 **e-İmza signing:** `signature.handoff` drives the user's existing **PKCS#11 e-İmza middleware** (smart card / USB token; AKİS/ESYA-class) or the browser e-İmza flow — the helper never reimplements signing crypto, and the private key never leaves the card.
 
@@ -162,4 +179,3 @@ The helper is installed software on a lawyer's machine; distribution and trust a
 - Port discovery: fixed-range probe vs. discovery file — decide in the helper spike.
 - Whether read-only assists need any per-action confirmation or session consent suffices (legal review, ADR-002).
 - Exact e-İmza/mobil-imza driver integration (OS-specific) — separate sub-spec when built.
-- Local tamper-evident helper log format.

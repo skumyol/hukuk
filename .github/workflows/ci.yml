@@ -33,6 +33,14 @@ jobs:
         working-directory: hukukai
         run: bun run test
 
+      - name: Install Playwright Chromium
+        working-directory: hukukai
+        run: bunx playwright install --with-deps chromium
+
+      - name: UYAP browser fixture harness
+        working-directory: hukukai
+        run: bun run test:uyap-browser
+
   rls-isolation:
     name: RLS + Tenant Isolation Tests
     runs-on: ubuntu-latest

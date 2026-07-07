@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HukukAI UYAP Assist</title>
+  <style>
+    body { width: 320px; padding: 16px; font-family: system-ui, sans-serif; font-size: 14px; }
+    h1 { font-size: 16px; margin: 0 0 12px; }
+    .status { padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; }
+    .status.idle { background: #f0f0f0; color: #666; }
+    .status.active { background: #e6f4ea; color: #137333; }
+    .status.error { background: #fce8e6; color: #c5221f; }
+    button { width: 100%; padding: 10px; border: none; border-radius: 6px; background: #1a73e8; color: white; cursor: pointer; font-size: 14px; }
+    button:hover { background: #1557b0; }
+    button:disabled { background: #ccc; cursor: default; }
+    .note { margin-top: 12px; font-size: 12px; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>HukukAI UYAP Assist</h1>
+  <div id="status" class="status idle">Checking connection...</div>
+  <button id="syncBtn" disabled>Sync UYAP Page</button>
+  <p class="note">Works inside your authenticated UYAP session. No credentials stored.</p>
+  <script src="popup.js"></script>
+</body>
+</html>

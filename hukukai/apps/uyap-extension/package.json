@@ -1,0 +1,14 @@
+{
+  "name": "@hukukai/uyap-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run scripts/build.ts",
+    "test:browser": "bun test src/fixture-browser-harness.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hukukai/contracts": "workspace:*"
+  }
+}

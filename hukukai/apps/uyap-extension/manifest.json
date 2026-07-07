@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "HukukAI UYAP Assist",
+  "version": "0.1.0",
+  "description": "HukukAI UYAP portal assist — works inside the lawyer's own authenticated UYAP session. No credentials stored.",
+  "permissions": ["scripting", "storage", "nativeMessaging"],
+  "host_permissions": [
+    "https://avukat.uyap.gov.tr/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "HukukAI UYAP Assist"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://avukat.uyap.gov.tr/*"],
+      "js": ["content/main.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "icons": {
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

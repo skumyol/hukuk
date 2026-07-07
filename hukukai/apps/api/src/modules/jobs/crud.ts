@@ -13,6 +13,7 @@ import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 type ActorContext = {
   tenantId: string;
   userId: string;
+  mfaVerified?: boolean;
 };
 
 function serializeJob(row: typeof schema.job.$inferSelect): JobGetResponse {
@@ -111,10 +112,32 @@ export async function cancelJobAction(actor: ActorContext, id: string): Promise<
   };
 }
 
+const UYAP_JOB_KINDS_FOR_MFA = new Set([
+  "uyap_portal_assist",
+  "uyap_document_send",
+  "uyap_query",
+  "uets_ingest",
+]);
+
 export async function confirmJobAction(
   actor: ActorContext,
   id: string,
 ): Promise<JobConfirmResponse> {
+  // Threat-model P1: require MFA for UYAP job confirmation
+  if (actor.mfaVerified === false) {
+    const [job] = await withTenantContext(actor.tenantId, async (tx) => {
+      return tx.select({ kind: schema.job.kind }).from(schema.job).where(eq(schema.job.id, id)).limit(1);
+    });
+    if (job && UYAP_JOB_KINDS_FOR_MFA.has(job.kind)) {
+      throw new ApiErrorException(
+        ErrorCodes.FORBIDDEN,
+        "MFA required to confirm UYAP jobs",
+        undefined,
+        403,
+      );
+    }
+  }
+
   await confirmJob(actor.tenantId, id, actor.userId);
 
   await withTenantContext(actor.tenantId, async (tx) => {

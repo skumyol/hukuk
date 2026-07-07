@@ -56,7 +56,7 @@ API → Yargı MCP / mevzuat.gov.tr (public legal data — no masking needed)
 - TLS everywhere (Caddy auto-cert); tokens never in URL params
 
 **Residual risks:**
-- MFA is available in Kratos but not enforced at the application level for UYAP-confirming actions — a weak-password account that doesn't use MFA can still confirm UYAP jobs. **Mitigation:** require MFA for `uyap_job:confirm` permission at the RBAC layer before UYAP workbench ships.
+- MFA is available in Kratos and enforced at the application level for UYAP job confirmation — `confirmJobAction` checks `mfa_verified` in JWT claims and rejects UYAP job kinds (`uyap_portal_assist`, `uyap_document_send`, `uyap_query`, `uets_ingest`) when MFA was not completed. JWT includes `mfa_verified` claim derived from Kratos session `authentication_methods`.
 - e-Devlet / e-İmza federation is deferred; when it ships, tokens from the federated IdP must be validated for issuer, audience, and claim structure — federated trust is additive attack surface.
 - Kratos is self-managed on the VPS; its own CVEs require timely patching.
 
@@ -260,10 +260,12 @@ API → Yargı MCP / mevzuat.gov.tr (public legal data — no masking needed)
 | P0 | VPS restore drill | ⚠ T4 | T4 launch-blockers |
 | P1 | Prompt injection via document content | ⚠ claim-verify layer | SPEC-017 eval |
 | P1 | PII masking NER quality (Turkish) | ⚠ ADR-005 open sign-off | ADR-005 + masking test |
-| P1 | MFA not enforced for uyap_job:confirm | ⚠ needs Kratos policy | before UYAP workbench |
+| P1 | MFA not enforced for uyap_job:confirm | ✅ implemented — `mfa_verified` JWT claim + `confirmJobAction` gate | 3 unit tests |
 | P1 | JWT empty-roles-claim falls through | ⚠ needs assertion | auth middleware CI |
 | P2 | Presigned URL TTL / blob leakage | ⚠ config + test | SPEC-007 |
-| P2 | Helper update channel integrity | ⚠ T6 code-signing | T6 launch-blockers |
+| P2 | Helper update channel integrity | ✅ implemented — Ed25519 signed manifests, sha256 artifact verification, auto-update poller with graceful failure; release script supports macOS notarization + Windows Authenticode | T6 tests (7 checker + 5 manifest + 4 workflow) |
+| P2 | Native messaging host (extension ↔ helper) | ✅ implemented — 4-byte length-prefixed stdio protocol, `MAX_MESSAGE_SIZE` guard, `ExtensionMessageEnvelope` id correlation, `bridge.extension_message` audit events; extension requests only `avukat.uyap.gov.tr/*` host permissions, no cookie/credential access | 31 portal tests |
+| P2 | UYAP sync review bypass | ✅ implemented — `UyapSyncReview` with `pending_review`/`approved`/`rejected`/`auto_applied` status; web `SyncReviewPanel` with approve/reject flow; diffs visible before any local data modification | 6 sync-review tests |
 | P2 | age key stored on-VPS | ⚠ ops procedure | ops runbook |
 | P3 | e-Devlet federation trust | deferred | at federation time |
 | P3 | Deny-override permission_grant | deferred | before fine-grain RBAC ships |

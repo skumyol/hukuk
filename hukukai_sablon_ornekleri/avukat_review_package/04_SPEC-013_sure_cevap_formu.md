@@ -163,3 +163,35 @@ Revize edilmesi gerekenler:
 Eksik olan İYUK senaryoları:
 
 Özellikle dikkat edilmesi gereken İYUK 10 / 11 / özel kanun hükümleri:
+
+## 8. Resmi Kaynak Doğrulaması
+
+Lütfen süre kuralları için kontrol edilen resmi kaynakları belirtiniz.
+
+HMK için kontrol edilen resmi kaynaklar:
+
+CMK için kontrol edilen resmi kaynaklar:
+
+İYUK için kontrol edilen resmi kaynaklar:
+
+İİK için kontrol edilen resmi kaynaklar:
+
+Resmi Gazete / mevzuat bağlantısı veya kaynak notu:
+
+Güncel olmayan, değişmiş veya ayrıca takip edilmesi gereken hükümler:
+
+## 9. Avukat Onaylı Senaryo Seti
+
+Üretim aktivasyonu için 20-50 adet avukat onaylı süre hesaplama senaryosu hedeflenmektedir.
+
+Önerilen toplam senaryo sayısı:
+
+Onaylanan mevcut senaryo sayısı:
+
+Revizyon sonrası onaylanabilecek senaryo sayısı:
+
+Eklenmesi gereken yeni senaryolar:
+
+Özellikle eklenmesi gereken edge-case türleri:
+
+MVP için kabul edilebilir minimum senaryo sayısı ve gerekçesi:

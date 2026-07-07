@@ -16,7 +16,10 @@ export type LocalAuditEventType =
   | "update.rollback_required"
   | "update.rolled_back"
   | "update.rollback_failed"
-  | "update.failed";
+  | "update.failed"
+  | "update.check_failed"
+  | "update.check_no_update"
+  | "bridge.extension_message";
 
 export type LocalAuditLogEntry = {
   sequence: number;

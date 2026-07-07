@@ -1480,6 +1480,128 @@ export type RetentionRunResponse = {
   status: "queued";
 };
 
+// SPEC-003 §4 — UYAP Portal Extension contracts (hybrid extension + helper)
+// The browser extension operates in the lawyer's authenticated UYAP session.
+// It sends structured snapshots to the native helper via Chrome Native Messaging.
+
+export type UyapPageType =
+  | "unknown"
+  | "login"
+  | "dashboard"
+  | "case_search"
+  | "case_detail"
+  | "hearings"
+  | "documents"
+  | "document_upload"
+  | "safahat";
+
+export type UyapTextBlock = {
+  label: string;
+  value: string;
+};
+
+export type UyapTableData = {
+  title: string;
+  headers: string[];
+  rows: string[][];
+};
+
+export type UyapPageSnapshot = {
+  source: "UYAP";
+  pageType: UyapPageType;
+  url: string;
+  capturedAt: string;
+  visibleTextBlocks: UyapTextBlock[];
+  tables: UyapTableData[];
+};
+
+export type UyapAdapterAction =
+  | { type: "search_case"; caseNumber: string }
+  | { type: "open_document"; documentId: string }
+  | { type: "download_document"; documentId: string }
+  | { type: "upload_file"; fileRef: string }
+  | { type: "submit_after_user_confirmation" };
+
+export type UyapActionResult = {
+  ok: boolean;
+  data?: Record<string, unknown>;
+  errorCode?: string;
+  reason?: string;
+};
+
+export type ExtensionMessage =
+  | { kind: "ping" }
+  | { kind: "detect_session" }
+  | { kind: "get_snapshot"; pageType?: UyapPageType; snapshot?: UyapPageSnapshot }
+  | { kind: "perform_action"; action: UyapAdapterAction };
+
+export type HelperResponse =
+  | { kind: "pong" }
+  | { kind: "session_status"; active: boolean; pageType: UyapPageType }
+  | { kind: "snapshot"; snapshot: UyapPageSnapshot }
+  | { kind: "action_result"; result: UyapActionResult }
+  | { kind: "error"; code: string; reason: string };
+
+export type ExtensionMessageEnvelope = {
+  id: string;
+  message: ExtensionMessage;
+};
+
+export type HelperResponseEnvelope = {
+  id: string;
+  response: HelperResponse;
+};
+
+// SPEC-003 §4 — UYAP sync review (extension → helper → API → web approval)
+export type UyapSyncDiff = {
+  field: string;
+  uyapValue: string;
+  localValue: string | null;
+  action: "add" | "update" | "noop";
+};
+
+export type UyapSyncReview = {
+  id: string;
+  snapshot: UyapPageSnapshot;
+  matterId: string | null;
+  diffs: UyapSyncDiff[];
+  status: "pending_review" | "approved" | "rejected" | "auto_applied";
+};
+
+export type UyapSyncReviewRequest = {
+  matterId?: string;
+  snapshot: UyapPageSnapshot;
+};
+
+export type UyapSyncReviewResponse = {
+  review: UyapSyncReview;
+};
+
+export type UyapSyncReviewListRequest = {
+  matterId?: string;
+  status?: UyapSyncReview["status"];
+  limit?: number;
+};
+
+export type UyapSyncReviewListResponse = {
+  items: UyapSyncReview[];
+};
+
+export type UyapSyncReviewResolveRequest = {
+  reviewId?: string;
+  matterId?: string;
+  snapshot?: UyapPageSnapshot;
+};
+
+export type UyapSyncReviewResolveResponse = {
+  status: "approved" | "rejected";
+  applied?: {
+    courtFileId?: string;
+    partyIds?: string[];
+    hearingIds?: string[];
+  };
+};
+
 export * from "./route-registry";
 export * from "./schemas";
 export * from "./spec-map";

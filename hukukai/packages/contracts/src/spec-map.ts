@@ -18,7 +18,13 @@ export type SpecId =
   | "SPEC-017"
   | "SPEC-018";
 
-export type ImplementationStatus = "scaffold" | "wip" | "active" | "blocked_legal" | "blocked_signoff" | "deferred";
+export type ImplementationStatus =
+  | "scaffold"
+  | "wip"
+  | "active"
+  | "blocked_legal"
+  | "blocked_signoff"
+  | "deferred";
 
 export type SpecCodeMap = {
   spec: SpecId;
@@ -51,11 +57,14 @@ export const specCodeMap: SpecCodeMap[] = [
     ownerPaths: [
       "apps/native-helper/src/bridge",
       "apps/native-helper/src/commands",
+      "apps/native-helper/src/portal",
+      "apps/native-helper/src/updates",
+      "apps/uyap-extension",
       "apps/api/src/modules/uyap",
       "apps/web/app/uyap-isleri",
       "apps/web/app/helper-bridge.ts",
     ],
-    status: "wip",
+    status: "active",
   },
   {
     spec: "SPEC-004",
@@ -133,7 +142,8 @@ export const specCodeMap: SpecCodeMap[] = [
     docPath: "docs/specs/014-document-templates.md",
     ownerPaths: ["apps/api/src/modules/templates"],
     status: "wip",
-    blocker: "Risk levels + structured schema fields blocked on lawyer sign-off; CRUD/prompt/export implemented",
+    blocker:
+      "Risk levels + structured schema fields blocked on lawyer sign-off; CRUD/prompt/export implemented",
   },
   {
     spec: "SPEC-015",

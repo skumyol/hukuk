@@ -232,6 +232,7 @@ export async function refreshAccessToken(refreshToken: string): Promise<{
       tenant_id: tokenRow.tenant_id,
       roles,
       sid: tokenRow.session_id,
+      mfa_verified: false,
       iat: Math.floor(Date.now() / 1000),
       exp: Math.floor(Date.now() / 1000) + 15 * 60,
     },

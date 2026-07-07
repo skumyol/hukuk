@@ -39,3 +39,10 @@ Thumbs.db
 .pnpm-store/
 TaskA/
 hukukai/apps/storage/
+hukukai/apps/.storage/
+
+# Speech audio test data
+speechdata/
+
+# Scratch / working notes (not source-of-truth docs)
+Indof_avutkat.md

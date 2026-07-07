@@ -766,6 +766,59 @@ export const uyapJobListRequestSchema = listParamsSchema.extend({
   matterId: uuidSchema.optional(),
 });
 
+export const uyapPageTypeSchema = z.enum([
+  "unknown",
+  "login",
+  "dashboard",
+  "case_detail",
+  "case_search",
+  "hearings",
+  "documents",
+  "document_upload",
+  "safahat",
+]);
+
+export const uyapPageSnapshotSchema = z.object({
+  source: z.literal("UYAP"),
+  pageType: uyapPageTypeSchema,
+  url: z.string().url(),
+  capturedAt: isoDateTimeSchema,
+  visibleTextBlocks: z.array(
+    z.object({
+      label: z.string().min(1),
+      value: z.string(),
+    }),
+  ),
+  tables: z.array(
+    z.object({
+      title: z.string().min(1),
+      headers: z.array(z.string()),
+      rows: z.array(z.array(z.string())),
+    }),
+  ),
+});
+
+export const uyapSyncReviewRequestSchema = z.object({
+  matterId: uuidSchema.optional(),
+  snapshot: uyapPageSnapshotSchema,
+});
+
+export const uyapSyncReviewListRequestSchema = z.object({
+  matterId: uuidSchema.optional(),
+  status: z.enum(["pending_review", "approved", "rejected", "auto_applied"]).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+export const uyapSyncReviewResolveRequestSchema = z
+  .object({
+    reviewId: z.string().min(1).optional(),
+    matterId: uuidSchema.optional(),
+    snapshot: uyapPageSnapshotSchema.optional(),
+  })
+  .refine((value) => value.reviewId || value.snapshot, {
+    message: "reviewId or snapshot is required",
+  });
+
 // SPEC-003 §10 — UETS tebligat schemas
 export const tebligatMetadataSchema = z.object({
   tebligatId: z.string().min(1),

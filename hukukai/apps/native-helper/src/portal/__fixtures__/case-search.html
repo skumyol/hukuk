@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>UYAP Dosya Ara — Test Fixture</title>
+</head>
+<body>
+  <form id="dosyaAraForm" class="dosya-ara-form" action="/dosya/ara" method="get">
+    <input type="text" id="esasNo" name="esasNo" class="dosya-ara-input" placeholder="Esas No" />
+    <button type="submit">Ara</button>
+  </form>
+
+  <table class="arama-sonuclari" id="searchResultsTable">
+    <thead>
+      <tr>
+        <th>Esas No</th>
+        <th>Mahkeme</th>
+        <th>Davacı</th>
+        <th>Davalı</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>2024/123 E.</td>
+        <td>İstanbul 5. Asliye Hukuk</td>
+        <td>Ahmet Yılmaz</td>
+        <td>Mehmet Demir</td>
+      </tr>
+      <tr>
+        <td>2024/456 E.</td>
+        <td>İstanbul 3. Asliye Ticari</td>
+        <td>Ayşe Kaya</td>
+        <td>Ali Şahin</td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>

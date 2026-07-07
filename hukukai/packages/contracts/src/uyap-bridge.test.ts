@@ -13,6 +13,9 @@ import {
   uyapArtifactPromoteRequestSchema,
   uyapJobCreateRequestSchema,
   uyapJobListRequestSchema,
+  uyapSyncReviewListRequestSchema,
+  uyapSyncReviewRequestSchema,
+  uyapSyncReviewResolveRequestSchema,
 } from "./schemas";
 
 describe("SPEC-003 bridge schemas", () => {
@@ -325,5 +328,50 @@ describe("SPEC-003 §10 — UETS tebligat schemas", () => {
         contentSha256: "bad",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("SPEC-003 §4 — UYAP sync review schemas", () => {
+  const snapshot = {
+    source: "UYAP",
+    pageType: "case_detail",
+    url: "https://avukat.uyap.gov.tr/dosya/detay/2024/123",
+    capturedAt: "2026-07-07T12:00:00.000Z",
+    visibleTextBlocks: [
+      { label: "Esas No", value: "2024/123 E." },
+      { label: "Mahkeme", value: "İstanbul 5. Asliye Hukuk Mahkemesi" },
+    ],
+    tables: [
+      {
+        title: "Duruşmalar",
+        headers: ["Tarih", "Saat"],
+        rows: [["2026-08-01", "09:30"]],
+      },
+    ],
+  };
+
+  test("uyapSyncReviewRequestSchema validates extension snapshots", () => {
+    expect(
+      uyapSyncReviewRequestSchema.safeParse({
+        matterId: "550e8400-e29b-41d4-a716-446655440000",
+        snapshot,
+      }).success,
+    ).toBe(true);
+  });
+
+  test("uyapSyncReviewListRequestSchema validates status filters and coerces limit", () => {
+    const parsed = uyapSyncReviewListRequestSchema.safeParse({
+      status: "pending_review",
+      limit: "10",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.limit).toBe(10);
+  });
+
+  test("uyapSyncReviewResolveRequestSchema requires reviewId or snapshot", () => {
+    expect(
+      uyapSyncReviewResolveRequestSchema.safeParse({ reviewId: "review-1" }).success,
+    ).toBe(true);
+    expect(uyapSyncReviewResolveRequestSchema.safeParse({}).success).toBe(false);
   });
 });

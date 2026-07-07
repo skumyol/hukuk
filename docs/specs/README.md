@@ -30,7 +30,7 @@ plan.md  →  architecture/system-architecture.md  →  decisions/ADR-00X  →  
 | [000](000-spec-template.md) | Spec template | — | reference |
 | [001](001-data-model.md) | Data model & RLS | ADR-004, ADR-007, Layers 1/4 | wip |
 | [002](002-api-contract-dava-core.md) | API contract — dava core (Slice 1) | D11, Layers 3/4 | active |
-| [003](003-uyap-helper-bridge.md) | UYAP helper bridge protocol | ADR-002, ADR-003, Layer 5 | draft |
+| [003](003-uyap-helper-bridge.md) | UYAP helper bridge protocol (+ extension mode §1c) | ADR-002, ADR-003, Layer 5 | active (extension mode implemented) |
 | [004](004-ai-workspace-contracts.md) | AI workspace contracts (masking, AiRun, answer contract) | ADR-005, Layer 7 | wip |
 | [005](005-document-ingestion-pipeline.md) | Document ingestion pipeline | D15, Layer 6 | active |
 | [006](006-auth-identity.md) | Auth & identity (Ory Kratos, JWT, federation) | D8/D23, Layer 2 | active |

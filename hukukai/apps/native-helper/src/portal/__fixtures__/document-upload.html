@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>UYAP Evrak Yükle — Test Fixture</title>
+</head>
+<body>
+  <form id="evrakYukleForm" class="evrak-yukle-form" action="/evrak/yukle" method="post" enctype="multipart/form-data">
+    <input type="file" id="dosyaInput" class="evrak-yukle-input" name="dosya" />
+    <button type="submit" id="gonderBtn" class="evrak-gonder-btn" disabled>Gönder</button>
+  </form>
+  <div class="onay-mesaji" style="display:none;">
+    Belge başarıyla gönderildi. Dekont No: DKNT-2024-789
+  </div>
+</body>
+</html>

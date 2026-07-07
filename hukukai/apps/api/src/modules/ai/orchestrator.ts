@@ -166,6 +166,7 @@ export async function aiAsk(actor: Actor, request: AiAskRequest): Promise<AiAskR
     tenant_id: tenantId,
     roles: actor.roles,
     sid: "",
+    mfa_verified: false,
     iat: 0,
     exp: 0,
   };

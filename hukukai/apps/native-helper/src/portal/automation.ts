@@ -1,4 +1,4 @@
-export type PortalAutomationMode = "stub" | "manual";
+export type PortalAutomationMode = "stub" | "manual" | "extension";
 
 export type PortalActionResult = {
   ok: boolean;
@@ -171,5 +171,11 @@ function portalAutomationDisabled(command: string): PortalActionResult {
 export function createPortalAutomation(): PortalAutomation {
   const mode = process.env.HUKUKAI_HELPER_PORTAL_MODE;
   if (mode === "manual") return new ManualPortalAutomation();
+  if (mode === "extension") {
+    // ExtensionPortalAutomation requires a bridge to the browser extension.
+    // The bridge is set up separately when the native messaging host starts.
+    // For now, return a stub that will be replaced at runtime.
+    return new StubPortalAutomation();
+  }
   return new StubPortalAutomation();
 }

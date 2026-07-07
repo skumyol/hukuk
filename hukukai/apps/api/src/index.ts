@@ -50,6 +50,12 @@ import {
 import { cancelJobAction, confirmJobAction, getJob, listJobs } from "./modules/jobs/crud";
 import { createUyapJob, listUyapJobs, promoteUyapArtifact } from "./modules/uyap/crud";
 import { handleJobEvent } from "./modules/uyap/job-events";
+import {
+  approveUyapSyncReview,
+  listUyapSyncReviews,
+  rejectUyapSyncReview,
+  submitUyapSyncReview,
+} from "./modules/uyap/sync-review";
 import { handleUetsIngest } from "./modules/uyap/uets-ingest";
 import {
   checkVerifyRateLimit,
@@ -188,6 +194,7 @@ function actorFromRequest(req: AuthedRequest) {
     tenantId: req.auth.claims.tenant_id,
     userId: req.auth.claims.sub,
     roles: req.auth.claims.roles,
+    mfaVerified: req.auth.claims.mfa_verified,
   };
 }
 
@@ -1072,6 +1079,88 @@ export const routes: RouteDef[] = [
       });
 
       return Response.json(success(result));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/uyap\.sync\.submit$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { matterId?: string; snapshot?: unknown }
+        | undefined;
+      if (!body?.snapshot) {
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "snapshot required"), {
+          status: 422,
+        });
+      }
+      return Response.json(
+        success(
+          await submitUyapSyncReview(actor, {
+            matterId: body.matterId,
+            snapshot: body.snapshot as never,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/uyap\.sync\.list$/,
+    permission: "matter:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const params = paramsObject(req);
+      return Response.json(
+        success(
+          await listUyapSyncReviews(actor, {
+            matterId: params.matterId,
+            status: params.status as never,
+            limit: params.limit ? Number.parseInt(params.limit, 10) : undefined,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/uyap\.sync\.approve$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { reviewId?: string; matterId?: string; snapshot?: unknown }
+        | undefined;
+      return Response.json(
+        success(
+          await approveUyapSyncReview(actor, {
+            reviewId: body?.reviewId,
+            matterId: body?.matterId,
+            snapshot: body?.snapshot as never,
+          }),
+        ),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/uyap\.sync\.reject$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
+        | { reviewId?: string; matterId?: string; snapshot?: unknown }
+        | undefined;
+      return Response.json(
+        success(
+          await rejectUyapSyncReview(actor, {
+            reviewId: body?.reviewId,
+            matterId: body?.matterId,
+            snapshot: body?.snapshot as never,
+          }),
+        ),
+      );
     },
   },
   // SPEC-003 §10 — UETS ingestion (helper → API, sessionKey auth)

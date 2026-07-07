@@ -11,6 +11,13 @@ kuralları için hukuki değerlendirme alınması amacıyla hazırlanmıştır.
 - `04_SPEC-013_sure_cevap_formu.md`: Süre hesaplama kuralları için cevap formu.
 - `05_ornek_dilekce_talep_listesi.md`: Anonimleştirilmiş örnek dilekçe talep listesi.
 - `06_inceleme_metadata_formu.md`: İnceleyen avukat ve onay kapsamı bilgileri.
+- `07_avukata_verilecek_gorevler.md`: Avukattan beklenen kararlar ve teslim kalemleri.
+- `08_public_ornek_korpus_notu.md`: Paketteki kamuya açık örnek dilekçelerin kullanım sınırı.
+
+Pakette ayrıca `genel_dava`, `cevap_dilekcesi`, `bilirkisi_itiraz`, `hukuk_istinaf`,
+`iscilik_alacaklari` ve `repositories` klasörlerinde kamuya açık örnekler bulunur.
+Bu dosyalar üretim onayı anlamına gelmez; yalnızca şablon yapısını ve kontrol listesini
+değerlendirmek için referans materyaldir.
 
 ## Beklenen Çıktı
 

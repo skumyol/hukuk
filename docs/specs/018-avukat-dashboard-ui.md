@@ -277,11 +277,19 @@ Columns:
 - Last error.
 - Artifact/receipt.
 
+Sync review panel (implemented):
+
+- Displays pending UYAP sync reviews (`UyapSyncReview[]`) with `pending_review` status.
+- Each review card is expandable, showing a diff table: field, UYAP value, local value, action (`add`/`update`/`noop`).
+- Approve button applies the UYAP values to the local matter; Reject button discards the review.
+- Reviews with zero diffs are auto-applied (status `auto_applied`).
+
 Acceptance:
 
 - Any UYAP-affecting job requires explicit confirmation UI.
 - Confirmation modal names the action, matter, document, actor, and audit consequence.
 - Helper unavailable state is clear and non-catastrophic.
+- Sync review diffs are visible before any local data is modified.
 
 ### 5.8 AI Çalışma Alanı (`/ai` and matter side panel)
 
