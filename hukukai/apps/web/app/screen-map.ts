@@ -89,7 +89,7 @@ export const webScreenMap: WebScreenDescriptor[] = [
     purpose: "Explicitly review and approve UYAP-adjacent work before helper execution.",
     specs: ["SPEC-003", "SPEC-008", "SPEC-018"],
     requiredStates: allRequiredStates,
-    status: "scaffold",
+    status: "wip",
   },
   {
     route: "/ai",
