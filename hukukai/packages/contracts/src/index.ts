@@ -95,6 +95,141 @@ export type NativeHelperCapability =
   | "ocr.localExtract"
   | "ai.localDrafting";
 
+// SPEC-003 §7 — Bridge command names (§8 capability table)
+export type CommandName =
+  | "uyap.openSession"
+  | "uyap.queryFile"
+  | "uyap.listSafahat"
+  | "uyap.downloadDocument"
+  | "uyap.prepareSend"
+  | "uyap.confirmSend"
+  | "uets.scanInbox"
+  | "uets.fetchTebligat"
+  | "sign.eimza"
+  | "sign.mobil"
+  | "files.pick"
+  | "files.hash"
+  | "ocr.extract"
+  | "ai.localDraft";
+
+// SPEC-003 §7 — Bridge message envelope
+export type BridgeCommand = {
+  type: "command";
+  sessionKey: string;
+  id: string;
+  jobId?: string;
+  name: CommandName;
+  params: Record<string, unknown>;
+};
+
+export type BridgePairMessage = {
+  type: "pair";
+  token: string;
+  webAppVersion: string;
+};
+
+export type BridgePairedEvent = {
+  type: "paired";
+  sessionKey: string;
+  capabilities: NativeHelperCapability[];
+  helperVersion: string;
+};
+
+export type ArtifactRef = {
+  kind: string;
+  filename: string;
+  sha256: string;
+  byteSize: number;
+};
+
+export type BridgeEvent =
+  | { type: "ack"; id: string; jobId?: string }
+  | { type: "progress"; id: string; jobId?: string; pct?: number; message?: string }
+  | {
+      type: "needs_confirmation";
+      id: string;
+      jobId: string;
+      summary: string;
+      cost?: Record<string, unknown>;
+    }
+  | {
+      type: "result";
+      id: string;
+      jobId?: string;
+      artifacts?: ArtifactRef[];
+      data?: Record<string, unknown>;
+    }
+  | { type: "error"; id: string; jobId?: string; code: string; reason: string; retryable: boolean };
+
+export type BridgeMessage = BridgeCommand | BridgePairMessage | BridgePairedEvent | BridgeEvent;
+
+// SPEC-003 §5 — Pairing token
+export type PairingTokenResponse = {
+  token: string;
+  expiresInSec: number;
+};
+
+export type PairingVerifyRequest = {
+  token: string;
+};
+
+export type PairingVerifyResponse = {
+  valid: boolean;
+  pairingId?: string;
+};
+
+// SPEC-003 §5c — Session registration (helper → API after pairing)
+export type HelperSessionRegisterRequest = {
+  pairingId: string;
+  sessionKey: string;
+  helperVersion: string;
+  capabilities: NativeHelperCapability[];
+};
+
+export type HelperSessionRegisterResponse = {
+  registered: boolean;
+};
+
+// SPEC-003 §6 — Helper discovery (loopback HTTP, safe data only)
+export type HelperInfoResponse = {
+  version: string;
+  protocolVersion: string;
+  status: "stub" | "unpaired" | "ready";
+  capabilities: NativeHelperCapability[];
+};
+
+// SPEC-003 §9 — Job event reporting (helper → API; API writes audit)
+export type HelperJobEventRequest = {
+  jobId: string;
+  sessionKey: string;
+  event: BridgeEvent;
+};
+
+export type HelperJobEventResponse = {
+  accepted: boolean;
+};
+
+// SPEC-003 §8 — UYAP job CRUD
+export type UyapJobCreateRequest = {
+  kind: "uyap_portal_assist" | "uyap_document_send" | "uyap_query";
+  matterId?: string;
+  command: CommandName;
+  params: Record<string, unknown>;
+};
+
+export type UyapJobCreateResponse = {
+  jobId: string;
+  status: "awaiting_user" | "queued";
+};
+
+export type UyapJobListRequest = ListParams & {
+  status?: JobStatus;
+  kind?: JobKind;
+  matterId?: string;
+};
+
+export type UyapJobListResponse = Page<Job>;
+
 export type Page<T> = {
   items: T[];
   nextCursor: string | null;
@@ -877,6 +1012,7 @@ export type AiAskResponse = {
   provider?: string;
   model?: string;
   masked: boolean;
+  pendingConfirmation?: { tool: string; estimate: string };
 };
 
 export type AiClaimResult = {
@@ -954,6 +1090,17 @@ export type TemplateItem = {
   version: number;
   isActive: boolean;
   lawyerReviewed: boolean;
+  riskLevel: "low" | "medium" | "high";
+  schema?: Record<string, unknown>;
+  status:
+    | "draft_internal"
+    | "lawyer_review_pending"
+    | "lawyer_reviewed"
+    | "active"
+    | "deprecated"
+    | "archived";
+  reviewingLawyer?: Record<string, unknown>;
+  reviewedAt?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -961,6 +1108,8 @@ export type TemplateItem = {
 export type TemplateListRequest = ListParams & {
   category?: string;
   isActive?: boolean;
+  status?: "draft_internal" | "lawyer_review_pending" | "lawyer_reviewed" | "active" | "deprecated" | "archived";
+  riskLevel?: "low" | "medium" | "high";
 };
 
 export type TemplateListResponse = Page<TemplateItem>;
@@ -977,6 +1126,8 @@ export type TemplateCreateRequest = {
   body: string;
   variables?: Record<string, unknown>;
   jurisdiction?: string;
+  riskLevel?: "low" | "medium" | "high";
+  schema?: Record<string, unknown>;
 };
 
 export type TemplateCreateResponse = TemplateItem;
@@ -989,6 +1140,9 @@ export type TemplateUpdateRequest = {
   variables?: Record<string, unknown>;
   jurisdiction?: string;
   isActive?: boolean;
+  riskLevel?: "low" | "medium" | "high";
+  schema?: Record<string, unknown>;
+  status?: "draft_internal" | "lawyer_review_pending" | "lawyer_reviewed" | "active" | "deprecated" | "archived";
 };
 
 export type TemplateUpdateResponse = TemplateItem;

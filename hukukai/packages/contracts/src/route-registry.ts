@@ -15,6 +15,8 @@ export type PermissionScope =
   | "note:read"
   | "note:write"
   | "uyap_job:confirm"
+  | "helper:read"
+  | "helper:write"
   | "finance:read"
   | "finance:write"
   | "notification:read"
@@ -639,6 +641,48 @@ export const routeRegistry: RouteContract[] = [
     pattern: /^\/api\/template\.export$/,
     permission: "templates:read",
     requestSchema: schemas.templateExportRequestSchema,
+  },
+  // SPEC-003 — Helper bridge & UYAP
+  {
+    method: "helper.pairingToken",
+    httpMethod: "POST",
+    pattern: /^\/api\/helper\.pairingToken$/,
+    permission: "helper:write",
+  },
+  {
+    method: "helper.pairingVerify",
+    httpMethod: "POST",
+    pattern: /^\/api\/helper\.pairingVerify$/,
+    requestSchema: schemas.pairingVerifyRequestSchema,
+    public: true,
+  },
+  {
+    method: "helper.sessionRegister",
+    httpMethod: "POST",
+    pattern: /^\/api\/helper\.sessionRegister$/,
+    requestSchema: schemas.helperSessionRegisterRequestSchema,
+    public: true,
+  },
+  {
+    method: "helper.jobEvent",
+    httpMethod: "POST",
+    pattern: /^\/api\/helper\.jobEvent$/,
+    requestSchema: schemas.helperJobEventRequestSchema,
+    public: true,
+  },
+  {
+    method: "uyap.job.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/uyap\.job\.create$/,
+    permission: "matter:write",
+    requestSchema: schemas.uyapJobCreateRequestSchema,
+  },
+  {
+    method: "uyap.job.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/uyap\.job\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.uyapJobListRequestSchema,
   },
 ];
 

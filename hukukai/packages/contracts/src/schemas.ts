@@ -495,6 +495,8 @@ export const aiMaskPreviewRequestSchema = z.object({
 export const templateListRequestSchema = listParamsSchema.extend({
   category: z.string().optional(),
   isActive: z.boolean().optional(),
+  status: z.enum(["draft_internal", "lawyer_review_pending", "lawyer_reviewed", "active", "deprecated", "archived"]).optional(),
+  riskLevel: z.enum(["low", "medium", "high"]).optional(),
 });
 
 export const templateGetRequestSchema = z.object({
@@ -507,6 +509,8 @@ export const templateCreateRequestSchema = z.object({
   body: z.string().min(1),
   variables: z.record(z.string(), z.unknown()).optional(),
   jurisdiction: z.string().optional(),
+  riskLevel: z.enum(["low", "medium", "high"]).optional(),
+  schema: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const templateUpdateRequestSchema = z.object({
@@ -517,6 +521,9 @@ export const templateUpdateRequestSchema = z.object({
   variables: z.record(z.string(), z.unknown()).optional(),
   jurisdiction: z.string().optional(),
   isActive: z.boolean().optional(),
+  riskLevel: z.enum(["low", "medium", "high"]).optional(),
+  schema: z.record(z.string(), z.unknown()).optional(),
+  status: z.enum(["draft_internal", "lawyer_review_pending", "lawyer_reviewed", "active", "deprecated", "archived"]).optional(),
 });
 
 export const templateCloneRequestSchema = z.object({
@@ -601,4 +608,130 @@ export const holidayListRequestSchema = z.object({
   type: z
     .enum(["official_holiday", "judicial_vacation", "icra_special", "weekend_override"])
     .optional(),
+});
+
+// SPEC-003 — UYAP Helper Bridge
+
+export const commandNameEnum = z.enum([
+  "uyap.openSession",
+  "uyap.queryFile",
+  "uyap.listSafahat",
+  "uyap.downloadDocument",
+  "uyap.prepareSend",
+  "uyap.confirmSend",
+  "uets.scanInbox",
+  "uets.fetchTebligat",
+  "sign.eimza",
+  "sign.mobil",
+  "files.pick",
+  "files.hash",
+  "ocr.extract",
+  "ai.localDraft",
+]);
+
+export const nativeHelperCapabilityEnum = z.enum([
+  "uyap.portalAssist",
+  "uyap.documentSend",
+  "uets.ingest",
+  "signature.handoff",
+  "localFiles.pickAndHash",
+  "ocr.localExtract",
+  "ai.localDrafting",
+]);
+
+export const bridgeCommandSchema = z.object({
+  type: z.literal("command"),
+  sessionKey: z.string().min(1),
+  id: z.string().min(1),
+  jobId: z.string().optional(),
+  name: commandNameEnum,
+  params: z.record(z.string(), z.unknown()),
+});
+
+export const bridgePairMessageSchema = z.object({
+  type: z.literal("pair"),
+  token: z.string().min(1),
+  webAppVersion: z.string().min(1),
+});
+
+export const bridgeEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("ack"), id: z.string(), jobId: z.string().optional() }),
+  z.object({
+    type: z.literal("progress"),
+    id: z.string(),
+    jobId: z.string().optional(),
+    pct: z.number().optional(),
+    message: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("needs_confirmation"),
+    id: z.string(),
+    jobId: z.string(),
+    summary: z.string(),
+    cost: z.record(z.string(), z.unknown()).optional(),
+  }),
+  z.object({
+    type: z.literal("result"),
+    id: z.string(),
+    jobId: z.string().optional(),
+    artifacts: z
+      .array(
+        z.object({
+          kind: z.string(),
+          filename: z.string(),
+          sha256: z.string(),
+          byteSize: z.number().int(),
+        }),
+      )
+      .optional(),
+    data: z.record(z.string(), z.unknown()).optional(),
+  }),
+  z.object({
+    type: z.literal("error"),
+    id: z.string(),
+    jobId: z.string().optional(),
+    code: z.string(),
+    reason: z.string(),
+    retryable: z.boolean(),
+  }),
+]);
+
+export const pairingVerifyRequestSchema = z.object({
+  token: z.string().min(1),
+});
+
+export const helperSessionRegisterRequestSchema = z.object({
+  pairingId: z.string().min(1),
+  sessionKey: z.string().min(1),
+  helperVersion: z.string().min(1),
+  capabilities: z.array(nativeHelperCapabilityEnum),
+});
+
+export const helperJobEventRequestSchema = z.object({
+  jobId: uuidSchema,
+  sessionKey: z.string().min(1),
+  event: bridgeEventSchema,
+});
+
+export const uyapJobCreateRequestSchema = z.object({
+  kind: z.enum(["uyap_portal_assist", "uyap_document_send", "uyap_query"]),
+  matterId: uuidSchema.optional(),
+  command: commandNameEnum,
+  params: z.record(z.string(), z.unknown()),
+});
+
+export const uyapJobListRequestSchema = listParamsSchema.extend({
+  status: z
+    .enum(["draft", "queued", "awaiting_user", "running", "succeeded", "failed", "cancelled"])
+    .optional(),
+  kind: z
+    .enum([
+      "uyap_portal_assist",
+      "uyap_document_send",
+      "uyap_query",
+      "uyap_kurumsal_ws",
+      "uets_ingest",
+    ])
+    .optional(),
+  matterId: uuidSchema.optional(),
 });
