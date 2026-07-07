@@ -5,6 +5,7 @@ import { AppShell } from "../app-shell";
 import { useHelperDiscovery } from "../helper-bridge";
 import { HelperStatusCard } from "./helper-status";
 import { JobQueue } from "./job-queue";
+import { UetsInbox } from "./uets-inbox";
 
 export default function UyapIsleriPage() {
   const { state, info, client, pair, disconnect, rediscover } = useHelperDiscovery();
@@ -33,13 +34,16 @@ export default function UyapIsleriPage() {
         />
 
         {state === "paired" && client && (
-          <JobQueue onConfirm={handleConfirm} refreshKey={refreshKey} />
+          <>
+            <UetsInbox client={client} />
+            <JobQueue onConfirm={handleConfirm} refreshKey={refreshKey} />
+          </>
         )}
 
         {state !== "paired" && (
           <section className="job-queue-placeholder">
             <p className="empty-state">
-              İş kuyruğunu görmek için helper ile eşleştirin.
+              İş kuyruğunu ve E-Tebligat kutusunu görmek için helper ile eşleştirin.
             </p>
           </section>
         )}
