@@ -73,6 +73,12 @@ export const routeRegistry: RouteContract[] = [
     requestSchema: schemas.logoutRequestSchema,
     public: true,
   },
+  // Session
+  {
+    method: "session.me",
+    httpMethod: "GET",
+    pattern: /^\/api\/session\.me$/,
+  },
   // Dashboard
   {
     method: "dashboard.summary",
@@ -119,6 +125,25 @@ export const routeRegistry: RouteContract[] = [
     permission: "client:read",
     requestSchema: schemas.clientListRequestSchema,
   },
+  {
+    method: "client.get",
+    httpMethod: "GET",
+    pattern: /^\/api\/client\.get$/,
+    permission: "client:read",
+  },
+  {
+    method: "client.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/client\.update$/,
+    permission: "client:write",
+    requestSchema: schemas.clientUpdateRequestSchema,
+  },
+  {
+    method: "client.archive",
+    httpMethod: "POST",
+    pattern: /^\/api\/client\.archive$/,
+    permission: "client:delete",
+  },
   // Matters
   {
     method: "matter.create",
@@ -151,7 +176,14 @@ export const routeRegistry: RouteContract[] = [
     method: "matter.remove",
     httpMethod: "POST",
     pattern: /^\/api\/matter\.remove$/,
+    permission: "matter:delete",
+  },
+  {
+    method: "matter.assign",
+    httpMethod: "POST",
+    pattern: /^\/api\/matter\.assign$/,
     permission: "matter:write",
+    requestSchema: schemas.matterAssignRequestSchema,
   },
   // Parties
   {
@@ -174,6 +206,13 @@ export const routeRegistry: RouteContract[] = [
     pattern: /^\/api\/party\.remove$/,
     permission: "matter:write",
   },
+  {
+    method: "party.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/party\.update$/,
+    permission: "matter:write",
+    requestSchema: schemas.partyUpdateRequestSchema,
+  },
   // Court files
   {
     method: "courtFile.add",
@@ -194,6 +233,13 @@ export const routeRegistry: RouteContract[] = [
     httpMethod: "POST",
     pattern: /^\/api\/courtFile\.remove$/,
     permission: "matter:write",
+  },
+  {
+    method: "courtFile.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/courtFile\.update$/,
+    permission: "matter:write",
+    requestSchema: schemas.courtFileUpdateRequestSchema,
   },
   // Hearings
   {
@@ -223,6 +269,13 @@ export const routeRegistry: RouteContract[] = [
     pattern: /^\/api\/hearing\.remove$/,
     permission: "matter:write",
   },
+  {
+    method: "interimDecision.add",
+    httpMethod: "POST",
+    pattern: /^\/api\/interimDecision\.add$/,
+    permission: "matter:write",
+    requestSchema: schemas.interimDecisionAddRequestSchema,
+  },
   // Deadlines
   {
     method: "deadline.add",
@@ -250,6 +303,20 @@ export const routeRegistry: RouteContract[] = [
     httpMethod: "POST",
     pattern: /^\/api\/deadline\.remove$/,
     permission: "matter:write",
+  },
+  {
+    method: "deadline.confirm",
+    httpMethod: "POST",
+    pattern: /^\/api\/deadline\.confirm$/,
+    permission: "deadline:confirm",
+    requestSchema: schemas.deadlineConfirmRequestSchema,
+  },
+  {
+    method: "deadline.complete",
+    httpMethod: "POST",
+    pattern: /^\/api\/deadline\.complete$/,
+    permission: "matter:write",
+    requestSchema: schemas.deadlineCompleteRequestSchema,
   },
   // SPEC-013 — Deadline engine
   {
@@ -286,6 +353,12 @@ export const routeRegistry: RouteContract[] = [
     pattern: /^\/api\/holiday\.list$/,
     permission: "matter:read",
     requestSchema: schemas.holidayListRequestSchema,
+  },
+  {
+    method: "holiday.sync",
+    httpMethod: "POST",
+    pattern: /^\/api\/holiday\.sync$/,
+    permission: "admin:*",
   },
   // Tasks
   {

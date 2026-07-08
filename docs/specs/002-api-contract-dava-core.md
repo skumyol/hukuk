@@ -20,7 +20,7 @@ Defines the typed RPC surface the web app calls for dava-core: clients, matters,
 - **Auth:** every call (except `health.*`) requires a valid JWT (D8) in `Authorization: Bearer`. The server derives `tenant_id`, `user_id`, `roles` from claims and sets `app.current_tenant` for the request transaction (SPEC-001 §5). Clients never pass `tenant_id` — it is always taken from the token.
 - **Success envelope:** `{ "ok": true, "data": <result> }`.
 - **Error envelope:** `{ "ok": false, "error": { "code": <ErrorCode>, "message": <string>, "details"?: <object> } }`.
-- **Idempotency:** mutating methods accept an optional `Idempotency-Key` header; the server dedupes retries within 24h.
+- **Idempotency:** mutating methods accept an optional `Idempotency-Key` header; the server dedupes retries within 24h. _(Note: idempotency-key deduplication is specified but not yet implemented; tracked as a future enhancement.)_
 
 ## 4. Error model
 
@@ -29,7 +29,7 @@ Defines the typed RPC surface the web app calls for dava-core: clients, matters,
 | `UNAUTHENTICATED` | missing/invalid token | 401 |
 | `FORBIDDEN` | authenticated but lacks permission | 403 |
 | `NOT_FOUND` | resource absent **or not in tenant** (do not distinguish — avoid tenant probing) | 404 |
-| `VALIDATION` | bad input; `details.fields[]` lists problems | 422 |
+| `VALIDATION_ERROR` | bad input; `details.fields[]` lists problems | 422 |
 | `CONFLICT` | unique/version conflict (e.g. duplicate reference_code) | 409 |
 | `RATE_LIMITED` | too many requests | 429 |
 | `INTERNAL` | unexpected | 500 |
@@ -137,12 +137,12 @@ Cursor pagination (opaque cursor) is the default for all `.list` methods.
 
 ## 9. Acceptance criteria (testable)
 
-1. Contract-parity test: every method in `packages/contracts` has a handler with matching input/output schemas; CI fails on drift.
+1. Contract-parity test: every method in `routeRegistry` has a matching handler in `handlerRegistry`; CI fails on drift.
 2. An unauthenticated call to any non-`health` method returns `UNAUTHENTICATED`.
 3. A `katip` calling a delete/finance method returns `FORBIDDEN`.
 4. Cross-tenant `*.get` by a valid id from another tenant returns `NOT_FOUND` (not `FORBIDDEN`).
 5. Creating a `deadline` with `source='uyap'` returns `confirmation:'needs_review'`.
-6. Passing a float amount anywhere returns `VALIDATION`.
+6. Passing a float amount anywhere returns `VALIDATION_ERROR`.
 7. Every successful mutation produces exactly one `audit_event`.
 8. `.list` honors cursor pagination and never returns >limit.
 

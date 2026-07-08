@@ -1,4 +1,6 @@
 import { eq, sql } from "drizzle-orm";
+import type { SessionMeResponse } from "@hukukai/contracts";
+import type { UserRole } from "@hukukai/domain";
 import { db, schema, withTenantContext } from "../../db";
 import { writeAuditEvent } from "../audit/writer";
 import { generateRefreshToken, type JwtClaims, signSessionJwt } from "./jwt";
@@ -267,4 +269,48 @@ export async function logout(
 
   // Revoke Kratos session (best-effort — Kratos may already have expired it)
   // This would call revokeSession if we had the kratos identity id
+}
+
+// SPEC-002 §7.1 — session.me: return current user, tenant, and roles from JWT claims
+export async function getSessionMe(claims: JwtClaims): Promise<SessionMeResponse> {
+  return withTenantContext(claims.tenant_id, async (tx) => {
+    const [userRow] = await tx
+      .select({
+        id: schema.appUser.id,
+        displayName: schema.appUser.displayName,
+        email: schema.appUser.email,
+      })
+      .from(schema.appUser)
+      .where(eq(schema.appUser.id, claims.sub))
+      .limit(1);
+
+    const [tenantRow] = await tx
+      .select({
+        id: schema.tenant.id,
+        name: schema.tenant.name,
+        packageCode: schema.tenant.packageCode,
+      })
+      .from(schema.tenant)
+      .where(eq(schema.tenant.id, claims.tenant_id))
+      .limit(1);
+
+    const assignments = await tx
+      .select()
+      .from(schema.roleAssignment)
+      .where(eq(schema.roleAssignment.userId, claims.sub));
+
+    return {
+      user: {
+        id: userRow?.id ?? claims.sub,
+        displayName: userRow?.displayName ?? "",
+        email: userRow?.email ?? "",
+      },
+      tenant: {
+        id: tenantRow?.id ?? claims.tenant_id,
+        name: tenantRow?.name ?? "",
+        packageCode: tenantRow?.packageCode ?? "starter",
+      },
+      roles: (assignments.map((a) => a.role) as UserRole[]) ?? claims.roles,
+    };
+  });
 }

@@ -1,14 +1,22 @@
 import type {
+  ClientArchiveResponse,
   ClientCreateRequest,
   ClientCreateResponse,
+  ClientGetResponse,
   ClientListRequest,
   ClientListResponse,
+  ClientUpdateRequest,
+  ClientUpdateResponse,
   CourtFileAddRequest,
   CourtFileAddResponse,
   CourtFileListRequest,
   CourtFileListResponse,
+  CourtFileUpdateRequest,
+  CourtFileUpdateResponse,
   DeadlineAddRequest,
   DeadlineAddResponse,
+  DeadlineCompleteResponse,
+  DeadlineConfirmResponse,
   DeadlineListRequest,
   DeadlineListResponse,
   DeadlineUpdateRequest,
@@ -19,6 +27,11 @@ import type {
   HearingListResponse,
   HearingUpdateRequest,
   HearingUpdateResponse,
+  InterimDecisionAddRequest,
+  InterimDecisionAddResponse,
+  MatterArchiveResponse,
+  MatterAssignRequest,
+  MatterAssignResponse,
   MatterCreateRequest,
   MatterCreateResponse,
   MatterGetResponse,
@@ -34,6 +47,8 @@ import type {
   PartyAddResponse,
   PartyListRequest,
   PartyListResponse,
+  PartyUpdateRequest,
+  PartyUpdateResponse,
   RemoveResponse,
   TaskCreateRequest,
   TaskCreateResponse,
@@ -1612,5 +1627,397 @@ export async function listNotes(
       rows.length > input.limit ? (rows[input.limit - 1]?.updatedAt.toISOString() ?? null) : null;
 
     return { items, nextCursor };
+  });
+}
+
+// --- SPEC-002 §7.2: Client get/update/archive ---
+
+export async function getClient(actor: ActorContext, clientId: string): Promise<ClientGetResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(schema.client)
+      .where(and(eq(schema.client.id, clientId), isNull(schema.client.deletedAt)))
+      .limit(1);
+
+    if (!row) throw notFound("client");
+    return toClient(row);
+  });
+}
+
+export function parseClientUpdate(input: unknown): ClientUpdateRequest {
+  const body = input as Record<string, unknown>;
+  const result: ClientUpdateRequest = { id: requiredString(body.id, "id") };
+
+  const displayName = cleanString(body.displayName);
+  if (displayName) result.displayName = displayName;
+
+  if (body.email !== undefined) {
+    result.email = body.email === null ? null : (cleanString(body.email) ?? null);
+  }
+
+  if (body.phone !== undefined) {
+    result.phone = body.phone === null ? null : (cleanString(body.phone) ?? null);
+  }
+
+  if (body.address !== undefined) {
+    result.address = body.address === null ? null : (cleanString(body.address) ?? null);
+  }
+
+  if (body.notes !== undefined) {
+    result.notes = body.notes === null ? null : (cleanString(body.notes) ?? null);
+  }
+
+  return result;
+}
+
+export async function updateClient(
+  actor: ActorContext,
+  clientId: string,
+  input: ClientUpdateRequest,
+): Promise<ClientUpdateResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    await ensureClientExists(tx, clientId);
+
+    const { id: _id, ...patch } = input;
+    const [row] = await tx
+      .update(schema.client)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(schema.client.id, clientId))
+      .returning({ updatedAt: schema.client.updatedAt });
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "client.update",
+      resourceType: "client",
+      resourceId: clientId,
+      metadata: patch as Record<string, unknown>,
+    });
+
+    return { updatedAt: row.updatedAt.toISOString() };
+  });
+}
+
+export async function archiveClient(
+  actor: ActorContext,
+  clientId: string,
+): Promise<ClientArchiveResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [existing] = await tx
+      .select({ legalHold: schema.client.legalHold })
+      .from(schema.client)
+      .where(and(eq(schema.client.id, clientId), isNull(schema.client.deletedAt)))
+      .limit(1);
+
+    if (!existing) throw notFound("client");
+    if (existing.legalHold) {
+      throw new ApiErrorException(
+        ErrorCodes.CONFLICT,
+        "client is under legal hold",
+        undefined,
+        409,
+      );
+    }
+
+    const now = new Date();
+    await tx
+      .update(schema.client)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(schema.client.id, clientId));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "client.archive",
+      resourceType: "client",
+      resourceId: clientId,
+    });
+
+    return { id: clientId, deletedAt: now.toISOString() };
+  });
+}
+
+// --- SPEC-002 §7.3: Matter archive/assign ---
+
+export async function archiveMatter(
+  actor: ActorContext,
+  matterId: string,
+): Promise<MatterArchiveResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    await ensureMatterExists(tx, matterId);
+
+    const [row] = await tx
+      .select({ legalHold: schema.matter.legalHold })
+      .from(schema.matter)
+      .where(eq(schema.matter.id, matterId))
+      .limit(1);
+
+    if (row?.legalHold) {
+      throw new ApiErrorException(
+        ErrorCodes.CONFLICT,
+        "matter is under legal hold",
+        undefined,
+        409,
+      );
+    }
+
+    const now = new Date();
+    await tx
+      .update(schema.matter)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(schema.matter.id, matterId));
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "matter.archive",
+      resourceType: "matter",
+      resourceId: matterId,
+    });
+
+    return { id: matterId, deletedAt: now.toISOString() };
+  });
+}
+
+export async function assignMatter(
+  actor: ActorContext,
+  input: MatterAssignRequest,
+): Promise<MatterAssignResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    await ensureMatterExists(tx, input.matterId);
+    await ensureUserExists(tx, input.userId);
+
+    await tx
+      .insert(schema.matterAssignment)
+      .values({
+        tenantId: actor.tenantId,
+        matterId: input.matterId,
+        userId: input.userId,
+        roleOnMatter: input.roleOnMatter,
+      })
+      .onConflictDoNothing();
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "matter.assign",
+      resourceType: "matter",
+      resourceId: input.matterId,
+      metadata: { userId: input.userId, roleOnMatter: input.roleOnMatter },
+    });
+
+    return { ok: true };
+  });
+}
+
+// --- SPEC-002 §7.4: Party update ---
+
+export function parsePartyUpdate(input: unknown): PartyUpdateRequest {
+  const body = input as Record<string, unknown>;
+  const result: PartyUpdateRequest = { id: requiredString(body.id, "id") };
+
+  const role = cleanString(body.role);
+  if (role) {
+    if (!PARTY_ROLES.has(role as PartyRole)) throw validation("role is invalid", ["role"]);
+    result.role = role as PartyRole;
+  }
+
+  const displayName = cleanString(body.displayName);
+  if (displayName) result.displayName = displayName;
+
+  if (body.isClient !== undefined) result.isClient = Boolean(body.isClient);
+
+  if (body.clientId !== undefined) {
+    result.clientId = body.clientId === null ? null : (cleanString(body.clientId) ?? null);
+  }
+
+  if (body.contact !== undefined) {
+    result.contact = body.contact === null ? null : (cleanString(body.contact) ?? null);
+  }
+
+  return result;
+}
+
+export async function updateParty(
+  actor: ActorContext,
+  partyId: string,
+  input: PartyUpdateRequest,
+): Promise<PartyUpdateResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const { id: _id, ...patch } = input;
+    const [row] = await tx
+      .update(schema.party)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(and(eq(schema.party.id, partyId), isNull(schema.party.deletedAt)))
+      .returning({ updatedAt: schema.party.updatedAt });
+
+    if (!row) throw notFound("party");
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "party.update",
+      resourceType: "party",
+      resourceId: partyId,
+      metadata: patch as Record<string, unknown>,
+    });
+
+    return { updatedAt: row.updatedAt.toISOString() };
+  });
+}
+
+// --- SPEC-002 §7.5: Court file update ---
+
+export function parseCourtFileUpdate(input: unknown): CourtFileUpdateRequest {
+  const body = input as Record<string, unknown>;
+  const result: CourtFileUpdateRequest = { id: requiredString(body.id, "id") };
+
+  if (body.esasNo !== undefined) {
+    result.esasNo = body.esasNo === null ? null : (cleanString(body.esasNo) ?? null);
+  }
+  if (body.kararNo !== undefined) {
+    result.kararNo = body.kararNo === null ? null : (cleanString(body.kararNo) ?? null);
+  }
+  if (body.courtName !== undefined) {
+    result.courtName = body.courtName === null ? null : (cleanString(body.courtName) ?? null);
+  }
+  if (body.courtUnit !== undefined) {
+    result.courtUnit = body.courtUnit === null ? null : (cleanString(body.courtUnit) ?? null);
+  }
+  if (body.branch !== undefined) {
+    const branch = cleanString(body.branch);
+    if (branch && !JUDICIAL_BRANCHES.has(branch as JudicialBranch)) {
+      throw validation("branch is invalid", ["branch"]);
+    }
+    result.branch = body.branch === null ? null : (branch as JudicialBranch | undefined) ?? null;
+  }
+  if (body.uyapFileRef !== undefined) {
+    result.uyapFileRef = body.uyapFileRef === null ? null : (cleanString(body.uyapFileRef) ?? null);
+  }
+  if (body.openedOn !== undefined) {
+    result.openedOn = body.openedOn === null ? null : (optionalDate(body.openedOn, "openedOn") ?? null);
+  }
+  if (body.status !== undefined) {
+    result.status = body.status === null ? null : (cleanString(body.status) ?? null);
+  }
+
+  return result;
+}
+
+export async function updateCourtFile(
+  actor: ActorContext,
+  courtFileId: string,
+  input: CourtFileUpdateRequest,
+): Promise<CourtFileUpdateResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const { id: _id, ...patch } = input;
+    const [row] = await tx
+      .update(schema.courtFile)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(and(eq(schema.courtFile.id, courtFileId), isNull(schema.courtFile.deletedAt)))
+      .returning({ updatedAt: schema.courtFile.updatedAt });
+
+    if (!row) throw notFound("courtFile");
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "courtFile.update",
+      resourceType: "courtFile",
+      resourceId: courtFileId,
+      metadata: patch as Record<string, unknown>,
+    });
+
+    return { updatedAt: row.updatedAt.toISOString() };
+  });
+}
+
+// --- SPEC-002 §7.6: Interim decision ---
+
+export function parseInterimDecisionAdd(input: unknown): InterimDecisionAddRequest {
+  const body = input as Record<string, unknown>;
+  return {
+    matterId: requiredString(body.matterId, "matterId"),
+    hearingId: cleanString(body.hearingId),
+    decidedOn: requiredIsoDateTime(body.decidedOn, "decidedOn"),
+    text: requiredString(body.text, "text"),
+    actionRequired: body.actionRequired === true ? true : undefined,
+  };
+}
+
+export async function addInterimDecision(
+  actor: ActorContext,
+  input: InterimDecisionAddRequest,
+): Promise<InterimDecisionAddResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    await ensureMatterExists(tx, input.matterId);
+
+    const [row] = await tx
+      .insert(schema.interimDecision)
+      .values({
+        tenantId: actor.tenantId,
+        matterId: input.matterId,
+        hearingId: input.hearingId,
+        decidedOn: input.decidedOn ?? undefined,
+        text: input.text,
+        actionRequired: input.actionRequired ?? false,
+      })
+      .returning({ id: schema.interimDecision.id, createdAt: schema.interimDecision.createdAt });
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "interimDecision.add",
+      resourceType: "interimDecision",
+      resourceId: row.id,
+      metadata: { matterId: input.matterId, decidedOn: input.decidedOn },
+    });
+
+    return { id: row.id, createdAt: row.createdAt.toISOString() };
+  });
+}
+
+// --- SPEC-002 §7.7: Deadline confirm/complete ---
+
+export async function confirmDeadline(
+  actor: ActorContext,
+  deadlineId: string,
+): Promise<DeadlineConfirmResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const [row] = await tx
+      .update(schema.deadline)
+      .set({ confirmation: "confirmed", updatedAt: new Date() })
+      .where(and(eq(schema.deadline.id, deadlineId), isNull(schema.deadline.deletedAt)))
+      .returning({ id: schema.deadline.id });
+
+    if (!row) throw notFound("deadline");
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "deadline.confirm",
+      resourceType: "deadline",
+      resourceId: deadlineId,
+    });
+
+    return { id: row.id, confirmation: "confirmed" };
+  });
+}
+
+export async function completeDeadline(
+  actor: ActorContext,
+  deadlineId: string,
+): Promise<DeadlineCompleteResponse> {
+  return withTenantContext(actor.tenantId, async (tx) => {
+    const now = new Date();
+    const [row] = await tx
+      .update(schema.deadline)
+      .set({ completedAt: now, updatedAt: now })
+      .where(and(eq(schema.deadline.id, deadlineId), isNull(schema.deadline.deletedAt)))
+      .returning({ id: schema.deadline.id });
+
+    if (!row) throw notFound("deadline");
+
+    await writeAuditEvent(tx, {
+      actorUserId: actor.userId,
+      action: "deadline.complete",
+      resourceType: "deadline",
+      resourceId: deadlineId,
+    });
+
+    return { id: row.id, completedAt: now.toISOString() };
   });
 }

@@ -1062,3 +1062,61 @@ export const processingBasisCreateRequestSchema = z.object({
 export const processingBasisRevokeRequestSchema = z.object({
   id: uuidSchema,
 });
+
+// SPEC-002 §7.2 — Client update
+export const clientUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  displayName: z.string().min(1).optional(),
+  email: z.string().email().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  address: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+});
+
+// SPEC-002 §7.3 — Matter assign
+export const matterAssignRequestSchema = z.object({
+  matterId: uuidSchema,
+  userId: uuidSchema,
+  roleOnMatter: z.string().optional(),
+});
+
+// SPEC-002 §7.4 — Party update
+export const partyUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  role: z.enum(["davaci", "davali", "vekil", "muvekkil", "ucuncu_kisi", "tanik", "bilirkisi"]).optional(),
+  displayName: z.string().min(1).optional(),
+  isClient: z.boolean().optional(),
+  clientId: uuidSchema.nullable().optional(),
+  contact: z.string().nullable().optional(),
+});
+
+// SPEC-002 §7.5 — Court file update
+export const courtFileUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  esasNo: z.string().nullable().optional(),
+  kararNo: z.string().nullable().optional(),
+  courtName: z.string().nullable().optional(),
+  courtUnit: z.string().nullable().optional(),
+  branch: z.enum(["hukuk", "ceza", "idare", "vergi", "icra", "anayasa", "bolge_adliye", "yargitay", "danistay"]).nullable().optional(),
+  uyapFileRef: z.string().nullable().optional(),
+  openedOn: z.string().nullable().optional(),
+  status: z.string().nullable().optional(),
+});
+
+// SPEC-002 §7.6 — Interim decision
+export const interimDecisionAddRequestSchema = z.object({
+  matterId: uuidSchema,
+  hearingId: uuidSchema.optional(),
+  decidedOn: z.string(),
+  text: z.string().min(1),
+  actionRequired: z.boolean().optional(),
+});
+
+// SPEC-002 §7.7 — Deadline confirm/complete
+export const deadlineConfirmRequestSchema = z.object({
+  id: uuidSchema,
+});
+
+export const deadlineCompleteRequestSchema = z.object({
+  id: uuidSchema,
+});

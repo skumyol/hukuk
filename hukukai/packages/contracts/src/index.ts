@@ -35,8 +35,10 @@ import type {
   Party,
   PartyRole,
   PinnedPrecedent,
+  PackageCode,
   Task,
   TaskStatus,
+  UserRole,
 } from "@hukukai/domain";
 
 // SPEC-002 §7 — API error envelope
@@ -497,6 +499,74 @@ export type TaskUpdateRequest = {
 };
 
 export type TaskUpdateResponse = { updatedAt: string };
+
+// SPEC-002 §7.1 — Session
+export type SessionMeResponse = {
+  user: { id: string; displayName: string; email: string };
+  tenant: { id: string; name: string; packageCode: PackageCode };
+  roles: UserRole[];
+};
+
+// SPEC-002 §7.2 — Client get/update/archive
+export type ClientGetResponse = Client;
+export type ClientUpdateRequest = {
+  id: string;
+  displayName?: string;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  notes?: string | null;
+};
+export type ClientUpdateResponse = { updatedAt: string };
+export type ClientArchiveResponse = { id: string; deletedAt: string };
+
+// SPEC-002 §7.3 — Matter archive/assign
+export type MatterArchiveResponse = { id: string; deletedAt: string };
+export type MatterAssignRequest = {
+  matterId: string;
+  userId: string;
+  roleOnMatter?: string;
+};
+export type MatterAssignResponse = { ok: true };
+
+// SPEC-002 §7.4 — Party update
+export type PartyUpdateRequest = {
+  id: string;
+  role?: PartyRole;
+  displayName?: string;
+  isClient?: boolean;
+  clientId?: string | null;
+  contact?: string | null;
+};
+export type PartyUpdateResponse = { updatedAt: string };
+
+// SPEC-002 §7.5 — Court file update
+export type CourtFileUpdateRequest = {
+  id: string;
+  esasNo?: string | null;
+  kararNo?: string | null;
+  courtName?: string | null;
+  courtUnit?: string | null;
+  branch?: JudicialBranch | null;
+  uyapFileRef?: string | null;
+  openedOn?: string | null;
+  status?: string | null;
+};
+export type CourtFileUpdateResponse = { updatedAt: string };
+
+// SPEC-002 §7.6 — Interim decision
+export type InterimDecisionAddRequest = {
+  matterId: string;
+  hearingId?: string;
+  decidedOn: string;
+  text: string;
+  actionRequired?: boolean;
+};
+export type InterimDecisionAddResponse = { id: string; createdAt: string };
+
+// SPEC-002 §7.7 — Deadline confirm/complete
+export type DeadlineConfirmResponse = { id: string; confirmation: "confirmed" };
+export type DeadlineCompleteResponse = { id: string; completedAt: string };
 
 // --- Notes (SPEC-001 §6.5) ---
 

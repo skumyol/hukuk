@@ -78,7 +78,7 @@ import {
   parseLedgerEntryAdd,
   parseLedgerEntryList,
 } from "./modules/finance/crud";
-import { exchangeKratosSessionForJwt, logout, refreshAccessToken } from "./modules/identity/auth";
+import { exchangeKratosSessionForJwt, getSessionMe, logout, refreshAccessToken } from "./modules/identity/auth";
 import { AuthError, type AuthedRequest, authMiddleware } from "./modules/identity/auth-middleware";
 import { getJwks } from "./modules/identity/jwt";
 import { hasPermission, type PermissionScope } from "./modules/identity/rbac";
@@ -101,11 +101,16 @@ import {
   addCourtFile,
   addDeadline,
   addHearing,
+  addInterimDecision,
   addNote,
   addParty,
+  archiveClient,
+  archiveMatter,
+  assignMatter,
   createClient,
   createMatter,
   createTask,
+  getClient,
   getMatter,
   listClients,
   listCourtFiles,
@@ -117,14 +122,17 @@ import {
   listTasks,
   parseClientCreate,
   parseClientList,
+  parseClientUpdate,
   parseCourtFileAdd,
   parseCourtFileList,
+  parseCourtFileUpdate,
   parseDeadlineAdd,
   parseDeadlineList,
   parseDeadlineUpdate,
   parseHearingAdd,
   parseHearingList,
   parseHearingUpdate,
+  parseInterimDecisionAdd,
   parseMatterCreate,
   parseMatterList,
   parseMatterUpdate,
@@ -132,6 +140,7 @@ import {
   parseNoteList,
   parsePartyAdd,
   parsePartyList,
+  parsePartyUpdate,
   parseTaskCreate,
   parseTaskList,
   parseTaskUpdate,
@@ -141,10 +150,15 @@ import {
   removeMatter,
   removeParty,
   removeTask,
+  updateClient,
+  updateCourtFile,
   updateDeadline,
   updateHearing,
   updateMatter,
+  updateParty,
   updateTask,
+  confirmDeadline,
+  completeDeadline,
 } from "./modules/matters/crud";
 import { getDashboardSummary } from "./modules/matters/dashboard-summary";
 import {
@@ -233,7 +247,7 @@ export const routes: RouteDef[] = [
   {
     method: "GET",
     pattern: /^\/api\/health\.ping$/,
-    handler: () => Response.json(success({ status: "ok" })),
+    handler: () => Response.json(success({ status: "ok", uptimeSeconds: process.uptime() })),
   },
   {
     method: "GET",
@@ -304,6 +318,19 @@ export const routes: RouteDef[] = [
       return Response.json(success({ revoked: true }));
     },
   },
+  // Session (SPEC-002 §7.1)
+  {
+    method: "GET",
+    pattern: /^\/api\/session\.me$/,
+    handler: async (req) => {
+      if (!req.auth) {
+        return Response.json(error(ErrorCodes.UNAUTHENTICATED, "Authentication required"), {
+          status: 401,
+        });
+      }
+      return Response.json(success(await getSessionMe(req.auth.claims)));
+    },
+  },
   // Dashboard (auth required)
   {
     method: "GET",
@@ -340,6 +367,45 @@ export const routes: RouteDef[] = [
     handler: async (req) => {
       const actor = actorFromRequest(req);
       return Response.json(success(await listClients(actor, parseClientList(paramsObject(req)))));
+    },
+  },
+  // Client get/update/archive (SPEC-002 §7.2)
+  {
+    method: "GET",
+    pattern: /^\/api\/client\.get$/,
+    permission: "client:read",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const { id } = paramsObject(req);
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await getClient(actor, id)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/client\.update$/,
+    permission: "client:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id, ...rest } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await updateClient(actor, String(id), parseClientUpdate(rest))));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/client\.archive$/,
+    permission: "client:delete" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await archiveClient(actor, String(id))));
     },
   },
   {
@@ -489,7 +555,7 @@ export const routes: RouteDef[] = [
   {
     method: "POST",
     pattern: /^\/api\/matter\.remove$/,
-    permission: "matter:write",
+    permission: "matter:delete" as PermissionScope,
     handler: async (req) => {
       const actor = actorFromRequest(req);
       const body = await req.json().catch(() => ({}));
@@ -497,6 +563,30 @@ export const routes: RouteDef[] = [
       if (!id)
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
       return Response.json(success(await removeMatter(actor, String(id))));
+    },
+  },
+  // Matter archive/assign (SPEC-002 §7.3)
+  {
+    method: "POST",
+    pattern: /^\/api\/matter\.archive$/,
+    permission: "matter:delete" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await archiveMatter(actor, String(id))));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/matter\.assign$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      return Response.json(success(await assignMatter(actor, body as { matterId: string; userId: string; roleOnMatter?: string })));
     },
   },
   // Deadline update/remove
@@ -526,6 +616,33 @@ export const routes: RouteDef[] = [
       if (!id)
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
       return Response.json(success(await removeDeadline(actor, String(id))));
+    },
+  },
+  // Deadline confirm/complete (SPEC-002 §7.7)
+  {
+    method: "POST",
+    pattern: /^\/api\/deadline\.confirm$/,
+    permission: "deadline:confirm" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await confirmDeadline(actor, String(id))));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/deadline\.complete$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await completeDeadline(actor, String(id))));
     },
   },
   // SPEC-013 — Deadline engine
@@ -681,6 +798,17 @@ export const routes: RouteDef[] = [
       return Response.json(success(await removeHearing(actor, String(id))));
     },
   },
+  // Interim decision (SPEC-002 §7.6)
+  {
+    method: "POST",
+    pattern: /^\/api\/interimDecision\.add$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      return Response.json(success(await addInterimDecision(actor, parseInterimDecisionAdd(body))));
+    },
+  },
   // Task update/remove
   {
     method: "POST",
@@ -722,6 +850,20 @@ export const routes: RouteDef[] = [
       return Response.json(success(await removeParty(actor, String(id))));
     },
   },
+  // Party update (SPEC-002 §7.4)
+  {
+    method: "POST",
+    pattern: /^\/api\/party\.update$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id, ...rest } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await updateParty(actor, String(id), parsePartyUpdate(rest))));
+    },
+  },
   // CourtFile remove
   {
     method: "POST",
@@ -734,6 +876,20 @@ export const routes: RouteDef[] = [
       if (!id)
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
       return Response.json(success(await removeCourtFile(actor, String(id))));
+    },
+  },
+  // CourtFile update (SPEC-002 §7.5)
+  {
+    method: "POST",
+    pattern: /^\/api\/courtFile\.update$/,
+    permission: "matter:write",
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = await req.json().catch(() => ({}));
+      const { id, ...rest } = body as Record<string, unknown>;
+      if (!id)
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
+      return Response.json(success(await updateCourtFile(actor, String(id), parseCourtFileUpdate(rest))));
     },
   },
   // Notes (SPEC-001 §6.5)
@@ -2455,10 +2611,18 @@ export const routes: RouteDef[] = [
   },
 ];
 
-// Build a schema lookup map from the contract route registry (D11)
-const schemaByPattern = new Map(
-  routeRegistry.filter((r) => r.requestSchema).map((r) => [r.pattern, r.requestSchema]),
-);
+// SPEC-002 §9.1 — Build handler registry from routes[] matched against routeRegistry.
+// routeRegistry is the single source of truth for route metadata (pattern, permission, schema, public).
+// handlerRegistry maps RPC method names to handler functions for the parity test.
+export const handlerRegistry = new Map<string, RouteHandler>();
+for (const r of routes) {
+  const regEntry = routeRegistry.find(
+    (rr) => rr.httpMethod === r.method && rr.pattern.source === r.pattern.source,
+  );
+  if (regEntry) {
+    handlerRegistry.set(regEntry.method, r.handler);
+  }
+}
 
 async function handleRequest(req: AuthedRequest): Promise<Response> {
   const url = new URL(req.url);
@@ -2600,35 +2764,38 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
     }
   }
 
-  // Find matching route
-  const route = routes.find((r) => r.method === method && r.pattern.test(path));
+  // Find matching route from the single source of truth (routeRegistry)
+  const route = routeRegistry.find((r) => r.httpMethod === method && r.pattern.test(path));
+  const handler = route ? handlerRegistry.get(route.method) : undefined;
 
-  if (!route) {
+  if (!route || !handler) {
     return Response.json(error(ErrorCodes.NOT_FOUND, `No route for ${method} ${path}`), {
       status: 404,
     });
   }
 
-  // Auth check
-  try {
-    const authCtx = await authMiddleware(req);
-    if (authCtx) {
-      req.auth = authCtx;
+  // Auth check — skip for public routes
+  if (!route.public) {
+    try {
+      const authCtx = await authMiddleware(req);
+      if (authCtx) {
+        req.auth = authCtx;
 
-      // Permission check
-      if (route.permission && !hasPermission(authCtx.claims, route.permission)) {
-        return Response.json(
-          error(ErrorCodes.FORBIDDEN, `Missing permission: ${route.permission}`),
-          { status: 403 },
-        );
+        // Permission check
+        if (route.permission && !hasPermission(authCtx.claims, route.permission)) {
+          return Response.json(
+            error(ErrorCodes.FORBIDDEN, `Missing permission: ${route.permission}`),
+            { status: 403 },
+          );
+        }
       }
+    } catch (err) {
+      if (err instanceof AuthError) {
+        const status = err.code === "UNAUTHENTICATED" ? 401 : 403;
+        return Response.json(error(err.code, err.message), { status });
+      }
+      throw err;
     }
-  } catch (err) {
-    if (err instanceof AuthError) {
-      const status = err.code === "UNAUTHENTICATED" ? 401 : 403;
-      return Response.json(error(err.code, err.message), { status });
-    }
-    throw err;
   }
 
   // Rate limit check (SPEC-007 §4, D28) — per-tenant/user/IP token bucket
@@ -2642,8 +2809,8 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
   }
 
   // Pre-validate request body against contract schema (D11)
-  if (method === "POST") {
-    const schema = schemaByPattern.get(route.pattern);
+  if (method === "POST" && route.requestSchema) {
+    const schema = route.requestSchema;
     if (schema) {
       try {
         const body = await req.json().catch(() => ({}));
@@ -2658,8 +2825,8 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
   }
 
   // Pre-validate GET query params against contract schema
-  if (method === "GET") {
-    const schema = schemaByPattern.get(route.pattern);
+  if (method === "GET" && route.requestSchema) {
+    const schema = route.requestSchema;
     if (schema) {
       try {
         const rawQuery = paramsObject(req);
@@ -2687,7 +2854,7 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
 
   // Execute handler
   try {
-    return await route.handler(req);
+    return await handler(req);
   } catch (err) {
     const { status, body } = handleError(err);
     return Response.json(body, { status });
