@@ -1,0 +1,41 @@
+name: Deploy Staging
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    env:
+      HAS_STAGING: ${{ secrets.STAGING_HOST != '' }}
+    if: ${{ env.HAS_STAGING == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.STAGING_SSH_KEY }}" > ~/.ssh/staging_key
+          chmod 600 ~/.ssh/staging_key
+          echo "Host staging.hukukai.local" >> ~/.ssh/config
+          echo "  HostName ${{ secrets.STAGING_HOST }}" >> ~/.ssh/config
+          echo "  User deploy" >> ~/.ssh/config
+          echo "  IdentityFile ~/.ssh/staging_key" >> ~/.ssh/config
+          echo "  StrictHostKeyChecking no" >> ~/.ssh/config
+
+      - name: Deploy to staging
+        working-directory: hukukai
+        env:
+          STAGING_HOST: staging.hukukai.local
+          STAGING_USER: deploy
+          STAGING_DIR: /opt/hukukai
+        run: ./scripts/deploy-staging.sh
+
+      - name: Verify staging
+        working-directory: hukukai
+        env:
+          STAGING_URL: ${{ secrets.STAGING_URL }}
+        run: ./scripts/verify-staging.sh

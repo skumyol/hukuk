@@ -1,24 +1,8 @@
 // Tests for backup worker tasks
 // SPEC-007 §5 — verify script invocation + audit event writing
 
-import { describe, expect, it, mock } from "bun:test";
-
-// Mock Bun.spawn to avoid actually running backup.sh
-const mockSpawn = mock((args: string[]) => ({
-  stdout: new ReadableStream({
-    start(controller) {
-      controller.enqueue(new TextEncoder().encode("mock stdout"));
-      controller.close();
-    },
-  }),
-  stderr: new ReadableStream({
-    start(controller) {
-      controller.enqueue(new TextEncoder().encode(""));
-      controller.close();
-    },
-  }),
-  exited: Promise.resolve(0),
-}));
+import { describe, expect, it } from "bun:test";
+import { buildBackupStatusFromAuditRows } from "./backup";
 
 // We test the pure logic — script path construction and result handling
 describe("backup worker", () => {
@@ -37,10 +21,42 @@ describe("backup worker", () => {
   });
 
   describe("backup status", () => {
-    it("should return null status when no audit events exist", async () => {
-      // This test would require a test DB — skipping in unit test
-      // The getBackupStatus function queries audit_event for system.backup and system.restore_drill
-      expect(true).toBe(true);
+    it("maps missing audit rows to null status", () => {
+      const status = buildBackupStatusFromAuditRows(undefined, undefined);
+      expect(status.lastBackup).toEqual({
+        occurredAt: null,
+        success: false,
+        detail: null,
+      });
+      expect(status.lastRestoreDrill).toEqual({
+        occurredAt: null,
+        success: false,
+        detail: null,
+      });
+    });
+
+    it("maps latest backup and restore-drill audit rows", () => {
+      const status = buildBackupStatusFromAuditRows(
+        {
+          occurredAt: new Date("2026-07-07T10:00:00.000Z"),
+          metadata: { exitCode: 0 },
+        },
+        {
+          occurredAt: new Date("2026-07-07T11:00:00.000Z"),
+          metadata: { exitCode: 2 },
+        },
+      );
+
+      expect(status.lastBackup).toEqual({
+        occurredAt: "2026-07-07T10:00:00.000Z",
+        success: true,
+        detail: "Success",
+      });
+      expect(status.lastRestoreDrill).toEqual({
+        occurredAt: "2026-07-07T11:00:00.000Z",
+        success: false,
+        detail: "Exit code 2",
+      });
     });
   });
 

@@ -9,9 +9,10 @@ import { jobsModule } from "./jobs";
 import { kararlarModule } from "./kararlar";
 import { mattersModule } from "./matters";
 import { notificationsModule } from "./notifications";
-import { onboardingModule } from "./onboarding";
 import { observabilityModule } from "./observability";
+import { onboardingModule } from "./onboarding";
 import { operationsModule } from "./operations";
+import { reportsModule } from "./reports";
 import { templatesModule } from "./templates";
 import { transcriptionModule } from "./transcription";
 import { uyapModule } from "./uyap";
@@ -36,6 +37,7 @@ export const apiModuleRegistry = [
   operationsModule,
   observabilityModule,
   complianceModule,
+  reportsModule,
 ] as const;
 
 export type ApiModuleName = (typeof apiModuleRegistry)[number]["name"];

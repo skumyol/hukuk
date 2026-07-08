@@ -1,5 +1,12 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { createReadStream, createWriteStream, mkdirSync, readFileSync, statSync } from "node:fs";
+import {
+  createReadStream,
+  createWriteStream,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
 
 // SPEC-005 §3 — Storage adapter interface
@@ -11,6 +18,7 @@ export interface StorageAdapter {
   presignDownload(storageKey: string, opts?: { expiresIn?: number }): Promise<string>;
   getBytes(storageKey: string): Promise<Uint8Array>;
   putBytes(storageKey: string, bytes: Uint8Array): Promise<void>;
+  deletePrefix?(prefix: string): Promise<number>;
   exists(storageKey: string): Promise<boolean>;
   sha256(storageKey: string): Promise<string>;
 }
@@ -106,6 +114,20 @@ export class LocalStorageAdapter implements StorageAdapter {
       stream.on("finish", resolve);
       stream.on("error", reject);
     });
+  }
+
+  async deletePrefix(prefix: string): Promise<number> {
+    const normalizedPrefix = prefix.endsWith("/") ? prefix : `${prefix}/`;
+    const fullPath = this.fullPath(normalizedPrefix);
+    let existed = 0;
+    try {
+      statSync(fullPath);
+      existed = 1;
+    } catch {
+      return 0;
+    }
+    rmSync(fullPath, { recursive: true, force: true });
+    return existed;
   }
 
   async exists(storageKey: string): Promise<boolean> {

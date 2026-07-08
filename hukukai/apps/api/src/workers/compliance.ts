@@ -4,6 +4,76 @@
 import { eq, sql } from "drizzle-orm";
 import { schema, withTenantContext, withTransaction } from "../db";
 
+export const TENANT_EXPORT_RESOURCE_KEYS = [
+  "clients",
+  "matters",
+  "parties",
+  "courtFiles",
+  "hearings",
+  "deadlines",
+  "tasks",
+  "notes",
+  "documents",
+  "ledgerAccounts",
+  "ledgerEntries",
+  "auditEvents",
+  "consentRecords",
+  "processingBasisRecords",
+  "retentionPolicies",
+] as const;
+
+export const TENANT_SHRED_DELETE_ORDER = [
+  "citation_span",
+  "ai_claim",
+  "document_chunk",
+  "document_version",
+  "uyap_artifact",
+  "document",
+  "ai_run",
+  "note",
+  "task",
+  "deadline_override",
+  "deadline",
+  "interim_decision",
+  "hearing",
+  "enforcement_file",
+  "court_file",
+  "party",
+  "matter_assignment",
+  "pinned_precedent",
+  "ledger_entry",
+  "ledger_account",
+  "processing_basis_record",
+  "consent_record",
+  "processor_registry",
+  "job",
+  "refresh_token",
+  "role_assignment",
+  "permission_grant",
+  "notification",
+  "notification_pref",
+  "calendar_token",
+  "matter",
+  "audit_event",
+  "app_user",
+  "client",
+  "retention_policy",
+] as const;
+
+export const RETENTION_SWEEP_RESOURCE_TYPES = [
+  "client",
+  "matter",
+  "party",
+  "court_file",
+  "hearing",
+  "deadline",
+  "task",
+  "note",
+  "document",
+  "enforcement_file",
+  "pinned_precedent",
+] as const;
+
 // ─── Tenant export: dump all tenant data as JSON ───
 
 export async function tenantExportTask(payload: {
@@ -43,13 +113,13 @@ export async function tenantExportTask(payload: {
         tx.select().from(schema.document),
         tx.select().from(schema.ledgerAccount),
         tx.select().from(schema.ledgerEntry),
-        tx.select().from(schema.auditEvent),
+        tx.select().from(schema.auditEvent).where(eq(schema.auditEvent.tenantId, tenantId)),
         tx.select().from(schema.consentRecord),
         tx.select().from(schema.processingBasisRecord),
         tx.select().from(schema.retentionPolicy),
       ]);
 
-      return {
+      const exportData = {
         exportedAt: new Date().toISOString(),
         tenantId,
         clients,
@@ -72,6 +142,8 @@ export async function tenantExportTask(payload: {
         processingBasisRecords,
         retentionPolicies,
       };
+      assertExportHasAllResources(exportData);
+      return exportData;
     });
 
     const json = JSON.stringify(data, null, 2);
@@ -110,37 +182,52 @@ export async function tenantShredTask(payload: {
       const deleteOrder = [
         { table: schema.citationSpan, label: "citation_span" },
         { table: schema.aiClaim, label: "ai_claim" },
-        { table: schema.aiRun, label: "ai_run" },
         { table: schema.documentChunk, label: "document_chunk" },
         { table: schema.documentVersion, label: "document_version" },
+        { table: schema.uyapArtifact, label: "uyap_artifact" },
         { table: schema.document, label: "document" },
+        { table: schema.aiRun, label: "ai_run" },
         { table: schema.note, label: "note" },
         { table: schema.task, label: "task" },
+        { table: schema.deadlineOverride, label: "deadline_override" },
         { table: schema.deadline, label: "deadline" },
-        { table: schema.hearing, label: "hearing" },
         { table: schema.interimDecision, label: "interim_decision" },
+        { table: schema.hearing, label: "hearing" },
+        { table: schema.enforcementFile, label: "enforcement_file" },
         { table: schema.courtFile, label: "court_file" },
         { table: schema.party, label: "party" },
         { table: schema.matterAssignment, label: "matter_assignment" },
-        { table: schema.matter, label: "matter" },
+        { table: schema.pinnedPrecedent, label: "pinned_precedent" },
         { table: schema.ledgerEntry, label: "ledger_entry" },
         { table: schema.ledgerAccount, label: "ledger_account" },
-        { table: schema.consentRecord, label: "consent_record" },
         { table: schema.processingBasisRecord, label: "processing_basis_record" },
-        { table: schema.retentionPolicy, label: "retention_policy" },
-        { table: schema.auditEvent, label: "audit_event" },
+        { table: schema.consentRecord, label: "consent_record" },
+        {
+          table: schema.processorRegistry,
+          label: "processor_registry",
+          tenantScopedOnly: true,
+        },
+        { table: schema.job, label: "job" },
+        { table: schema.refreshToken, label: "refresh_token" },
+        { table: schema.roleAssignment, label: "role_assignment" },
+        { table: schema.permissionGrant, label: "permission_grant" },
         { table: schema.notification, label: "notification" },
         { table: schema.notificationPref, label: "notification_pref" },
         { table: schema.calendarToken, label: "calendar_token" },
-        { table: schema.deadlineOverride, label: "deadline_override" },
-        { table: schema.pinnedPrecedent, label: "pinned_precedent" },
-        { table: schema.uyapArtifact, label: "uyap_artifact" },
-        { table: schema.job, label: "job" },
+        { table: schema.matter, label: "matter" },
+        { table: schema.auditEvent, label: "audit_event" },
         { table: schema.appUser, label: "app_user" },
+        { table: schema.client, label: "client" },
+        { table: schema.retentionPolicy, label: "retention_policy" },
       ];
+      assertShredDeleteOrder(deleteOrder.map((item) => item.label));
 
-      for (const { table, label } of deleteOrder) {
-        const result = await tx.delete(table).returning({ id: table.id });
+      for (const { table, label, tenantScopedOnly } of deleteOrder) {
+        const deleteQuery = tx.delete(table);
+        const result = await (tenantScopedOnly
+          ? deleteQuery.where(sql`${table.tenantId} is not null`)
+          : deleteQuery
+        ).returning({ id: table.id });
         counts[label] = result.length;
       }
     });
@@ -149,9 +236,10 @@ export async function tenantShredTask(payload: {
     try {
       const { getStorage } = await import("../modules/documents/storage");
       const storage = getStorage();
-      // Best-effort: delete all objects under tenant's prefix
-      // The storage adapter may or may not support list+delete; log if unsupported
-      console.log(`[compliance] Object storage cleanup for tenant ${tenantId} (best-effort)`);
+      const deletedPrefixes = storage.deletePrefix ? await storage.deletePrefix(tenantId) : 0;
+      console.log(
+        `[compliance] Object storage cleanup for tenant ${tenantId}: deleted ${deletedPrefixes} prefix(es)`,
+      );
     } catch (err) {
       console.warn(`[compliance] Object storage cleanup failed (non-blocking):`, err);
     }
@@ -207,10 +295,7 @@ export async function retentionSweepTask(payload: {
 
     // Use raw SQL per resource type to avoid Drizzle per-table type incompatibility.
     // Each table has deleted_at, legal_hold columns (SPEC-001 §3).
-    const validResourceTypes = new Set([
-      "client", "matter", "party", "court_file", "hearing",
-      "deadline", "task", "note", "document",
-    ]);
+    const validResourceTypes = new Set<string>(RETENTION_SWEEP_RESOURCE_TYPES);
 
     const totalDeleted: Record<string, number> = {};
 
@@ -249,7 +334,10 @@ export async function retentionSweepTask(payload: {
     }
 
     const total = Object.values(totalDeleted).reduce((a, b) => a + b, 0);
-    console.log(`[compliance] Retention sweep complete for ${tenantId}. Deleted ${total} records.`, totalDeleted);
+    console.log(
+      `[compliance] Retention sweep complete for ${tenantId}. Deleted ${total} records.`,
+      totalDeleted,
+    );
     return {
       success: true,
       detail: `Sweep complete. Deleted ${total} records: ${JSON.stringify(totalDeleted)}`,
@@ -259,4 +347,64 @@ export async function retentionSweepTask(payload: {
     console.error(`[compliance] Retention sweep failed:`, message);
     return { success: false, detail: `Sweep error: ${message}` };
   }
+}
+
+type TenantExportData = Record<string, unknown>;
+
+export function assertExportHasAllResources(data: TenantExportData): void {
+  const missing = TENANT_EXPORT_RESOURCE_KEYS.filter((key) => !(key in data));
+  if (missing.length > 0) {
+    throw new Error(`Tenant export missing resource key(s): ${missing.join(", ")}`);
+  }
+}
+
+export function assertShredDeleteOrder(labels: readonly string[]): void {
+  const index = new Map(labels.map((label, order) => [label, order]));
+  const before = (child: string, parent: string) => {
+    const childIndex = index.get(child);
+    const parentIndex = index.get(parent);
+    if (childIndex === undefined || parentIndex === undefined) {
+      throw new Error(`Tenant shred delete order missing ${child} or ${parent}`);
+    }
+    if (childIndex >= parentIndex) {
+      throw new Error(`Tenant shred delete order must delete ${child} before ${parent}`);
+    }
+  };
+
+  before("citation_span", "document_chunk");
+  before("citation_span", "document");
+  before("citation_span", "ai_run");
+  before("ai_claim", "ai_run");
+  before("document_chunk", "document");
+  before("document_version", "document");
+  before("uyap_artifact", "document");
+  before("uyap_artifact", "job");
+  before("document", "job");
+  before("deadline_override", "deadline");
+  before("interim_decision", "hearing");
+  before("hearing", "court_file");
+  before("enforcement_file", "party");
+  before("enforcement_file", "matter");
+  before("party", "matter");
+  before("party", "client");
+  before("court_file", "matter");
+  before("matter_assignment", "matter");
+  before("pinned_precedent", "matter");
+  before("ledger_entry", "ledger_account");
+  before("ledger_account", "matter");
+  before("ledger_account", "client");
+  before("processing_basis_record", "processor_registry");
+  before("processing_basis_record", "consent_record");
+  before("processing_basis_record", "client");
+  before("consent_record", "client");
+  before("job", "app_user");
+  before("refresh_token", "app_user");
+  before("role_assignment", "app_user");
+  before("permission_grant", "app_user");
+  before("notification", "app_user");
+  before("notification_pref", "app_user");
+  before("calendar_token", "app_user");
+  before("audit_event", "app_user");
+  before("matter", "app_user");
+  before("matter", "client");
 }

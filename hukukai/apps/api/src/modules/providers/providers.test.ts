@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   getEmbeddingProvider,
   getLlmProvider,
@@ -17,15 +17,43 @@ import { OllamaEmbeddingProvider } from "./embedding/ollama";
 import { OpenRouterVoiceProvider } from "./voice/openrouter";
 import { StubVoiceProvider } from "./voice/stub";
 
+const ENV_VARS = [
+  "OCR_PROVIDER",
+  "VOICE_PROVIDER",
+  "LLM_PROVIDER",
+  "EMBEDDING_PROVIDER",
+  "EMBEDDING_MODEL",
+  "EMBEDDING_DIMENSION",
+  "MISTRAL_API_KEY",
+  "OPENROUTER_API_KEY",
+  "EMBEDDING_API_KEY",
+  "OLLAMA_BASE_URL",
+];
+
+const envBackup: Record<string, string | undefined> = {};
+
+beforeEach(() => {
+  for (const key of ENV_VARS) {
+    envBackup[key] = process.env[key];
+    delete process.env[key];
+  }
+  resetProviders();
+});
+
+afterEach(() => {
+  for (const key of ENV_VARS) {
+    if (envBackup[key] === undefined) delete process.env[key];
+    else process.env[key] = envBackup[key];
+  }
+  resetProviders();
+});
+
 // Reset singletons between tests
 function resetProviders() {
-  setOcrProvider(new (require("./voice/stub").StubVoiceProvider)() as any);
-  setLlmProvider(new StubLlmProvider());
-  setVoiceProvider(new StubVoiceProvider());
-  // Force re-creation by clearing
   setOcrProvider(null as any);
   setLlmProvider(null as any);
   setVoiceProvider(null as any);
+  setEmbeddingProvider(null as any);
 }
 
 describe("Stub LLM provider", () => {
@@ -130,47 +158,23 @@ describe("Mistral OCR provider", () => {
 
 describe("Provider registry — env-based selection", () => {
   test("defaults to stub when no env set", () => {
-    resetProviders();
-    const origOcr = process.env.OCR_PROVIDER;
-    const origVoice = process.env.VOICE_PROVIDER;
-    const origLlm = process.env.LLM_PROVIDER;
-    delete process.env.OCR_PROVIDER;
-    delete process.env.VOICE_PROVIDER;
-    delete process.env.LLM_PROVIDER;
-
     expect(getOcrProvider().id).toBe("stub-ocr");
     expect(getVoiceProvider().id).toBe("stub-voice");
     expect(getLlmProvider().id).toBe("stub-llm");
-
-    if (origOcr) process.env.OCR_PROVIDER = origOcr;
-    if (origVoice) process.env.VOICE_PROVIDER = origVoice;
-    if (origLlm) process.env.LLM_PROVIDER = origLlm;
   });
 
   test("falls back to stub when API key missing", () => {
-    resetProviders();
-    const origOcr = process.env.OCR_PROVIDER;
-    const origKey = process.env.MISTRAL_API_KEY;
     process.env.OCR_PROVIDER = "mistral";
-    delete process.env.MISTRAL_API_KEY;
 
     // Should warn and fall back to tesseract (not stub, since mistral falls back to tesseract)
     const provider = getOcrProvider();
     expect(provider.id).toBe("tesseract-tr");
-
-    process.env.OCR_PROVIDER = origOcr ?? "stub";
-    if (origKey) process.env.MISTRAL_API_KEY = origKey;
   });
 
   test("selects tesseract when configured", () => {
-    resetProviders();
-    const orig = process.env.OCR_PROVIDER;
     process.env.OCR_PROVIDER = "tesseract";
 
     expect(getOcrProvider().id).toBe("tesseract-tr");
-
-    if (orig) process.env.OCR_PROVIDER = orig;
-    else delete process.env.OCR_PROVIDER;
   });
 });
 
@@ -193,9 +197,6 @@ describe("Ollama embedding provider", () => {
   });
 
   test("provider registry selects ollama when configured", () => {
-    setEmbeddingProvider(null as any);
-    const orig = process.env.EMBEDDING_PROVIDER;
-    const origModel = process.env.EMBEDDING_MODEL;
     process.env.EMBEDDING_PROVIDER = "ollama";
     process.env.EMBEDDING_MODEL = "batiai/qwen3-embedding:0.6b";
 
@@ -203,11 +204,5 @@ describe("Ollama embedding provider", () => {
     expect(provider.id).toBe("ollama-embedding");
     expect(provider.modelVersion).toBe("batiai/qwen3-embedding:0.6b");
     expect(provider.dimension).toBe(1024);
-
-    if (orig) process.env.EMBEDDING_PROVIDER = orig;
-    else delete process.env.EMBEDDING_PROVIDER;
-    if (origModel) process.env.EMBEDDING_MODEL = origModel;
-    else delete process.env.EMBEDDING_MODEL;
-    setEmbeddingProvider(null as any);
   });
 });

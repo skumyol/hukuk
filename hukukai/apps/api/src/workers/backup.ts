@@ -17,7 +17,7 @@ async function runScript(scriptPath: string): Promise<ShellResult> {
   const proc = Bun.spawn(["bash", scriptPath], {
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...process.env as Record<string, string> },
+    env: { ...(process.env as Record<string, string>) },
   });
 
   const [stdout, stderr] = await Promise.all([
@@ -87,7 +87,7 @@ export async function backupTask(payload: {
     console.error(`[backup] Backup failed with exit code ${result.exitCode}:`, result.stderr);
     return {
       success: false,
-      detail: `Backup failed (exit ${result.exitCode}): ${result.stderr.slice(500)}`,
+      detail: `Backup failed (exit ${result.exitCode}): ${result.stderr.slice(-500)}`,
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -142,7 +142,7 @@ export async function restoreDrillTask(payload: {
     );
     return {
       success: false,
-      detail: `Restore drill failed (exit ${result.exitCode}): ${result.stderr.slice(500)}`,
+      detail: `Restore drill failed (exit ${result.exitCode}): ${result.stderr.slice(-500)}`,
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -170,6 +170,40 @@ export type BackupStatus = {
   };
 };
 
+type BackupAuditRow = {
+  occurredAt: Date;
+  metadata: unknown;
+};
+
+export function buildBackupStatusFromAuditRows(
+  lastBackup: BackupAuditRow | undefined,
+  lastDrill: BackupAuditRow | undefined,
+): BackupStatus {
+  const backupMeta = lastBackup?.metadata as Record<string, unknown> | undefined;
+  const drillMeta = lastDrill?.metadata as Record<string, unknown> | undefined;
+
+  return {
+    lastBackup: {
+      occurredAt: lastBackup?.occurredAt.toISOString() ?? null,
+      success: backupMeta?.exitCode === 0,
+      detail: backupMeta
+        ? backupMeta.exitCode === 0
+          ? "Success"
+          : `Exit code ${backupMeta.exitCode}`
+        : null,
+    },
+    lastRestoreDrill: {
+      occurredAt: lastDrill?.occurredAt.toISOString() ?? null,
+      success: drillMeta?.exitCode === 0,
+      detail: drillMeta
+        ? drillMeta.exitCode === 0
+          ? "Success"
+          : `Exit code ${drillMeta.exitCode}`
+        : null,
+    },
+  };
+}
+
 export async function getBackupStatus(): Promise<BackupStatus> {
   // Query system-level audit events (tenant_id is null)
   const lastBackup = await db
@@ -192,27 +226,5 @@ export async function getBackupStatus(): Promise<BackupStatus> {
     .orderBy(desc(schema.auditEvent.occurredAt))
     .limit(1);
 
-  const backupMeta = lastBackup[0]?.metadata as Record<string, unknown> | undefined;
-  const drillMeta = lastDrill[0]?.metadata as Record<string, unknown> | undefined;
-
-  return {
-    lastBackup: {
-      occurredAt: lastBackup[0]?.occurredAt.toISOString() ?? null,
-      success: backupMeta?.exitCode === 0,
-      detail: backupMeta
-        ? backupMeta.exitCode === 0
-          ? "Success"
-          : `Exit code ${backupMeta.exitCode}`
-        : null,
-    },
-    lastRestoreDrill: {
-      occurredAt: lastDrill[0]?.occurredAt.toISOString() ?? null,
-      success: drillMeta?.exitCode === 0,
-      detail: drillMeta
-        ? drillMeta.exitCode === 0
-          ? "Success"
-          : `Exit code ${drillMeta.exitCode}`
-        : null,
-    },
-  };
+  return buildBackupStatusFromAuditRows(lastBackup[0], lastDrill[0]);
 }

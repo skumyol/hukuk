@@ -256,7 +256,7 @@ API → Yargı MCP / mevzuat.gov.tr (public legal data — no masking needed)
 | P0 | Tenant RLS bleed | ✅ green in CI | T1/T2 launch-blockers |
 | P0 | Bridge DNS rebinding + token replay | ✅ implemented + tested (T7) | T7 launch-blockers |
 | P0 | UYAP job confirmation bypass | ✅ state machine + UI implemented | SPEC-003 + test |
-| P0 | Secrets in plaintext | ⚠ T5 + gitleaks CI | T5 launch-blockers |
+| P0 | Secrets in plaintext | ✅ implemented — SOPS + age encryption, `verify-secrets.sh` CI gate, per-tenant envelope encryption (AES-256-GCM), 12 unit tests | T5 launch-blockers |
 | P0 | VPS restore drill | ⚠ T4 | T4 launch-blockers |
 | P1 | Prompt injection via document content | ⚠ claim-verify layer | SPEC-017 eval |
 | P1 | PII masking NER quality (Turkish) | ⚠ ADR-005 open sign-off | ADR-005 + masking test |

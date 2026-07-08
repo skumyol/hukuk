@@ -64,6 +64,13 @@
       "when": 1783412393420,
       "tag": "0008_neat_beast",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1783429200000,
+      "tag": "0009_slice6_system_audit",
+      "breakpoints": true
     }
   ]
 }

@@ -33,6 +33,10 @@ jobs:
         working-directory: hukukai
         run: bun run test
 
+      - name: SOPS secrets check
+        working-directory: hukukai
+        run: bash scripts/verify-secrets.sh
+
       - name: Install Playwright Chromium
         working-directory: hukukai
         run: bunx playwright install --with-deps chromium

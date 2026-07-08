@@ -268,7 +268,40 @@ const taskHandlers: Record<string, TaskHandler> = {
     helpers.logger.info(`export: ${JSON.stringify(payload)}`);
   },
   backup: async (payload, helpers) => {
-    helpers.logger.info(`backup: ${JSON.stringify(payload)}`);
+    const { backupTask } = await import("../workers/backup");
+    const result = await backupTask({
+      jobId: String(payload.jobId),
+      tenantId: String(payload.tenantId),
+    });
+    if (!result.success) throw new Error(result.detail);
+    helpers.logger.info(result.detail);
+  },
+  tenant_export: async (payload, helpers) => {
+    const { tenantExportTask } = await import("../workers/compliance");
+    const result = await tenantExportTask({
+      jobId: String(payload.jobId),
+      tenantId: String(payload.tenantId),
+    });
+    if (!result.success) throw new Error(result.detail);
+    helpers.logger.info(result.detail);
+  },
+  tenant_shred: async (payload, helpers) => {
+    const { tenantShredTask } = await import("../workers/compliance");
+    const result = await tenantShredTask({
+      jobId: String(payload.jobId),
+      tenantId: String(payload.tenantId),
+    });
+    if (!result.success) throw new Error(result.detail);
+    helpers.logger.info(result.detail);
+  },
+  retention_sweep: async (payload, helpers) => {
+    const { retentionSweepTask } = await import("../workers/compliance");
+    const result = await retentionSweepTask({
+      jobId: String(payload.jobId),
+      tenantId: String(payload.tenantId),
+    });
+    if (!result.success) throw new Error(result.detail);
+    helpers.logger.info(result.detail);
   },
 };
 
@@ -392,7 +425,7 @@ export async function reapStuckJobs(): Promise<number> {
   let reaped = 0;
 
   for (const [kind, config] of Object.entries(kindConfigs)) {
-    const leaseMs = config.leaseTimeoutMs ?? defaultConfig.leaseTimeoutMs!;
+    const leaseMs = config.leaseTimeoutMs ?? defaultConfig.leaseTimeoutMs ?? 5 * 60 * 1000;
     const cutoff = new Date(now.getTime() - leaseMs);
 
     const stuckJobs = await withTenantContext(

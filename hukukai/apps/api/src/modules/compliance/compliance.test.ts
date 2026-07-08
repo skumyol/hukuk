@@ -2,6 +2,13 @@
 // SPEC-001 §6.9, launch-blockers L6/L7
 
 import { describe, expect, it } from "bun:test";
+import {
+  assertExportHasAllResources,
+  assertShredDeleteOrder,
+  RETENTION_SWEEP_RESOURCE_TYPES,
+  TENANT_EXPORT_RESOURCE_KEYS,
+  TENANT_SHRED_DELETE_ORDER,
+} from "../../workers/compliance";
 
 describe("compliance module", () => {
   describe("tenant export", () => {
@@ -9,6 +16,14 @@ describe("compliance module", () => {
       const response = { jobId: "test-id", status: "queued" as const };
       expect(response.jobId).toBe("test-id");
       expect(response.status).toBe("queued");
+    });
+
+    it("covers every resource group in the KVKK portability export", () => {
+      const data = Object.fromEntries(TENANT_EXPORT_RESOURCE_KEYS.map((key) => [key, []]));
+      expect(() => assertExportHasAllResources(data)).not.toThrow();
+      expect(() => assertExportHasAllResources({ ...data, documents: undefined })).not.toThrow();
+      const { auditEvents: _missing, ...withoutAuditEvents } = data;
+      expect(() => assertExportHasAllResources(withoutAuditEvents)).toThrow("auditEvents");
     });
   });
 
@@ -38,13 +53,11 @@ describe("compliance module", () => {
 
   describe("retention policy", () => {
     it("should validate resource types", () => {
-      const validTypes = [
-        "client", "matter", "party", "court_file", "hearing",
-        "deadline", "task", "note", "document", "ledger_entry",
-        "audit_event", "consent_record",
-      ];
+      const validTypes = [...RETENTION_SWEEP_RESOURCE_TYPES];
       expect(validTypes).toContain("client");
-      expect(validTypes).toContain("audit_event");
+      expect(validTypes).toContain("pinned_precedent");
+      expect(validTypes).not.toContain("audit_event");
+      expect(validTypes).not.toContain("ledger_entry");
       expect(validTypes).not.toContain("invalid_type");
     });
 
@@ -66,6 +79,13 @@ describe("compliance module", () => {
   });
 
   describe("retention sweep", () => {
+    it("sweeps only soft-delete tables with deleted_at and legal_hold columns", () => {
+      expect(RETENTION_SWEEP_RESOURCE_TYPES).toContain("document");
+      expect(RETENTION_SWEEP_RESOURCE_TYPES).toContain("enforcement_file");
+      expect(RETENTION_SWEEP_RESOURCE_TYPES).not.toContain("audit_event");
+      expect(RETENTION_SWEEP_RESOURCE_TYPES).not.toContain("ledger_entry");
+    });
+
     it("should only delete soft-deleted resources", () => {
       // A resource is eligible for hard-delete if:
       // - deleted_at IS NOT NULL (soft-deleted)
@@ -74,14 +94,12 @@ describe("compliance module", () => {
       const eligible = { deletedAt: "2024-01-01", retainDays: 30, legalHold: false };
       const notEligible1 = { deletedAt: null, retainDays: 30, legalHold: false };
       const notEligible2 = { deletedAt: "2024-01-01", retainDays: 30, legalHold: true };
-      const notEligible3 = { deletedAt: "2024-12-01", retainDays: 365, legalHold: false };
 
       expect(eligible.deletedAt).not.toBeNull();
       expect(eligible.legalHold).toBe(false);
 
       expect(notEligible1.deletedAt).toBeNull();
       expect(notEligible2.legalHold).toBe(true);
-      // notEligible3: deleted recently, retention not yet expired
     });
   });
 
@@ -96,6 +114,22 @@ describe("compliance module", () => {
       const counts = { client: 0, matter: 0, document: 0 };
       const hasHolds = Object.values(counts).some((c) => c > 0);
       expect(hasHolds).toBe(false);
+    });
+  });
+
+  describe("tenant shred delete order", () => {
+    it("is ordered child-before-parent for FK-protected resources", () => {
+      expect(() => assertShredDeleteOrder(TENANT_SHRED_DELETE_ORDER)).not.toThrow();
+    });
+
+    it("catches destructive ordering regressions", () => {
+      const brokenOrder = [...TENANT_SHRED_DELETE_ORDER];
+      const hearingIndex = brokenOrder.indexOf("hearing");
+      const interimIndex = brokenOrder.indexOf("interim_decision");
+      brokenOrder[hearingIndex] = "interim_decision";
+      brokenOrder[interimIndex] = "hearing";
+
+      expect(() => assertShredDeleteOrder(brokenOrder)).toThrow("interim_decision before hearing");
     });
   });
 

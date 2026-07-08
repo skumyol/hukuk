@@ -18,9 +18,7 @@ export const auditEvent = pgTable(
   "audit_event",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    tenantId: uuid("tenant_id")
-      .notNull()
-      .references(() => tenant.id),
+    tenantId: uuid("tenant_id").references(() => tenant.id),
     actorUserId: uuid("actor_user_id").references(() => appUser.id),
     action: text("action").notNull(),
     resourceType: text("resource_type").notNull(),
@@ -105,6 +103,9 @@ export const processorRegistry = pgTable("processor_registry", {
   region: text("region"),
   dpaRef: text("dpa_ref"),
   transferBasis: transferBasisEnum("transfer_basis").notNull().default("none"),
+  standardContractType: text("standard_contract_type"),
+  standardContractRef: text("standard_contract_ref"),
+  subprocessorChain: jsonb("subprocessor_chain").notNull().default([]),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

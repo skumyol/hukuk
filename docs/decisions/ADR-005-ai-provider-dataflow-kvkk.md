@@ -1,6 +1,6 @@
 # ADR-005: AI Provider, Data Flow & KVKK
 
-**Status:** Accepted (one business sign-off open). Implements `system-architecture.md` D16/D17 / Layer 7–8.
+**Status:** Accepted; counsel review completed (conditional sign-off — see §"Counsel review" below). Implements `system-architecture.md` D16/D17 / Layer 7–8.
 **Related:** ADR-006 (residency), ADR-004 (tenant isolation of vectors), ADR-002 (user-driven boundaries).
 
 ## Context
@@ -94,10 +94,26 @@ The system is designed to operate in **two modes**. This is intentional: functio
 
 > **This is not "compliance as an afterthought":** the adapter interfaces, hosting classifications, audit structures, and routing rules are all designed and coded in Mode 1. Mode 2 activates enforcement — it does not add new architecture. The compliance shape is baked in; the enforcement gates are what's deferred.
 
-## Open questions (sign-off)
+## Counsel review (completed 2026-07-07)
+
+Full review at `docs/legal/kvkk-counsel-review.md`. Key outcomes:
+
+1. **Taxonomy revised.** `legal_basis`, `transfer_basis`, and `consent_scope` enums updated per counsel's KVKK m.5/m.9 analysis. Old values migrated in DB migration 0010.
+2. **`public_data` → `made_public_by_data_subject`.** Counsel clarified that court decisions and public legal content are not automatically KVKK-exempt; only data made public by the data subject themselves qualifies under m.5/1-d. Added `not_personal_data` as a separate basis for genuinely anonymized content.
+3. **Transfer basis: standard contracts, not explicit consent, is the primary m.9 mechanism.** Counsel advised that systematic SaaS cross-border transfers (S1/S2/S6) should use `standard_contract_*` variants, not `explicit_consent`. Explicit consent is for exceptional/ad-hoc transfers only.
+4. **Masking = pseudonymization, not anonymization.** Counsel confirmed that masked data with reversible placeholders is still personal data under KVKK. Masking is a technical/administrative safeguard, not a basis for `not_personal_data`.
+5. **Special category data.** Added `special_category_explicit_consent` and `special_category_legal_basis` to handle KVKK m.6 (health, criminal conviction, biometric, etc.) which may appear in legal case files.
+6. **Aydınlatma metni + açık rıza texts drafted.** Templates provided in counsel review (§8, §9). Must be customizable per law firm.
+7. **VERBİS: conditional.** Depends on HukukAI's corporate residency, employee count, and balance sheet — see `docs/product/launch-blockers.md` L1.
+8. **Role model: HukukAI is veri işleyen (processor) for müvekkil data, veri sorumlusu (controller) for its own user/billing/security data.** Private tenant data must not be used for model training.
+
+**Conditional sign-off granted:** launch permitted once the 10 conditions in counsel review §12 are met. Marketing language: **"KVKK-aligned, EU-hosted, local-first safeguards, no model training on private client data."**
+
+## Open questions (remaining)
 
 - **Ship local-helper model in MVP or defer?** (Affects sensitive-drafting coverage at launch.)
 - Which hosted endpoint(s) per data class (public vs masked-private) and the cost envelope; which are EU-hosted.
 - NER model for Turkish masking: hosted vs. local; quality benchmark threshold that gates the external path.
 - Whether an EU transfer + masking posture satisfies target anchor customers, or some require local-helper-only for all private inference.
-- Counsel sign-off on the allowed processing/transfer-basis taxonomy (explicit consent, standard contracts/safeguards, undertakings, etc.) and the exact aydınlatma/consent text versions.
+- DPA + subprocessor list + standard contract notification to KVKK Board (5 business days after signing).
+- VERBİS final determination based on corporate structure (see launch-blockers L1).

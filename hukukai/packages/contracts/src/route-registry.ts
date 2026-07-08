@@ -80,6 +80,30 @@ export const routeRegistry: RouteContract[] = [
     pattern: /^\/api\/dashboard\.summary$/,
     permission: "matter:read",
   },
+  {
+    method: "reports.overview",
+    httpMethod: "GET",
+    pattern: /^\/api\/reports\.overview$/,
+    permission: "admin:*",
+  },
+  {
+    method: "reports.deadline_risk",
+    httpMethod: "GET",
+    pattern: /^\/api\/reports\.deadline_risk$/,
+    permission: "matter:read",
+  },
+  {
+    method: "reports.staff_workload",
+    httpMethod: "GET",
+    pattern: /^\/api\/reports\.staff_workload$/,
+    permission: "admin:*",
+  },
+  {
+    method: "reports.client_portfolio",
+    httpMethod: "GET",
+    pattern: /^\/api\/reports\.client_portfolio$/,
+    permission: "matter:read",
+  },
   // Clients
   {
     method: "client.create",
@@ -780,6 +804,101 @@ export const routeRegistry: RouteContract[] = [
     httpMethod: "POST",
     pattern: /^\/api\/retention\.run$/,
     permission: "admin:*",
+  },
+  // KVKK m.10 — Privacy notices (aydınlatma & açık rıza) (launch-blocker L2)
+  {
+    method: "privacy_notice.get",
+    httpMethod: "GET",
+    pattern: /^\/api\/privacy_notice\.get$/,
+    permission: "matter:read",
+    requestSchema: schemas.privacyNoticeGetRequestSchema,
+  },
+  {
+    method: "privacy_notice.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/privacy_notice\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.privacyNoticeListRequestSchema,
+  },
+  {
+    method: "privacy_notice.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/privacy_notice\.create$/,
+    permission: "admin:*",
+    requestSchema: schemas.privacyNoticeCreateRequestSchema,
+  },
+  {
+    method: "privacy_notice.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/privacy_notice\.update$/,
+    permission: "admin:*",
+    requestSchema: schemas.privacyNoticeUpdateRequestSchema,
+  },
+  // L5 — Processor registry CRUD (admin-only for write, read for all)
+  {
+    method: "processor.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/processor\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.processorListRequestSchema,
+  },
+  {
+    method: "processor.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/processor\.create$/,
+    permission: "admin:*",
+    requestSchema: schemas.processorCreateRequestSchema,
+  },
+  {
+    method: "processor.update",
+    httpMethod: "POST",
+    pattern: /^\/api\/processor\.update$/,
+    permission: "admin:*",
+    requestSchema: schemas.processorUpdateRequestSchema,
+  },
+  // KVKK consent management (Mode 2 production hardening)
+  {
+    method: "consent.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/consent\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.consentListRequestSchema,
+  },
+  {
+    method: "consent.grant",
+    httpMethod: "POST",
+    pattern: /^\/api\/consent\.grant$/,
+    permission: "admin:*",
+    requestSchema: schemas.consentGrantRequestSchema,
+  },
+  {
+    method: "consent.revoke",
+    httpMethod: "POST",
+    pattern: /^\/api\/consent\.revoke$/,
+    permission: "admin:*",
+    requestSchema: schemas.consentRevokeRequestSchema,
+  },
+  // KVKK processing basis management (Mode 2 production hardening)
+  {
+    method: "processing_basis.list",
+    httpMethod: "GET",
+    pattern: /^\/api\/processing_basis\.list$/,
+    permission: "matter:read",
+    requestSchema: schemas.processingBasisListRequestSchema,
+  },
+  {
+    method: "processing_basis.create",
+    httpMethod: "POST",
+    pattern: /^\/api\/processing_basis\.create$/,
+    permission: "admin:*",
+    requestSchema: schemas.processingBasisCreateRequestSchema,
+  },
+  {
+    method: "processing_basis.revoke",
+    httpMethod: "POST",
+    pattern: /^\/api\/processing_basis\.revoke$/,
+    permission: "admin:*",
+    requestSchema: schemas.processingBasisRevokeRequestSchema,
   },
 ];
 

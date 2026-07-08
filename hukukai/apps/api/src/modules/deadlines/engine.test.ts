@@ -299,3 +299,168 @@ describe("Deadline engine — real 2025 holiday integration", () => {
     expect(result.warnings.some((w) => w.includes("2027"))).toBe(true);
   });
 });
+
+// L8 — İYUK administrative justice fixture tests
+describe("Deadline engine — İYUK administrative justice fixtures (L8)", () => {
+  test("yürütmenin durdurulması — 7 days from tebligat", () => {
+    const rule = makeRule({
+      jurisdiction: "IYUK",
+      ruleKey: "yurutmenin_durdurulmasi",
+      triggerEvent: "tebligat",
+      durationValue: 7,
+      durationUnit: "day",
+      judicialVacationPolicy: "iyuk_extension",
+      legalBasis: "İYUK m.27/28",
+    });
+    // Trigger: 2025-03-10 → excluded → 2025-03-11 + 7 = 2025-03-18
+    const result = computeDeadline(rule, "2025-03-10", noHolidays);
+    expect(result.dueDate).toContain("2025-03-18");
+    expect(result.basis).toContain("İYUK m.27/28");
+  });
+
+  test("Danıştay iptal davası — 60 days from tebligat", () => {
+    const rule = makeRule({
+      jurisdiction: "IYUK",
+      ruleKey: "iptal_davasi_danistay",
+      triggerEvent: "tebligat",
+      durationValue: 60,
+      durationUnit: "day",
+      judicialVacationPolicy: "iyuk_extension",
+      legalBasis: "İYUK m.24",
+    });
+    // Trigger: 2025-01-15 → excluded → 2025-01-16 + 60 = 2025-03-17
+    const result = computeDeadline(rule, "2025-01-15", noHolidays);
+    expect(result.dueDate).toContain("2025-03-17");
+    expect(result.basis).toContain("İYUK m.24");
+  });
+
+  test("Danıştay temyiz — 30 days from tebligat", () => {
+    const rule = makeRule({
+      jurisdiction: "IYUK",
+      ruleKey: "temyiz_danistay",
+      triggerEvent: "tebligat",
+      durationValue: 30,
+      durationUnit: "day",
+      judicialVacationPolicy: "iyuk_extension",
+      legalBasis: "İYUK m.49",
+    });
+    // Trigger: 2025-02-10 → excluded → 2025-02-11 + 30 = 2025-03-13
+    const result = computeDeadline(rule, "2025-02-10", noHolidays);
+    expect(result.dueDate).toContain("2025-03-13");
+    expect(result.basis).toContain("İYUK m.49");
+  });
+
+  test("Danıştay bölge istinaf — 30 days from tebligat", () => {
+    const rule = makeRule({
+      jurisdiction: "IYUK",
+      ruleKey: "istinaf_danistay_bolge",
+      triggerEvent: "tebligat",
+      durationValue: 30,
+      durationUnit: "day",
+      judicialVacationPolicy: "iyuk_extension",
+      legalBasis: "İYUK m.45",
+    });
+    // Trigger: 2025-04-01 → excluded → 2025-04-02 + 30 = 2025-05-02
+    const result = computeDeadline(rule, "2025-04-01", noHolidays);
+    expect(result.dueDate).toContain("2025-05-02");
+    expect(result.basis).toContain("İYUK m.45");
+  });
+
+  test("İdare mahkemesi itiraz — 7 days from tebligat", () => {
+    const rule = makeRule({
+      jurisdiction: "IYUK",
+      ruleKey: "itiraz_idare_mahkemesi",
+      triggerEvent: "tebligat",
+      durationValue: 7,
+      durationUnit: "day",
+      judicialVacationPolicy: "iyuk_extension",
+      legalBasis: "İYUK m.17",
+    });
+    // Trigger: 2025-06-10 → excluded → 2025-06-11 + 7 = 2025-06-18
+    const result = computeDeadline(rule, "2025-06-10", noHolidays);
+    expect(result.dueDate).toContain("2025-06-18");
+    expect(result.basis).toContain("İYUK m.17");
+  });
+
+  test("Acil yargılama — 30 days from tebligat", () => {
+    const rule = makeRule({
+      jurisdiction: "IYUK",
+      ruleKey: "acil_yargilama",
+      triggerEvent: "tebligat",
+      durationValue: 30,
+      durationUnit: "day",
+      judicialVacationPolicy: "iyuk_extension",
+      legalBasis: "İYUK m.27/3",
+    });
+    // Trigger: 2025-05-01 → excluded → 2025-05-02 + 30 = 2025-06-01 (Sunday) → roll to 2025-06-02
+    const result = computeDeadline(rule, "2025-05-01", noHolidays);
+    expect(result.dueDate).toContain("2025-06-02");
+    expect(result.basis).toContain("İYUK m.27/3");
+  });
+
+  test("Vergi itiraz — 30 days from tebligat", () => {
+    const rule = makeRule({
+      jurisdiction: "IYUK",
+      ruleKey: "vergi_itiraz",
+      triggerEvent: "tebligat",
+      durationValue: 30,
+      durationUnit: "day",
+      judicialVacationPolicy: "iyuk_extension",
+      legalBasis: "VUK m.376",
+    });
+    // Trigger: 2025-09-01 → excluded → 2025-09-02 + 30 = 2025-10-02
+    const result = computeDeadline(rule, "2025-09-01", noHolidays);
+    expect(result.dueDate).toContain("2025-10-02");
+    expect(result.basis).toContain("VUK m.376");
+  });
+
+  test("İYUK 60-day rule with vacation extension (iptal_davasi_danistay)", () => {
+    const rule = makeRule({
+      jurisdiction: "IYUK",
+      ruleKey: "iptal_davasi_danistay",
+      triggerEvent: "tebligat",
+      durationValue: 60,
+      durationUnit: "day",
+      judicialVacationPolicy: "iyuk_extension",
+      legalBasis: "İYUK m.24",
+    });
+    // Trigger: 2025-05-20 → excluded → 2025-05-21 + 60 = 2025-07-20 (start of vacation!)
+    // Extension: Aug 31 + 7 days = Sep 7 (Sunday) → roll to Sep 8 (Monday)
+    const result = computeDeadline(rule, "2025-05-20", noHolidays);
+    expect(result.dueDate).toContain("2025-09-08");
+    expect(result.steps.some((s) => s.includes("İYUK çalışmaya ara verme"))).toBe(true);
+  });
+
+  test("İYUK 7-day rule with vacation extension (yurutmenin_durdurulmasi)", () => {
+    const rule = makeRule({
+      jurisdiction: "IYUK",
+      ruleKey: "yurutmenin_durdurulmasi",
+      triggerEvent: "tebligat",
+      durationValue: 7,
+      durationUnit: "day",
+      judicialVacationPolicy: "iyuk_extension",
+      legalBasis: "İYUK m.27/28",
+    });
+    // Trigger: 2025-07-15 → excluded → 2025-07-16 + 7 = 2025-07-23 (within vacation Jul 20–Aug 31)
+    // Extension: Aug 31 + 7 = Sep 7 (Sunday) → roll to Sep 8 (Monday)
+    const result = computeDeadline(rule, "2025-07-15", noHolidays);
+    expect(result.dueDate).toContain("2025-09-08");
+    expect(result.steps.some((s) => s.includes("İYUK çalışmaya ara verme"))).toBe(true);
+  });
+
+  test("İYUK rule with real 2025 holiday rollover (temyiz_danistay)", () => {
+    const rule = makeRule({
+      jurisdiction: "IYUK",
+      ruleKey: "temyiz_danistay",
+      triggerEvent: "tebligat",
+      durationValue: 30,
+      durationUnit: "day",
+      judicialVacationPolicy: "iyuk_extension",
+      legalBasis: "İYUK m.49",
+    });
+    // Trigger: 2025-08-28 → excluded → 2025-08-29 + 30 = 2025-09-28
+    // Aug 30 is Zafer Bayramı but Sep 28 is Sunday → roll to Sep 29 (Monday)
+    const result = computeDeadline(rule, "2025-08-28", holidays2025);
+    expect(result.dueDate).toContain("2025-09-29");
+  });
+});

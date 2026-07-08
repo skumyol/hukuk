@@ -92,7 +92,7 @@ export async function aiAsk(actor: Actor, request: AiAskRequest): Promise<AiAskR
     // Check basis for cloud AI processing
     basisResult = await checkBasis({
       tenantId,
-      purpose: "cloud_ai",
+      purpose: "cloud_ai_processing",
       dataClass,
     });
 
@@ -486,7 +486,7 @@ export async function* aiAskStream(
   let maskMap: { original: string; placeholder: string; type: string }[] = [];
 
   if (dataClass === "private" && chunks.length > 0) {
-    basisResult = await checkBasis({ tenantId, purpose: "cloud_ai", dataClass });
+    basisResult = await checkBasis({ tenantId, purpose: "cloud_ai_processing", dataClass });
     const maskResults = await Promise.all(chunks.map((c) => maskWithNer(c.text)));
     maskMap = maskResults.flatMap((r) => r.map);
     const combinedText = chunks.map((c) => c.text).join(" ");

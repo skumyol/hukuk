@@ -15,11 +15,11 @@ Next.js (App Router) web app, served behind authenticated SSR. This is where law
 
 ## Current state
 
-Scaffold: a dashboard page reading `mockDashboard` from `@hukukai/contracts`, plus `app/screen-map.ts` mapping the avukat dashboard routes to SPEC-018. No auth, no live API, no tenant boundary, and no production data path yet.
+Implemented: dashboard, dava-core screens (Matter/Hearing/Deadline/Task CRUD), AI workspace with streaming, document viewer with PDF.js + citation deep-links, CSV data import, auth integration (self-hosted OIDC via Ory Kratos), live API consumption via typed `@hukukai/contracts`, tenant boundary enforcement. `app/screen-map.ts` maps avukat dashboard routes to SPEC-018. Design-system adoption from `@hukukai/ui` in progress.
 
-## Next (per roadmap Slice 0–1)
+## Next (per roadmap)
 
-Auth integration (self-hosted OIDC), real API wiring, dava-core screens (Matter/Hearing/Deadline), and design-system adoption from `@hukukai/ui`.
+Design-system completion from `@hukukai/ui`, remaining Slice 5B UYAP workbench screens, and polish/UX refinement for pilot tenant onboarding.
 
 ## UI sources of truth
 

@@ -179,6 +179,14 @@ DROP POLICY IF EXISTS audit_event_tenant_isolation ON audit_event;
 CREATE POLICY audit_event_tenant_isolation ON audit_event
   USING (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid)
   WITH CHECK (tenant_id = nullif(current_setting('app.current_tenant', true), '')::uuid);
+DROP POLICY IF EXISTS audit_event_system_rows ON audit_event;
+DROP POLICY IF EXISTS audit_event_system_select ON audit_event;
+DROP POLICY IF EXISTS audit_event_system_insert ON audit_event;
+CREATE POLICY audit_event_system_select ON audit_event
+  FOR SELECT USING (tenant_id IS NULL);
+CREATE POLICY audit_event_system_insert ON audit_event
+  FOR INSERT
+  WITH CHECK (tenant_id IS NULL);
 
 ALTER TABLE consent_record ENABLE ROW LEVEL SECURITY;
 ALTER TABLE consent_record FORCE ROW LEVEL SECURITY;

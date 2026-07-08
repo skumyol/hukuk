@@ -1,14 +1,57 @@
 import {
-  mockDashboard,
-  routeRegistry,
-  type WebEvent,
   deadlineComputeRequestSchema,
   deadlineCreateFromComputationRequestSchema,
   deadlineOverrideRequestSchema,
-  legalRuleListRequestSchema,
   holidayListRequestSchema,
+  legalRuleListRequestSchema,
+  mockDashboard,
+  routeRegistry,
+  type WebEvent,
 } from "@hukukai/contracts";
+import { withTenantContext } from "./db";
 import { apiModuleRegistry } from "./modules";
+import { maskPreview } from "./modules/ai/masking-preview";
+import { aiAsk, aiAskStream } from "./modules/ai/orchestrator";
+import { getAiRun, listAiRuns } from "./modules/ai/runs";
+import { writeAuditEvent } from "./modules/audit/writer";
+import {
+  createRetentionPolicy,
+  deleteRetentionPolicy,
+  listRetentionPolicies,
+  runRetentionSweep,
+  tenantExport,
+  tenantShred,
+  updateRetentionPolicy,
+} from "./modules/compliance/crud";
+import {
+  createNotice,
+  getActiveNotice,
+  listNotices,
+  updateNotice,
+} from "./modules/compliance/privacy-notice";
+import {
+  createProcessor,
+  listProcessors,
+  updateProcessor,
+} from "./modules/compliance/processor-registry";
+import {
+  createProcessingBasis,
+  grantConsent,
+  listConsents,
+  listProcessingBasis,
+  revokeConsent,
+  revokeProcessingBasis,
+} from "./modules/compliance/consent-basis";
+import { logProductionConfigReport, validateProductionConfig } from "./modules/providers/config-validator";
+import {
+  AmbiguousRuleError,
+  computeDeadlineAction,
+  createFromComputationAction,
+  listHolidaysAction,
+  listLegalRulesAction,
+  NoMatchingRuleError,
+  overrideDeadlineAction,
+} from "./modules/deadlines/crud";
 import {
   applyCorrection,
   batchDocumentCommit,
@@ -37,8 +80,6 @@ import {
 } from "./modules/finance/crud";
 import { exchangeKratosSessionForJwt, logout, refreshAccessToken } from "./modules/identity/auth";
 import { AuthError, type AuthedRequest, authMiddleware } from "./modules/identity/auth-middleware";
-import { checkRateLimit, extractIp, rateLimitResponse } from "./modules/operations/rate-limiter";
-import { getHealthStatus, healthStatusToHttpStatus } from "./modules/operations/health";
 import { getJwks } from "./modules/identity/jwt";
 import { hasPermission, type PermissionScope } from "./modules/identity/rbac";
 import {
@@ -48,33 +89,14 @@ import {
   saveImportProfile,
 } from "./modules/import/crud";
 import { cancelJobAction, confirmJobAction, getJob, listJobs } from "./modules/jobs/crud";
-import { createUyapJob, listUyapJobs, promoteUyapArtifact } from "./modules/uyap/crud";
-import { handleJobEvent } from "./modules/uyap/job-events";
 import {
-  approveUyapSyncReview,
-  listUyapSyncReviews,
-  rejectUyapSyncReview,
-  submitUyapSyncReview,
-} from "./modules/uyap/sync-review";
-import { handleUetsIngest } from "./modules/uyap/uets-ingest";
-import {
-  checkVerifyRateLimit,
-  generatePairingToken,
-  registerSession,
-  verifyPairingToken,
-} from "./modules/uyap/pairing";
-import { withTenantContext } from "./db";
-import { writeAuditEvent } from "./modules/audit/writer";
-import {
-  createRetentionPolicy,
-  deleteRetentionPolicy,
-  listRetentionPolicies,
-  runRetentionSweep,
-  tenantExport,
-  tenantShred,
-  updateRetentionPolicy,
-} from "./modules/compliance/crud";
-import { getBackupStatus } from "./workers/backup";
+  executeGetDecision,
+  executePinPrecedent,
+  executeSearchDecisions,
+  executeSearchMevzuat,
+  listPinned,
+  unpinPrecedent,
+} from "./modules/kararlar/crud";
 import {
   addCourtFile,
   addDeadline,
@@ -136,6 +158,13 @@ import {
   revokeCalendarToken,
   updateNotificationPref,
 } from "./modules/notifications/crud";
+import { getHealthStatus, healthStatusToHttpStatus } from "./modules/operations/health";
+import { readMockDataEnabled } from "./modules/operations/mock-mode";
+import { checkRateLimit, extractIp, rateLimitResponse } from "./modules/operations/rate-limiter";
+import { getClientPortfolioReport } from "./modules/reports/client-portfolio";
+import { getDeadlineRiskReport } from "./modules/reports/deadline-risk";
+import { getReportsOverview } from "./modules/reports/overview";
+import { getStaffWorkloadReport } from "./modules/reports/staff-workload";
 import {
   ErrorCodes,
   error,
@@ -144,38 +173,34 @@ import {
   validateWithSchema,
 } from "./modules/shared/error-envelope";
 import {
-  executeGetDecision,
-  executePinPrecedent,
-  executeSearchDecisions,
-  executeSearchMevzuat,
-  listPinned,
-  unpinPrecedent,
-} from "./modules/kararlar/crud";
-import { aiAsk, aiAskStream } from "./modules/ai/orchestrator";
-import { listAiRuns, getAiRun } from "./modules/ai/runs";
-import { maskPreview } from "./modules/ai/masking-preview";
-import {
-  listTemplates,
-  getTemplate,
-  createTemplate,
-  updateTemplate,
   cloneTemplate,
-  renderTemplate,
+  createTemplate,
   exportTemplate,
+  getTemplate,
+  listTemplates,
+  renderTemplate,
+  updateTemplate,
 } from "./modules/templates/crud";
+import { createUyapJob, listUyapJobs, promoteUyapArtifact } from "./modules/uyap/crud";
+import { handleJobEvent } from "./modules/uyap/job-events";
 import {
-  computeDeadlineAction,
-  createFromComputationAction,
-  overrideDeadlineAction,
-  listLegalRulesAction,
-  listHolidaysAction,
-  NoMatchingRuleError,
-  AmbiguousRuleError,
-} from "./modules/deadlines/crud";
+  checkVerifyRateLimit,
+  generatePairingToken,
+  registerSession,
+  verifyPairingToken,
+} from "./modules/uyap/pairing";
+import {
+  approveUyapSyncReview,
+  listUyapSyncReviews,
+  rejectUyapSyncReview,
+  submitUyapSyncReview,
+} from "./modules/uyap/sync-review";
+import { handleUetsIngest } from "./modules/uyap/uets-ingest";
 import { workerRegistry } from "./workers";
+import { getBackupStatus } from "./workers/backup";
 
 const port = Number(process.env.PORT ?? 4000);
-const mockDataEnabled = process.env.ENABLE_MOCK_DATA === "true";
+const mockDataEnabled = readMockDataEnabled();
 
 type RouteHandler = (req: AuthedRequest) => Promise<Response> | Response;
 
@@ -514,21 +539,21 @@ export const routes: RouteDef[] = [
       try {
         return Response.json(
           success(
-            await computeDeadlineAction(actor, validateWithSchema(deadlineComputeRequestSchema, body) as import("@hukukai/contracts").DeadlineComputeRequest),
+            await computeDeadlineAction(
+              actor,
+              validateWithSchema(
+                deadlineComputeRequestSchema,
+                body,
+              ) as import("@hukukai/contracts").DeadlineComputeRequest,
+            ),
           ),
         );
       } catch (e) {
         if (e instanceof NoMatchingRuleError) {
-          return Response.json(
-            error(ErrorCodes.NOT_FOUND, e.message),
-            { status: 404 },
-          );
+          return Response.json(error(ErrorCodes.NOT_FOUND, e.message), { status: 404 });
         }
         if (e instanceof AmbiguousRuleError) {
-          return Response.json(
-            error(ErrorCodes.CONFLICT, e.message),
-            { status: 409 },
-          );
+          return Response.json(error(ErrorCodes.CONFLICT, e.message), { status: 409 });
         }
         throw e;
       }
@@ -545,7 +570,10 @@ export const routes: RouteDef[] = [
         success(
           await createFromComputationAction(
             actor,
-            validateWithSchema(deadlineCreateFromComputationRequestSchema, body) as import("@hukukai/contracts").DeadlineCreateFromComputationRequest,
+            validateWithSchema(
+              deadlineCreateFromComputationRequestSchema,
+              body,
+            ) as import("@hukukai/contracts").DeadlineCreateFromComputationRequest,
           ),
         ),
       );
@@ -560,7 +588,13 @@ export const routes: RouteDef[] = [
       const body = await req.json().catch(() => ({}));
       return Response.json(
         success(
-          await overrideDeadlineAction(actor, validateWithSchema(deadlineOverrideRequestSchema, body) as import("@hukukai/contracts").DeadlineOverrideRequest),
+          await overrideDeadlineAction(
+            actor,
+            validateWithSchema(
+              deadlineOverrideRequestSchema,
+              body,
+            ) as import("@hukukai/contracts").DeadlineOverrideRequest,
+          ),
         ),
       );
     },
@@ -573,7 +607,15 @@ export const routes: RouteDef[] = [
       const actor = actorFromRequest(req);
       const params = paramsObject(req);
       return Response.json(
-        success(await listLegalRulesAction(actor, validateWithSchema(legalRuleListRequestSchema, params) as import("@hukukai/contracts").LegalRuleListRequest)),
+        success(
+          await listLegalRulesAction(
+            actor,
+            validateWithSchema(
+              legalRuleListRequestSchema,
+              params,
+            ) as import("@hukukai/contracts").LegalRuleListRequest,
+          ),
+        ),
       );
     },
   },
@@ -585,7 +627,15 @@ export const routes: RouteDef[] = [
       const actor = actorFromRequest(req);
       const params = paramsObject(req);
       return Response.json(
-        success(await listHolidaysAction(actor, validateWithSchema(holidayListRequestSchema, params) as import("@hukukai/contracts").HolidayListRequest)),
+        success(
+          await listHolidaysAction(
+            actor,
+            validateWithSchema(
+              holidayListRequestSchema,
+              params,
+            ) as import("@hukukai/contracts").HolidayListRequest,
+          ),
+        ),
       );
     },
   },
@@ -984,11 +1034,7 @@ export const routes: RouteDef[] = [
         );
       }
 
-      const result = await handleJobEvent(
-        body.jobId,
-        body.sessionKey,
-        body.event as never,
-      );
+      const result = await handleJobEvent(body.jobId, body.sessionKey, body.event as never);
       return Response.json(success(result));
     },
   },
@@ -1549,7 +1595,15 @@ export const routes: RouteDef[] = [
     handler: async (req) => {
       const actor = actorFromRequest(req);
       const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
-        | { court?: string; keywords?: string; daire?: string; dateFrom?: string; dateTo?: string; exactPhrase?: string; page?: number }
+        | {
+            court?: string;
+            keywords?: string;
+            daire?: string;
+            dateFrom?: string;
+            dateTo?: string;
+            exactPhrase?: string;
+            page?: number;
+          }
         | undefined;
       if (!body?.court || !body?.keywords) {
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "court and keywords required"), {
@@ -1559,7 +1613,13 @@ export const routes: RouteDef[] = [
       return Response.json(
         success(
           await executeSearchDecisions(actor, {
-            court: body.court as "yargitay" | "danistay" | "aym" | "emsal" | "uyusmazlik" | "bedesten",
+            court: body.court as
+              | "yargitay"
+              | "danistay"
+              | "aym"
+              | "emsal"
+              | "uyusmazlik"
+              | "bedesten",
             keywords: body.keywords,
             daire: body.daire,
             dateFrom: body.dateFrom,
@@ -1589,7 +1649,13 @@ export const routes: RouteDef[] = [
         success(
           await executeGetDecision(actor, {
             decisionId: body.decisionId,
-            court: body.court as "yargitay" | "danistay" | "aym" | "emsal" | "uyusmazlik" | "bedesten",
+            court: body.court as
+              | "yargitay"
+              | "danistay"
+              | "aym"
+              | "emsal"
+              | "uyusmazlik"
+              | "bedesten",
           }),
         ),
       );
@@ -1650,7 +1716,13 @@ export const routes: RouteDef[] = [
         success(
           await executePinPrecedent(actor, {
             decisionId: body.decisionId,
-            court: body.court as "yargitay" | "danistay" | "aym" | "emsal" | "uyusmazlik" | "bedesten",
+            court: body.court as
+              | "yargitay"
+              | "danistay"
+              | "aym"
+              | "emsal"
+              | "uyusmazlik"
+              | "bedesten",
             daire: body.daire,
             date: body.date,
             esasNo: body.esasNo,
@@ -1706,10 +1778,17 @@ export const routes: RouteDef[] = [
     handler: async (req) => {
       const actor = actorFromRequest(req);
       const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
-        | { matterId?: string; mode?: string; message?: string; options?: { maxChunks?: number; draftType?: string } }
+        | {
+            matterId?: string;
+            mode?: string;
+            message?: string;
+            options?: { maxChunks?: number; draftType?: string };
+          }
         | undefined;
       if (!body?.message || !body?.mode)
-        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "message and mode required"), { status: 422 });
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "message and mode required"), {
+          status: 422,
+        });
       return Response.json(
         success(
           await aiAsk(actor, {
@@ -1733,7 +1812,10 @@ export const routes: RouteDef[] = [
         | { matterId?: string; mode?: string; message?: string; options?: { maxChunks?: number } }
         | undefined;
       if (!body?.message || !body?.mode)
-        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "message and mode required"), { status: 422 });
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "message and mode required"), {
+          status: 422,
+        });
+      const message = body.message;
 
       const stream = new ReadableStream({
         async start(controller) {
@@ -1742,7 +1824,7 @@ export const routes: RouteDef[] = [
             for await (const delta of aiAskStream(actor, {
               matterId: body.matterId,
               mode: body.mode as "qa" | "draft" | "missing_doc_check",
-              message: body.message!,
+              message,
               options: body.options,
             })) {
               const data = JSON.stringify(delta);
@@ -1750,7 +1832,9 @@ export const routes: RouteDef[] = [
             }
           } catch (err) {
             const errMsg = err instanceof Error ? err.message : String(err);
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "error", message: errMsg })}\n\n`));
+            controller.enqueue(
+              encoder.encode(`data: ${JSON.stringify({ type: "error", message: errMsg })}\n\n`),
+            );
           } finally {
             controller.close();
           }
@@ -1808,12 +1892,14 @@ export const routes: RouteDef[] = [
     pattern: /^\/api\/ai\.mask\.preview$/,
     permission: "ai:write",
     handler: async (req) => {
-      const actor = actorFromRequest(req);
+      const _actor = actorFromRequest(req);
       const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
         | { message?: string; matterId?: string }
         | undefined;
       if (!body?.message)
-        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "message required"), { status: 422 });
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "message required"), {
+          status: 422,
+        });
       return Response.json(
         success(
           await maskPreview({
@@ -1867,10 +1953,19 @@ export const routes: RouteDef[] = [
     handler: async (req) => {
       const actor = actorFromRequest(req);
       const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
-        | { name?: string; category?: string; body?: string; variables?: Record<string, unknown>; jurisdiction?: string }
+        | {
+            name?: string;
+            category?: string;
+            body?: string;
+            variables?: Record<string, unknown>;
+            jurisdiction?: string;
+          }
         | undefined;
       if (!body?.name || !body?.category || !body?.body)
-        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "name, category, and body are required"), { status: 422 });
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "name, category, and body are required"),
+          { status: 422 },
+        );
       return Response.json(
         success(
           await createTemplate(actor, {
@@ -1891,7 +1986,15 @@ export const routes: RouteDef[] = [
     handler: async (req) => {
       const actor = actorFromRequest(req);
       const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
-        | { id?: string; name?: string; category?: string; body?: string; variables?: Record<string, unknown>; jurisdiction?: string; isActive?: boolean }
+        | {
+            id?: string;
+            name?: string;
+            category?: string;
+            body?: string;
+            variables?: Record<string, unknown>;
+            jurisdiction?: string;
+            isActive?: boolean;
+          }
         | undefined;
       if (!body?.id)
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
@@ -1920,7 +2023,9 @@ export const routes: RouteDef[] = [
         | { sourceId?: string; name?: string }
         | undefined;
       if (!body?.sourceId || !body?.name)
-        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "sourceId and name are required"), { status: 422 });
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "sourceId and name are required"), {
+          status: 422,
+        });
       return Response.json(
         success(
           await cloneTemplate(actor, {
@@ -1941,7 +2046,9 @@ export const routes: RouteDef[] = [
         | { templateId?: string; matterId?: string; bindings?: Record<string, string> }
         | undefined;
       if (!body?.templateId)
-        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "templateId required"), { status: 422 });
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "templateId required"), {
+          status: 422,
+        });
       return Response.json(
         success(
           await renderTemplate(actor, {
@@ -1960,10 +2067,18 @@ export const routes: RouteDef[] = [
     handler: async (req) => {
       const actor = actorFromRequest(req);
       const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as
-        | { templateId?: string; format?: string; matterId?: string; bindings?: Record<string, string> }
+        | {
+            templateId?: string;
+            format?: string;
+            matterId?: string;
+            bindings?: Record<string, string>;
+          }
         | undefined;
       if (!body?.templateId || !body?.format)
-        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "templateId and format are required"), { status: 422 });
+        return Response.json(
+          error(ErrorCodes.VALIDATION_ERROR, "templateId and format are required"),
+          { status: 422 },
+        );
       return Response.json(
         success(
           await exportTemplate(actor, {
@@ -1983,6 +2098,46 @@ export const routes: RouteDef[] = [
     permission: "admin:*" as PermissionScope,
     handler: async () => {
       return Response.json(success(await getBackupStatus()));
+    },
+  },
+  // Slice 6 — reporting overview (admin-only)
+  {
+    method: "GET",
+    pattern: /^\/api\/reports\.overview$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(success(await getReportsOverview(actor)));
+    },
+  },
+  // Slice 6 — deadline risk report (matter:read)
+  {
+    method: "GET",
+    pattern: /^\/api\/reports\.deadline_risk$/,
+    permission: "matter:read" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(success(await getDeadlineRiskReport(actor)));
+    },
+  },
+  // Slice 6 — staff workload report (admin-only)
+  {
+    method: "GET",
+    pattern: /^\/api\/reports\.staff_workload$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(success(await getStaffWorkloadReport(actor)));
+    },
+  },
+  // Slice 6 — client portfolio report (matter:read)
+  {
+    method: "GET",
+    pattern: /^\/api\/reports\.client_portfolio$/,
+    permission: "matter:read" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      return Response.json(success(await getClientPortfolioReport(actor)));
     },
   },
   // KVKK compliance — tenant export (admin-only)
@@ -2028,7 +2183,9 @@ export const routes: RouteDef[] = [
         | { resourceType?: string; retainDays?: number; action?: string }
         | undefined;
       if (!body?.resourceType) {
-        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "resourceType required"), { status: 422 });
+        return Response.json(error(ErrorCodes.VALIDATION_ERROR, "resourceType required"), {
+          status: 422,
+        });
       }
       return Response.json(
         success(
@@ -2087,6 +2244,213 @@ export const routes: RouteDef[] = [
     handler: async (req) => {
       const actor = actorFromRequest(req);
       return Response.json(success(await runRetentionSweep(actor)));
+    },
+  },
+  // KVKK m.10 — Privacy notices (aydınlatma & açık rıza) (launch-blocker L2)
+  {
+    method: "GET",
+    pattern: /^\/api\/privacy_notice\.get$/,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const query = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as {
+        kind: "aydinlatma" | "acik_riza";
+        scope?: string;
+      };
+      return Response.json(
+        success(await getActiveNotice(actor, query.kind, query.scope)),
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/privacy_notice\.list$/,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const query = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as {
+        kind?: "aydinlatma" | "acik_riza";
+        scope?: string;
+        includeInactive?: boolean;
+      };
+      return Response.json(
+        success(await listNotices(actor, query ?? {})),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/privacy_notice\.create$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as {
+        kind: "aydinlatma" | "acik_riza";
+        scope?: string;
+        title: string;
+        body: string;
+      };
+      return Response.json(success(await createNotice(actor, body)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/privacy_notice\.update$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as {
+        id: string;
+        title?: string;
+        body?: string;
+        isActive?: boolean;
+      };
+      return Response.json(success(await updateNotice(actor, body)));
+    },
+  },
+  // L5 — Processor registry CRUD
+  {
+    method: "GET",
+    pattern: /^\/api\/processor\.list$/,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const query = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as {
+        includeInactive?: boolean;
+      };
+      return Response.json(
+        success(await listProcessors(actor, query?.includeInactive)),
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/processor\.create$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as {
+        name: string;
+        serviceKind: string;
+        role: string;
+        country?: string;
+        region?: string;
+        dpaRef?: string;
+        transferBasis: string;
+        standardContractType?: string;
+        standardContractRef?: string;
+        subprocessorChain?: Array<{ name: string; country: string; role: string; transferBasis: string }>;
+      };
+      return Response.json(success(await createProcessor(actor, body)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/processor\.update$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as {
+        id: string;
+        name?: string;
+        serviceKind?: string;
+        role?: string;
+        country?: string;
+        region?: string;
+        dpaRef?: string;
+        transferBasis?: string;
+        standardContractType?: string;
+        standardContractRef?: string;
+        subprocessorChain?: Array<{ name: string; country: string; role: string; transferBasis: string }>;
+        isActive?: boolean;
+      };
+      return Response.json(success(await updateProcessor(actor, body)));
+    },
+  },
+  // KVKK consent management (Mode 2 production hardening)
+  {
+    method: "GET",
+    pattern: /^\/api\/consent\.list$/,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const query = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as {
+        subjectClientId?: string;
+        scope?: string;
+        granted?: boolean;
+        includeRevoked?: boolean;
+      };
+      return Response.json(success(await listConsents(actor, query as never ?? {})));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/consent\.grant$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as {
+        subjectClientId?: string;
+        scope: string;
+        textRef?: string;
+      };
+      return Response.json(success(await grantConsent(actor, body as never)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/consent\.revoke$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as {
+        id: string;
+      };
+      return Response.json(success(await revokeConsent(actor, body)));
+    },
+  },
+  // KVKK processing basis management (Mode 2 production hardening)
+  {
+    method: "GET",
+    pattern: /^\/api\/processing_basis\.list$/,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const query = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as {
+        purpose?: string;
+        subjectClientId?: string;
+        processorId?: string;
+        includeRevoked?: boolean;
+      };
+      return Response.json(success(await listProcessingBasis(actor, query ?? {})));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/processing_basis\.create$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as {
+        subjectClientId?: string;
+        purpose: string;
+        processorId?: string;
+        legalBasis: string;
+        transferBasis: string;
+        dataRegion?: string;
+        policyVersion: string;
+        consentId?: string;
+        validUntil?: string;
+        notes?: string;
+      };
+      return Response.json(success(await createProcessingBasis(actor, body as never)));
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/processing_basis\.revoke$/,
+    permission: "admin:*" as PermissionScope,
+    handler: async (req) => {
+      const actor = actorFromRequest(req);
+      const body = (req as AuthedRequest & { validatedBody?: unknown }).validatedBody as {
+        id: string;
+      };
+      return Response.json(success(await revokeProcessingBasis(actor, body)));
     },
   },
 ];
@@ -2328,6 +2692,14 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
     const { status, body } = handleError(err);
     return Response.json(body, { status });
   }
+}
+
+// Validate provider configuration at startup
+const _startupReport = validateProductionConfig();
+logProductionConfigReport(_startupReport);
+if (_startupReport.blockingIssues.length > 0) {
+  console.error("[config] Refusing to start — fix blocking issues before Mode 2 startup.");
+  process.exit(1);
 }
 
 Bun.serve({

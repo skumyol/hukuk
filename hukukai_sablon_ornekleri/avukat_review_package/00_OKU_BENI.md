@@ -13,11 +13,13 @@ kuralları için hukuki değerlendirme alınması amacıyla hazırlanmıştır.
 - `06_inceleme_metadata_formu.md`: İnceleyen avukat ve onay kapsamı bilgileri.
 - `07_avukata_verilecek_gorevler.md`: Avukattan beklenen kararlar ve teslim kalemleri.
 - `08_public_ornek_korpus_notu.md`: Paketteki kamuya açık örnek dilekçelerin kullanım sınırı.
+- `09_kaynak_listesi.md`: Kamuya açık örnek kaynakların kısa listesi.
+- `10_kaynak_memo_Indof_avutkat.md`: Şablon ve süre kuralları için hazırlanmış kaynak memo.
 
-Pakette ayrıca `genel_dava`, `cevap_dilekcesi`, `bilirkisi_itiraz`, `hukuk_istinaf`,
-`iscilik_alacaklari` ve `repositories` klasörlerinde kamuya açık örnekler bulunur.
-Bu dosyalar üretim onayı anlamına gelmez; yalnızca şablon yapısını ve kontrol listesini
-değerlendirmek için referans materyaldir.
+Pakette ayrıca `public_reference_samples/` altında `genel_dava`, `cevap_dilekcesi`,
+`bilirkisi_itiraz`, `hukuk_istinaf`, `iscilik_alacaklari` ve `repositories` klasörlerinde
+kamuya açık örnekler bulunur. Bu dosyalar üretim onayı anlamına gelmez; yalnızca şablon
+yapısını ve kontrol listesini değerlendirmek için referans materyaldir.
 
 ## Beklenen Çıktı
 

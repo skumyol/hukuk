@@ -47,3 +47,5 @@ export { courtFile, party } from "./parties";
 export { courtSourceEnum, pinnedPrecedent } from "./kararlar";
 // Document templates (SPEC-014)
 export { documentTemplate, templateRiskLevelEnum, templateStatusEnum } from "./templates";
+// Privacy notices — KVKK m.10 aydınlatma & açık rıza (launch-blocker L2)
+export { noticeKindEnum, privacyNotice } from "./privacy-notice";

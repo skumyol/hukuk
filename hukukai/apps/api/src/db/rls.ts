@@ -43,6 +43,7 @@ export const TENANT_OWNED_TABLES = [
   "pinned_precedent",
   "document_template",
   "deadline_override",
+  "privacy_notice",
 ] as const;
 
 // Global tables with NO RLS (SPEC-001 §6.12, SPEC-013 §3.2–§3.3)

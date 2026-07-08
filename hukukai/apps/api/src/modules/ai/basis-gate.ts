@@ -64,8 +64,9 @@ export async function checkBasisInTx(tx: Tx, params: CheckBasisParams): Promise<
 
   const basis = records[0];
 
-  // If legal_basis is explicit_consent, validate consent_record is granted and not revoked
-  if (basis.legalBasis === "explicit_consent") {
+  // If legal_basis requires consent (explicit_consent or special_category_explicit_consent),
+  // validate consent_record is granted and not revoked
+  if (basis.legalBasis === "explicit_consent" || basis.legalBasis === "special_category_explicit_consent") {
     if (!basis.consentId) {
       return {
         ok: false,

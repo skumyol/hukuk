@@ -49,6 +49,15 @@ Prod entrypoint: `run_prod.sh` (repo root) manages the prod Docker stack (`start
 - Categories: DB creds, JWT signing keys (SPEC-006), object-store keys, LLM API keys (SPEC-004), SMS/email provider keys (SPEC-009), per-tenant data-encryption keys (envelope, D10).
 - Rotation is a documented runbook; rotating a key updates the encrypted file + restarts the affected service.
 
+**Implementation (implemented):**
+- `scripts/setup-secrets.sh` — generates age key pair, updates `.sops.yaml`, encrypts `secrets.example.yaml` → `secrets.enc.yaml` with round-trip verification
+- `scripts/verify-secrets.sh` — CI-safe validation: checks `.sops.yaml` config, placeholder key detection, SOPS metadata in encrypted file, `.gitignore` coverage (no key needed)
+- `scripts/secrets-decrypt.sh` — decrypts `secrets.enc.yaml` → `.env` at deploy time (chmod 600)
+- `scripts/secrets-rotate.sh` — generates new age key, re-encrypts secrets, updates `.sops.yaml`, verifies
+- `run_prod.sh` auto-decrypts `secrets.enc.yaml` before `start`/`restart` if `SOPS_AGE_KEY_FILE` is set
+- CI runs `verify-secrets.sh` to prevent plaintext secret leaks
+- Per-tenant envelope encryption (`apps/api/src/modules/shared/envelope-encryption.ts`): AES-256-GCM with scrypt-derived KEK from `TENANT_MASTER_KEY`; `tenant.encrypted_data_key` column stores encrypted DEK; 12 unit tests covering generation, round-trip, wrong-key failure, corruption, rotation, and multi-tenant isolation
+
 ## 4. Reverse proxy, TLS, rate limiting (D28)
 
 - **Caddy** terminates TLS (auto-renew), sets HSTS/security headers, routes `/` → web, `/api` → api, Kratos public endpoints.

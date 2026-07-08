@@ -72,4 +72,17 @@ describe("LocalStorageAdapter", () => {
       "Invalid storage key",
     );
   });
+
+  test("deletes all objects under a tenant prefix", async () => {
+    const storage = makeAdapter();
+    await storage.putBytes("tenant-1/documents/one.txt", new TextEncoder().encode("one"));
+    await storage.putBytes("tenant-1/documents/two.txt", new TextEncoder().encode("two"));
+    await storage.putBytes("tenant-2/documents/one.txt", new TextEncoder().encode("other"));
+
+    expect(await storage.deletePrefix("tenant-1")).toBe(1);
+
+    expect(await storage.exists("tenant-1/documents/one.txt")).toBe(false);
+    expect(await storage.exists("tenant-1/documents/two.txt")).toBe(false);
+    expect(await storage.exists("tenant-2/documents/one.txt")).toBe(true);
+  });
 });

@@ -67,24 +67,89 @@ export type JobStatus =
   | "succeeded"
   | "failed"
   | "cancelled";
-export type ConsentScope = "cloud_ai" | "cloud_ocr" | "data_processing" | "marketing";
+export type ConsentScope =
+  | "cloud_ai_processing"
+  | "cloud_ai_cross_border_transfer"
+  | "cloud_ocr_processing"
+  | "cloud_ocr_cross_border_transfer"
+  | "cloud_storage_cross_border_transfer"
+  | "special_category_processing"
+  | "marketing"
+  | "product_analytics_optional";
 export type LegalBasis =
   | "explicit_consent"
+  | "law_explicitly_provided"
+  | "vital_interests"
   | "contract"
   | "legal_obligation"
-  | "legitimate_interest"
+  | "made_public_by_data_subject"
   | "establish_exercise_defense_claims"
-  | "public_data"
-  | "other";
+  | "legitimate_interest"
+  | "special_category_explicit_consent"
+  | "special_category_legal_basis"
+  | "not_personal_data"
+  | "other_do_not_use_without_legal_review";
 export type TransferBasis =
   | "none"
-  | "explicit_consent"
-  | "standard_contract"
-  | "undertaking"
+  | "not_personal_data"
+  | "adequacy_decision"
+  | "standard_contract_controller_to_controller"
+  | "standard_contract_controller_to_processor"
+  | "standard_contract_processor_to_processor"
+  | "standard_contract_processor_to_controller"
   | "bcr"
-  | "adequacy"
-  | "other_safeguard";
+  | "undertaking_board_permission"
+  | "public_body_agreement_board_permission"
+  | "exceptional_explicit_consent_informed_risks"
+  | "exceptional_contract_with_data_subject"
+  | "exceptional_contract_for_data_subject_benefit"
+  | "exceptional_overriding_public_interest"
+  | "exceptional_claims"
+  | "exceptional_vital_interests"
+  | "exceptional_public_register"
+  | "other_do_not_use_without_legal_review";
 export type LedgerEntryType = "fee" | "expense" | "collection" | "adjustment" | "reversal";
+export type NoticeKind = "aydinlatma" | "acik_riza";
+
+export type Subprocessor = {
+  name: string;
+  country: string;
+  role: string;
+  transferBasis: TransferBasis;
+};
+
+export type ProcessorRegistry = {
+  id: UUID;
+  tenantId: UUID | null;
+  name: string;
+  serviceKind: string;
+  role: string;
+  country: string | null;
+  region: string | null;
+  dpaRef: string | null;
+  transferBasis: TransferBasis;
+  standardContractType: string | null;
+  standardContractRef: string | null;
+  subprocessorChain: Subprocessor[];
+  isActive: boolean;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+};
+
+export type PrivacyNotice = {
+  id: UUID;
+  tenantId: UUID | null;
+  kind: NoticeKind;
+  scope: ConsentScope | null;
+  title: string;
+  body: string;
+  version: number;
+  isActive: boolean;
+  publishedAt: ISODateTime | null;
+  createdByUserId: UUID | null;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+};
 
 export type Tenant = {
   id: UUID;

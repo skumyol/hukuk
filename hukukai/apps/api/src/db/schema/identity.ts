@@ -8,7 +8,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { citext } from "./custom-types";
+import { bytea, citext } from "./custom-types";
 import { packageCodeEnum, userRoleEnum } from "./enums";
 
 // SPEC-001 §6.1 — Identity & tenancy
@@ -20,6 +20,9 @@ export const tenant = pgTable("tenant", {
   dataRegion: text("data_region").notNull().default("eu"),
   packageCode: packageCodeEnum("package_code").notNull().default("starter"),
   isActive: boolean("is_active").notNull().default(true),
+  // SPEC-007 §3 (D10) — per-tenant data key encrypted by master key (envelope encryption)
+  // Null until tenant data key is provisioned; stored as bytea (encrypted DEK blob)
+  encryptedDataKey: bytea("encrypted_data_key"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

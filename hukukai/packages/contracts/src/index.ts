@@ -1,6 +1,10 @@
 // Shared API/RPC contracts — mirror docs/specs/002-api-contract-dava-core.md.
 // dava-yönetimi is primary (icra is secondary/dormant), so the dashboard is dava-focused (SPEC-002 §7.10).
 import type {
+  AiClaim,
+  AiDataClass,
+  AiVerification,
+  CitationSpan,
   Client,
   ClientKind,
   CourtFile,
@@ -15,10 +19,10 @@ import type {
   JobStatus,
   JudicialBranch,
   JwtClaims,
-  LegalDecision,
   LedgerAccount,
   LedgerEntry,
   LedgerEntryType,
+  LegalDecision,
   LegislationText,
   LoginResult,
   Matter,
@@ -28,15 +32,11 @@ import type {
   NoteType,
   Notification,
   NotificationPref,
-  PinnedPrecedent,
   Party,
   PartyRole,
+  PinnedPrecedent,
   Task,
   TaskStatus,
-  AiClaim,
-  CitationSpan,
-  AiDataClass,
-  AiVerification,
 } from "@hukukai/domain";
 
 // SPEC-002 §7 — API error envelope
@@ -947,6 +947,107 @@ export type DashboardResponse = {
   jobs: Job[];
 };
 
+// Slice 6 — reporting overview for tenant operations/compliance
+export type ReportsOverviewResponse = {
+  generatedAt: string;
+  matters: {
+    open: number;
+    waiting: number;
+    closed: number;
+    archived: number;
+  };
+  deadlines: {
+    atRisk: number;
+    needsReview: number;
+    overdue: number;
+  };
+  uyap: {
+    awaitingConfirmation: number;
+    failed: number;
+  };
+  finance: {
+    currency: "TRY";
+    feeKurus: number;
+    expenseKurus: number;
+    collectionKurus: number;
+    adjustmentKurus: number;
+    reversalKurus: number;
+    netKurus: number;
+  };
+  compliance: {
+    activeRetentionPolicies: number;
+    pendingComplianceJobs: number;
+    lastBackupAt: string | null;
+    lastRestoreDrillAt: string | null;
+  };
+};
+
+// Slice 6 — detailed reports
+
+export type DeadlineRiskBand = "overdue" | "today" | "t1" | "t3" | "t7" | "normal";
+
+export type DeadlineRiskItem = {
+  id: string;
+  label: string;
+  matterId: string;
+  matterTitle: string;
+  dueAt: string;
+  band: DeadlineRiskBand;
+  source: string;
+  confirmation: "confirmed" | "needs_review";
+  completed: boolean;
+};
+
+export type DeadlineRiskReportResponse = {
+  generatedAt: string;
+  summary: Record<DeadlineRiskBand, number>;
+  items: DeadlineRiskItem[];
+};
+
+export type StaffWorkloadItem = {
+  userId: string;
+  displayName: string;
+  role: string;
+  openMatters: number;
+  pendingTasks: number;
+  upcomingHearings: number;
+  atRiskDeadlines: number;
+};
+
+export type StaffWorkloadReportResponse = {
+  generatedAt: string;
+  items: StaffWorkloadItem[];
+  totals: {
+    openMatters: number;
+    pendingTasks: number;
+    upcomingHearings: number;
+    atRiskDeadlines: number;
+  };
+};
+
+export type ClientPortfolioItem = {
+  clientId: string;
+  displayName: string;
+  kind: string;
+  totalMatters: number;
+  openMatters: number;
+  waitingMatters: number;
+  closedMatters: number;
+  totalDeadlineKurus: number;
+  lastMatterTitle: string | null;
+  lastMatterUpdatedAt: string | null;
+};
+
+export type ClientPortfolioReportResponse = {
+  generatedAt: string;
+  items: ClientPortfolioItem[];
+  totals: {
+    totalClients: number;
+    totalMatters: number;
+    openMatters: number;
+  };
+};
+
 export const mockDashboard: DashboardResponse = {
   metrics: [
     { label: "Açık dava", value: "84" },
@@ -1196,7 +1297,13 @@ export type TemplateReviewMetadata = {
 export type TemplateListRequest = ListParams & {
   category?: string;
   isActive?: boolean;
-  status?: "draft_internal" | "lawyer_review_pending" | "lawyer_reviewed" | "active" | "deprecated" | "archived";
+  status?:
+    | "draft_internal"
+    | "lawyer_review_pending"
+    | "lawyer_reviewed"
+    | "active"
+    | "deprecated"
+    | "archived";
   riskLevel?: "low" | "medium" | "high";
 };
 
@@ -1230,7 +1337,13 @@ export type TemplateUpdateRequest = {
   isActive?: boolean;
   riskLevel?: "low" | "medium" | "high";
   schema?: Record<string, unknown>;
-  status?: "draft_internal" | "lawyer_review_pending" | "lawyer_reviewed" | "active" | "deprecated" | "archived";
+  status?:
+    | "draft_internal"
+    | "lawyer_review_pending"
+    | "lawyer_reviewed"
+    | "active"
+    | "deprecated"
+    | "archived";
   lawyerReviewed?: boolean;
   reviewingLawyer?: TemplateReviewMetadata;
   reviewedAt?: string;
@@ -1434,9 +1547,8 @@ export type RetentionResourceType =
   | "task"
   | "note"
   | "document"
-  | "ledger_entry"
-  | "audit_event"
-  | "consent_record";
+  | "enforcement_file"
+  | "pinned_precedent";
 
 export type RetentionPolicyItem = {
   id: string;
@@ -1479,6 +1591,265 @@ export type RetentionRunResponse = {
   jobId: string;
   status: "queued";
 };
+
+// --- KVKK m.10 — Privacy notices (aydınlatma & açık rıza) (launch-blocker L2) ---
+
+export type NoticeKind = "aydinlatma" | "acik_riza";
+
+export type PrivacyNoticeItem = {
+  id: string;
+  tenantId: string | null;
+  kind: NoticeKind;
+  scope: string | null;
+  title: string;
+  body: string;
+  version: number;
+  isActive: boolean;
+  publishedAt: string | null;
+  createdByUserId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PrivacyNoticeGetRequest = {
+  kind: NoticeKind;
+  scope?: string;
+};
+
+export type PrivacyNoticeGetResponse = PrivacyNoticeItem;
+
+export type PrivacyNoticeListRequest = {
+  kind?: NoticeKind;
+  scope?: string;
+  includeInactive?: boolean;
+};
+
+export type PrivacyNoticeListResponse = {
+  items: PrivacyNoticeItem[];
+};
+
+export type PrivacyNoticeCreateRequest = {
+  kind: NoticeKind;
+  scope?: string;
+  title: string;
+  body: string;
+};
+
+export type PrivacyNoticeCreateResponse = PrivacyNoticeItem;
+
+export type PrivacyNoticeUpdateRequest = {
+  id: string;
+  title?: string;
+  body?: string;
+  isActive?: boolean;
+};
+
+export type PrivacyNoticeUpdateResponse = PrivacyNoticeItem;
+
+// --- L5 — Processor registry + subprocessor chain + transfer register ---
+
+export type Subprocessor = {
+  name: string;
+  country: string;
+  role: string;
+  transferBasis: string;
+};
+
+export type ProcessorRegistryItem = {
+  id: string;
+  tenantId: string | null;
+  name: string;
+  serviceKind: string;
+  role: string;
+  country: string | null;
+  region: string | null;
+  dpaRef: string | null;
+  transferBasis: string;
+  standardContractType: string | null;
+  standardContractRef: string | null;
+  subprocessorChain: Subprocessor[];
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProcessorListRequest = {
+  includeInactive?: boolean;
+};
+
+export type ProcessorListResponse = {
+  items: ProcessorRegistryItem[];
+};
+
+export type ProcessorCreateRequest = {
+  name: string;
+  serviceKind: string;
+  role: string;
+  country?: string;
+  region?: string;
+  dpaRef?: string;
+  transferBasis: string;
+  standardContractType?: string;
+  standardContractRef?: string;
+  subprocessorChain?: Subprocessor[];
+};
+
+export type ProcessorCreateResponse = ProcessorRegistryItem;
+
+export type ProcessorUpdateRequest = {
+  id: string;
+  name?: string;
+  serviceKind?: string;
+  role?: string;
+  country?: string;
+  region?: string;
+  dpaRef?: string;
+  transferBasis?: string;
+  standardContractType?: string;
+  standardContractRef?: string;
+  subprocessorChain?: Subprocessor[];
+  isActive?: boolean;
+};
+
+export type ProcessorUpdateResponse = ProcessorRegistryItem;
+
+// --- KVKK consent management (Mode 2 production hardening) ---
+
+export type ConsentScope =
+  | "cloud_ai_processing"
+  | "cloud_ai_cross_border_transfer"
+  | "cloud_ocr_processing"
+  | "cloud_ocr_cross_border_transfer"
+  | "cloud_storage_cross_border_transfer"
+  | "special_category_processing"
+  | "marketing"
+  | "product_analytics_optional";
+
+export type ConsentRecord = {
+  id: string;
+  tenantId: string;
+  subjectClientId: string | null;
+  scope: ConsentScope;
+  granted: boolean;
+  grantedByUserId: string;
+  grantedAt: string;
+  revokedAt: string | null;
+  textRef: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ConsentListRequest = {
+  subjectClientId?: string;
+  scope?: ConsentScope;
+  granted?: boolean;
+  includeRevoked?: boolean;
+};
+
+export type ConsentListResponse = {
+  items: ConsentRecord[];
+};
+
+export type ConsentGrantRequest = {
+  subjectClientId?: string;
+  scope: ConsentScope;
+  textRef?: string;
+};
+
+export type ConsentGrantResponse = ConsentRecord;
+
+export type ConsentRevokeRequest = {
+  id: string;
+};
+
+export type ConsentRevokeResponse = ConsentRecord;
+
+// --- KVKK processing basis management (Mode 2 production hardening) ---
+
+export type LegalBasis =
+  | "explicit_consent"
+  | "law_explicitly_provided"
+  | "vital_interests"
+  | "contract"
+  | "legal_obligation"
+  | "made_public_by_data_subject"
+  | "establish_exercise_defense_claims"
+  | "legitimate_interest"
+  | "special_category_explicit_consent"
+  | "special_category_legal_basis"
+  | "not_personal_data"
+  | "other_do_not_use_without_legal_review";
+
+export type TransferBasis =
+  | "none"
+  | "not_personal_data"
+  | "adequacy_decision"
+  | "standard_contract_controller_to_controller"
+  | "standard_contract_controller_to_processor"
+  | "standard_contract_processor_to_processor"
+  | "standard_contract_processor_to_controller"
+  | "bcr"
+  | "undertaking_board_permission"
+  | "public_body_agreement_board_permission"
+  | "exceptional_explicit_consent_informed_risks"
+  | "exceptional_contract_with_data_subject"
+  | "exceptional_contract_for_data_subject_benefit"
+  | "exceptional_overriding_public_interest"
+  | "exceptional_claims"
+  | "exceptional_vital_interests"
+  | "exceptional_public_register"
+  | "other_do_not_use_without_legal_review";
+
+export type ProcessingBasisRecord = {
+  id: string;
+  tenantId: string;
+  subjectClientId: string | null;
+  purpose: string;
+  processorId: string | null;
+  legalBasis: LegalBasis;
+  transferBasis: TransferBasis;
+  dataRegion: string | null;
+  policyVersion: string;
+  consentId: string | null;
+  validFrom: string;
+  validUntil: string | null;
+  revokedAt: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProcessingBasisListRequest = {
+  purpose?: string;
+  subjectClientId?: string;
+  processorId?: string;
+  includeRevoked?: boolean;
+};
+
+export type ProcessingBasisListResponse = {
+  items: ProcessingBasisRecord[];
+};
+
+export type ProcessingBasisCreateRequest = {
+  subjectClientId?: string;
+  purpose: string;
+  processorId?: string;
+  legalBasis: LegalBasis;
+  transferBasis: TransferBasis;
+  dataRegion?: string;
+  policyVersion: string;
+  consentId?: string;
+  validUntil?: string;
+  notes?: string;
+};
+
+export type ProcessingBasisCreateResponse = ProcessingBasisRecord;
+
+export type ProcessingBasisRevokeRequest = {
+  id: string;
+};
+
+export type ProcessingBasisRevokeResponse = ProcessingBasisRecord;
 
 // SPEC-003 §4 — UYAP Portal Extension contracts (hybrid extension + helper)
 // The browser extension operates in the lawyer's authenticated UYAP session.
@@ -1602,8 +1973,8 @@ export type UyapSyncReviewResolveResponse = {
   };
 };
 
+export * from "./deadline-production-gates";
 export * from "./route-registry";
 export * from "./schemas";
 export * from "./spec-map";
-export * from "./deadline-production-gates";
 export * from "./template-activation-gates";

@@ -408,14 +408,7 @@ export const batchDocumentCommitSchema = z.object({
 
 // SPEC-012 / D18 — Kararlar (İçtihat & Mevzuat)
 
-const courtSourceEnum = z.enum([
-  "yargitay",
-  "danistay",
-  "aym",
-  "emsal",
-  "uyusmazlik",
-  "bedesten",
-]);
+const courtSourceEnum = z.enum(["yargitay", "danistay", "aym", "emsal", "uyusmazlik", "bedesten"]);
 
 export const kararlarSearchRequestSchema = z.object({
   court: courtSourceEnum,
@@ -495,7 +488,16 @@ export const aiMaskPreviewRequestSchema = z.object({
 export const templateListRequestSchema = listParamsSchema.extend({
   category: z.string().optional(),
   isActive: z.boolean().optional(),
-  status: z.enum(["draft_internal", "lawyer_review_pending", "lawyer_reviewed", "active", "deprecated", "archived"]).optional(),
+  status: z
+    .enum([
+      "draft_internal",
+      "lawyer_review_pending",
+      "lawyer_reviewed",
+      "active",
+      "deprecated",
+      "archived",
+    ])
+    .optional(),
   riskLevel: z.enum(["low", "medium", "high"]).optional(),
 });
 
@@ -550,7 +552,16 @@ export const templateUpdateRequestSchema = z.object({
   isActive: z.boolean().optional(),
   riskLevel: z.enum(["low", "medium", "high"]).optional(),
   schema: z.record(z.string(), z.unknown()).optional(),
-  status: z.enum(["draft_internal", "lawyer_review_pending", "lawyer_reviewed", "active", "deprecated", "archived"]).optional(),
+  status: z
+    .enum([
+      "draft_internal",
+      "lawyer_review_pending",
+      "lawyer_reviewed",
+      "active",
+      "deprecated",
+      "archived",
+    ])
+    .optional(),
   lawyerReviewed: z.boolean().optional(),
   reviewingLawyer: templateReviewMetadataSchema.optional(),
   reviewedAt: isoDateTimeSchema.optional(),
@@ -873,9 +884,8 @@ const retentionResourceTypeEnum = z.enum([
   "task",
   "note",
   "document",
-  "ledger_entry",
-  "audit_event",
-  "consent_record",
+  "enforcement_file",
+  "pinned_precedent",
 ]);
 
 export const retentionPolicyCreateRequestSchema = z.object({
@@ -892,5 +902,163 @@ export const retentionPolicyUpdateRequestSchema = z.object({
 });
 
 export const retentionPolicyDeleteRequestSchema = z.object({
+  id: uuidSchema,
+});
+
+// KVKK m.10 — Privacy notice schemas (launch-blocker L2)
+const noticeKindSchema = z.enum(["aydinlatma", "acik_riza"]);
+
+export const privacyNoticeGetRequestSchema = z.object({
+  kind: noticeKindSchema,
+  scope: z.string().optional(),
+});
+
+export const privacyNoticeListRequestSchema = z.object({
+  kind: noticeKindSchema.optional(),
+  scope: z.string().optional(),
+  includeInactive: z.boolean().optional(),
+});
+
+export const privacyNoticeCreateRequestSchema = z.object({
+  kind: noticeKindSchema,
+  scope: z.string().optional(),
+  title: z.string().min(1).max(500),
+  body: z.string().min(1),
+});
+
+export const privacyNoticeUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  title: z.string().min(1).max(500).optional(),
+  body: z.string().min(1).optional(),
+  isActive: z.boolean().optional(),
+});
+
+// L5 — Processor registry schemas
+const transferBasisValues = [
+  "none",
+  "not_personal_data",
+  "adequacy_decision",
+  "standard_contract_controller_to_controller",
+  "standard_contract_controller_to_processor",
+  "standard_contract_processor_to_processor",
+  "standard_contract_processor_to_controller",
+  "bcr",
+  "undertaking_board_permission",
+  "public_body_agreement_board_permission",
+  "exceptional_explicit_consent_informed_risks",
+  "exceptional_contract_with_data_subject",
+  "exceptional_contract_for_data_subject_benefit",
+  "exceptional_overriding_public_interest",
+  "exceptional_claims",
+  "exceptional_vital_interests",
+  "exceptional_public_register",
+  "other_do_not_use_without_legal_review",
+] as const;
+
+const subprocessorSchema = z.object({
+  name: z.string().min(1),
+  country: z.string().min(1),
+  role: z.string().min(1),
+  transferBasis: z.enum(transferBasisValues),
+});
+
+export const processorListRequestSchema = z.object({
+  includeInactive: z.boolean().optional(),
+});
+
+export const processorCreateRequestSchema = z.object({
+  name: z.string().min(1).max(200),
+  serviceKind: z.string().min(1),
+  role: z.string().min(1),
+  country: z.string().optional(),
+  region: z.string().optional(),
+  dpaRef: z.string().optional(),
+  transferBasis: z.enum(transferBasisValues),
+  standardContractType: z.string().optional(),
+  standardContractRef: z.string().optional(),
+  subprocessorChain: z.array(subprocessorSchema).optional(),
+});
+
+export const processorUpdateRequestSchema = z.object({
+  id: uuidSchema,
+  name: z.string().min(1).max(200).optional(),
+  serviceKind: z.string().min(1).optional(),
+  role: z.string().min(1).optional(),
+  country: z.string().optional(),
+  region: z.string().optional(),
+  dpaRef: z.string().optional(),
+  transferBasis: z.enum(transferBasisValues).optional(),
+  standardContractType: z.string().optional(),
+  standardContractRef: z.string().optional(),
+  subprocessorChain: z.array(subprocessorSchema).optional(),
+  isActive: z.boolean().optional(),
+});
+
+// KVKK consent management schemas (Mode 2 production hardening)
+const consentScopeValues = [
+  "cloud_ai_processing",
+  "cloud_ai_cross_border_transfer",
+  "cloud_ocr_processing",
+  "cloud_ocr_cross_border_transfer",
+  "cloud_storage_cross_border_transfer",
+  "special_category_processing",
+  "marketing",
+  "product_analytics_optional",
+] as const;
+
+export const consentListRequestSchema = z.object({
+  subjectClientId: uuidSchema.optional(),
+  scope: z.enum(consentScopeValues).optional(),
+  granted: z.boolean().optional(),
+  includeRevoked: z.boolean().optional(),
+});
+
+export const consentGrantRequestSchema = z.object({
+  subjectClientId: uuidSchema.optional(),
+  scope: z.enum(consentScopeValues),
+  textRef: z.string().max(500).optional(),
+});
+
+export const consentRevokeRequestSchema = z.object({
+  id: uuidSchema,
+});
+
+// KVKK processing basis management schemas (Mode 2 production hardening)
+const legalBasisValues = [
+  "explicit_consent",
+  "law_explicitly_provided",
+  "vital_interests",
+  "contract",
+  "legal_obligation",
+  "made_public_by_data_subject",
+  "establish_exercise_defense_claims",
+  "legitimate_interest",
+  "special_category_explicit_consent",
+  "special_category_legal_basis",
+  "not_personal_data",
+  "other_do_not_use_without_legal_review",
+] as const;
+
+export const processingBasisListRequestSchema = z.object({
+  purpose: z.string().optional(),
+  subjectClientId: uuidSchema.optional(),
+  processorId: uuidSchema.optional(),
+  includeRevoked: z.boolean().optional(),
+});
+
+export const processingBasisCreateRequestSchema = z.object({
+  subjectClientId: uuidSchema.optional(),
+  purpose: z.string().min(1).max(200),
+  processorId: uuidSchema.optional(),
+  legalBasis: z.enum(legalBasisValues),
+  transferBasis: z.enum(transferBasisValues),
+  dataRegion: z.string().max(100).optional(),
+  policyVersion: z.string().min(1).max(50),
+  consentId: uuidSchema.optional(),
+  validUntil: isoDateTimeSchema.optional(),
+  notes: z.string().max(2000).optional(),
+});
+
+export const processingBasisRevokeRequestSchema = z.object({
   id: uuidSchema,
 });
