@@ -1,5 +1,7 @@
 # HukukAI Critical Review Report
 
+> **⚠ STALE — Historical reference only.** This report was written on 2026-06-28 when the codebase was scaffold-only. Most gaps listed below (DB, RLS, auth, RBAC, audit, job worker, masking, eval, UYAP bridge) have since been implemented. See `docs/00-index.md` for current status and `todos.html` for the up-to-date build roadmap.
+
 **Date:** 2026-06-28  
 **Scope:** review from practicing-lawyer, systems-engineering, and senior-software-developer perspectives.  
 **Status:** architecture/specification maturity; implementation scaffold only.
