@@ -1,5 +1,5 @@
 import type { AiAskRequest, AiAskResponse } from "@hukukai/contracts";
-import { isApiFailure, requestApi } from "../api-client";
+import { isApiFailure, requestApi } from "../api-client-client";
 
 export async function askAi(request: AiAskRequest): Promise<AiAskResponse | { error: string }> {
   const result = await requestApi<AiAskResponse>("/api/ai.ask", {

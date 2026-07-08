@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { DeadlineComputeResponse } from "@hukukai/contracts";
-import { isApiFailure, type ApiFailure } from "../../../api-client";
+import { isApiFailure, type ApiFailure } from "../../../api-client-client";
 
 type LegalRule = {
   id: string;

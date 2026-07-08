@@ -7,7 +7,7 @@ import type {
   PairingTokenResponse,
 } from "@hukukai/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { requestApi } from "./api-client";
+import { requestApi } from "./api-client-client";
 
 // SPEC-003 §6 — Helper discovery via HTTP probe (browser cannot read ~/.hukukai/helper.json)
 const PORT_RANGE_START = 51900;

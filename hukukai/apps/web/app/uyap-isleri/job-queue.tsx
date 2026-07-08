@@ -1,8 +1,8 @@
 "use client";
 
 import type { JobGetResponse } from "@hukukai/contracts";
-import { StatusBadge } from "../app-shell";
-import { isApiFailure, requestApi } from "../api-client";
+import { StatusBadge } from "../ui-badges";
+import { isApiFailure, requestApi } from "../api-client-client";
 import { useCallback, useEffect, useState } from "react";
 
 type JobQueueProps = {

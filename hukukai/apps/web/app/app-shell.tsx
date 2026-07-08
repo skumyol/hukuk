@@ -1,6 +1,7 @@
 import Link from "next/link";
 import * as React from "react";
-import { hasWebSession, logoutWebSession } from "./auth-session";
+import { logoutWebSession } from "./auth-actions";
+import { hasWebSession } from "./auth-session";
 import { navItems } from "./dashboard-data";
 import { mockDataEnabled } from "./mock-mode";
 import { getUnreadNotificationCount } from "./notification-api";
@@ -108,30 +109,4 @@ async function UnreadBadge({ countPromise }: { countPromise: Promise<number> }) 
   return <>{count > 0 ? count : "·"}</>;
 }
 
-export function StatusBadge({
-  tone = "neutral",
-  children,
-}: {
-  tone?: "neutral" | "success" | "warning" | "danger" | "info";
-  children: React.ReactNode;
-}) {
-  return <span className={`badge badge--${tone}`}>{children}</span>;
-}
-
-export function DocketRail({
-  tone = "neutral",
-}: {
-  tone?: "neutral" | "success" | "warning" | "danger";
-}) {
-  return <span className={`docket-rail docket-rail--${tone}`} aria-hidden="true" />;
-}
-
-export function SourceBadge({
-  source,
-}: {
-  source: "manual" | "UYAP" | "UETS" | "AI" | "upload" | "generated";
-}) {
-  const tone =
-    source === "manual" || source === "upload" ? "neutral" : source === "AI" ? "warning" : "info";
-  return <StatusBadge tone={tone}>{source}</StatusBadge>;
-}
+export { StatusBadge, DocketRail, SourceBadge } from "./ui-badges";

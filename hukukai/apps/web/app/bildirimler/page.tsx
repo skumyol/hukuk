@@ -1,10 +1,12 @@
 import { StatusBadge } from "../app-shell";
 import {
   createCalendarTokenAction,
-  getNotificationPrefs,
-  getNotifications,
   markNotificationReadAction,
   updateNotificationPrefAction,
+} from "../notification-actions";
+import {
+  getNotificationPrefs,
+  getNotifications,
 } from "../notification-api";
 
 export const dynamic = "force-dynamic";

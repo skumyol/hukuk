@@ -2,7 +2,7 @@
 
 import type { HelperInfo } from "../helper-bridge";
 import type { HelperConnectionState } from "../helper-bridge";
-import { StatusBadge } from "../app-shell";
+import { StatusBadge } from "../ui-badges";
 
 type HelperStatusCardProps = {
   state: HelperConnectionState;

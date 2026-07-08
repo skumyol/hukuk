@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { loginWithKratosSession } from "../auth-session";
+import { loginWithKratosSession } from "../auth-actions";
 
 export const dynamic = "force-dynamic";
 
