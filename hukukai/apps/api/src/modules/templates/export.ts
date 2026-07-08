@@ -67,6 +67,10 @@ export function generateDocx(
 // --- PDF generation (via LibreOffice headless) ---
 
 export async function generatePdf(docxBuffer: Buffer): Promise<Buffer> {
+  if (process.env.HUKUKAI_EXPORT_PDF_MODE === "placeholder") {
+    return placeholderPdf();
+  }
+
   // LibreOffice headless conversion: DOCX → PDF
   // Requires libreoffice installed on the server
   const { writeFile, readFile, unlink, mkdir } = await import("node:fs/promises");
@@ -97,8 +101,7 @@ export async function generatePdf(docxBuffer: Buffer): Promise<Buffer> {
   } catch {
     // LibreOffice not available — return a placeholder PDF
     // In production, this should fail the job and alert ops
-    const placeholder = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
-    return placeholder;
+    return placeholderPdf();
   } finally {
     // Cleanup
     try {
@@ -108,6 +111,10 @@ export async function generatePdf(docxBuffer: Buffer): Promise<Buffer> {
       // Ignore cleanup errors
     }
   }
+}
+
+function placeholderPdf(): Buffer {
+  return Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
 }
 
 // --- UDF generation (UYAP Editör-compatible XML) ---

@@ -1,5 +1,16 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { generateDocx, generateUdf, processExport, type ExportJobPayload } from "./export";
+
+const originalPdfMode = process.env.HUKUKAI_EXPORT_PDF_MODE;
+
+beforeEach(() => {
+  process.env.HUKUKAI_EXPORT_PDF_MODE = "placeholder";
+});
+
+afterEach(() => {
+  if (originalPdfMode === undefined) delete process.env.HUKUKAI_EXPORT_PDF_MODE;
+  else process.env.HUKUKAI_EXPORT_PDF_MODE = originalPdfMode;
+});
 
 const sampleTemplate = {
   name: "Genel Dava Dilekçesi",

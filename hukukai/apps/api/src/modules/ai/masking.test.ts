@@ -1,5 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { confidence, confidenceWithNerCheck, hasPotentialNames, mask, maskWithNer, unmask } from "./masking";
+
+const _nerBackup = process.env.NER_PROVIDER;
+beforeEach(() => { delete process.env.NER_PROVIDER; });
+afterEach(() => { if (_nerBackup !== undefined) process.env.NER_PROVIDER = _nerBackup; });
 
 describe("masking gateway", () => {
   test("masks Turkish phone numbers", () => {
@@ -124,7 +128,7 @@ describe("confidenceWithNerCheck", () => {
   });
 
   test("lowers confidence when NER unavailable and names detected", () => {
-    // NER_PROVIDER defaults to "stub" in tests, so isNerAvailable() returns false
+    // NER_PROVIDER cleared in beforeEach, so isNerAvailable() returns false
     const result = confidenceWithNerCheck([], "Davacı Ahmet Yılmaz talep etti");
     expect(result).toBeLessThan(0.85);
   });

@@ -80,6 +80,21 @@ describe("production config validator", () => {
     expect(embedding?.status).toBe("ok");
   });
 
+  test("openrouter NER does not require OLLAMA_BASE_URL", () => {
+    process.env.NER_PROVIDER = "openrouter";
+    process.env.OPENROUTER_API_KEY = "test-key";
+    const report = validateProductionConfig();
+    const ner = report.providers.find((p) => p.provider === "NER");
+    expect(ner?.status).toBe("ok");
+  });
+
+  test("openrouter NER reports missing API key", () => {
+    process.env.NER_PROVIDER = "openrouter";
+    const report = validateProductionConfig();
+    const ner = report.providers.find((p) => p.provider === "NER");
+    expect(ner?.status).toBe("missing_key");
+  });
+
   test("logProductionConfigReport does not throw", () => {
     const report = validateProductionConfig();
     expect(() => logProductionConfigReport(report)).not.toThrow();

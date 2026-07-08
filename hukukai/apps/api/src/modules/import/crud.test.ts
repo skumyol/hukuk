@@ -7,7 +7,7 @@ import {
   validateMatterRow,
   validateTckn,
   validateVkn,
-} from "./crud";
+} from "./parser";
 
 describe("CSV import — parsing", () => {
   test("parseCsv parses simple CSV", () => {

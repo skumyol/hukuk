@@ -1,5 +1,20 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { setNerProvider } from "../providers";
+import { StubNerProvider } from "../providers/ner/stub";
 import { maskPreview } from "./masking-preview";
+
+const originalNerProvider = process.env.NER_PROVIDER;
+
+beforeEach(() => {
+  process.env.NER_PROVIDER = "stub";
+  setNerProvider(new StubNerProvider());
+});
+
+afterEach(() => {
+  if (originalNerProvider === undefined) delete process.env.NER_PROVIDER;
+  else process.env.NER_PROVIDER = originalNerProvider;
+  setNerProvider(new StubNerProvider());
+});
 
 describe("maskPreview", () => {
   test("returns public routing for messages without matterId", async () => {

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { BridgeCommand, BridgeEvent } from "@hukukai/contracts";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -6,20 +6,6 @@ import { join } from "node:path";
 import { LocalAuditLog, readLocalAuditLog, verifyLocalAuditLog } from "../audit/local-log";
 import { helperCapabilities } from "../capabilities";
 import { executeCommand } from "./index";
-
-const originalFetch = globalThis.fetch;
-
-beforeAll(() => {
-  const fetchStub = Object.assign(
-    () => Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 })),
-    { preconnect: originalFetch.preconnect },
-  );
-  globalThis.fetch = fetchStub as typeof fetch;
-});
-
-afterAll(() => {
-  globalThis.fetch = originalFetch;
-});
 
 function collectEvents() {
   const events: BridgeEvent[] = [];
@@ -42,7 +28,6 @@ describe("SPEC-003 §9 — UYAP confirmation boundary", () => {
       type: "command",
       sessionKey: "session-1",
       id: "cmd-prepare",
-      jobId: "job-1",
       name: "uyap.prepareSend",
       params: {},
     };
@@ -98,7 +83,6 @@ describe("SPEC-003 §9 — UYAP confirmation boundary", () => {
       type: "command",
       sessionKey: "session-1",
       id: "cmd-confirm",
-      jobId: "job-1",
       name: "uyap.confirmSend",
       params: {},
     };

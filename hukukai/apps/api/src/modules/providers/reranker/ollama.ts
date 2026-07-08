@@ -10,6 +10,7 @@ import type { RerankCandidate, RerankedChunk, RerankerProvider } from "../../ai/
 type OllamaRerankerOpts = {
   baseUrl?: string;
   model: string;
+  fetchImpl?: typeof fetch;
 };
 
 function sigmoid(x: number): number {
@@ -22,10 +23,12 @@ export class OllamaRerankerProvider implements RerankerProvider {
 
   private readonly baseUrl: string;
   private readonly model: string;
+  private readonly fetchImpl: typeof fetch;
 
   constructor(opts: OllamaRerankerOpts) {
     this.baseUrl = opts.baseUrl ?? "http://localhost:11434";
     this.model = opts.model;
+    this.fetchImpl = opts.fetchImpl ?? fetch;
   }
 
   async rerank(query: string, candidates: RerankCandidate[]): Promise<RerankedChunk[]> {
@@ -34,7 +37,7 @@ export class OllamaRerankerProvider implements RerankerProvider {
     try {
       const scored = await Promise.all(
         candidates.map(async (c) => {
-          const res = await fetch(`${this.baseUrl}/api/embed`, {
+          const res = await this.fetchImpl(`${this.baseUrl}/api/embed`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

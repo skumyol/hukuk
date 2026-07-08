@@ -4,17 +4,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import postgres from "postgres";
-import {
-  applyCorrection,
-  batchDocumentCommit,
-  batchDocumentImport,
-  commitUpload,
-  getDocument,
-  requestUpload,
-  reprocessDocument,
-} from "./crud";
-import { processDocument } from "./worker";
-import { LocalStorageAdapter, setStorageAdapter } from "./storage";
+
+let applyCorrection: typeof import("./crud").applyCorrection;
+let batchDocumentCommit: typeof import("./crud").batchDocumentCommit;
+let batchDocumentImport: typeof import("./crud").batchDocumentImport;
+let commitUpload: typeof import("./crud").commitUpload;
+let getDocument: typeof import("./crud").getDocument;
+let requestUpload: typeof import("./crud").requestUpload;
+let reprocessDocument: typeof import("./crud").reprocessDocument;
+let processDocument: typeof import("./worker").processDocument;
+let LocalStorageAdapter: typeof import("./storage").LocalStorageAdapter;
+let setStorageAdapter: typeof import("./storage").setStorageAdapter;
 
 const ADMIN_DB_URL =
   process.env.MIGRATION_DATABASE_URL ?? "postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai";
@@ -200,6 +200,20 @@ async function countAuditEvents(tenantId: string, action: string): Promise<numbe
 
 beforeAll(async () => {
   if (!RUN_DB_INTEGRATION) return;
+
+  const crud = await import("./crud");
+  const worker = await import("./worker");
+  const storageModule = await import("./storage");
+  applyCorrection = crud.applyCorrection;
+  batchDocumentCommit = crud.batchDocumentCommit;
+  batchDocumentImport = crud.batchDocumentImport;
+  commitUpload = crud.commitUpload;
+  getDocument = crud.getDocument;
+  requestUpload = crud.requestUpload;
+  reprocessDocument = crud.reprocessDocument;
+  processDocument = worker.processDocument;
+  LocalStorageAdapter = storageModule.LocalStorageAdapter;
+  setStorageAdapter = storageModule.setStorageAdapter;
 
   adminClient = postgres(ADMIN_DB_URL, { max: 2, prepare: false });
   setStorageAdapter(new LocalStorageAdapter({ rootDir: storageRoot }));

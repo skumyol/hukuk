@@ -14,6 +14,10 @@ import { StubLlmProvider } from "./llm/stub";
 import type { Msg } from "./llm/types";
 import { MistralOcrProvider } from "./ocr/mistral";
 import { OllamaEmbeddingProvider } from "./embedding/ollama";
+import {
+  setEmbeddingProvider as setDocumentEmbeddingProvider,
+  StubEmbeddingProvider,
+} from "../documents/embedding";
 import { OpenRouterVoiceProvider } from "./voice/openrouter";
 import { StubVoiceProvider } from "./voice/stub";
 
@@ -22,12 +26,17 @@ const ENV_VARS = [
   "VOICE_PROVIDER",
   "LLM_PROVIDER",
   "EMBEDDING_PROVIDER",
+  "OCR_MODEL",
+  "VOICE_MODEL",
+  "LLM_MODEL",
   "EMBEDDING_MODEL",
   "EMBEDDING_DIMENSION",
   "MISTRAL_API_KEY",
   "OPENROUTER_API_KEY",
   "EMBEDDING_API_KEY",
   "OLLAMA_BASE_URL",
+  "OPENROUTER_SITE_URL",
+  "OPENROUTER_SITE_TITLE",
 ];
 
 const envBackup: Record<string, string | undefined> = {};
@@ -54,6 +63,7 @@ function resetProviders() {
   setLlmProvider(null as any);
   setVoiceProvider(null as any);
   setEmbeddingProvider(null as any);
+  setDocumentEmbeddingProvider(new StubEmbeddingProvider());
 }
 
 describe("Stub LLM provider", () => {

@@ -37,7 +37,6 @@ describe("OllamaRerankerProvider", () => {
   });
 
   test("rerank scores candidates via /api/embed and sorts by sigmoid(logit)", async () => {
-    const originalFetch = globalThis.fetch;
     const callUrls: string[] = [];
     const logits = new Map<string, number>([
       ["dava süresi hesaplama", 3.0],
@@ -45,7 +44,7 @@ describe("OllamaRerankerProvider", () => {
       ["dava açma süresi ve usul", 2.0],
     ]);
 
-    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
       callUrls.push(url);
       const body = JSON.parse(init?.body as string) as { input: string; model: string };
@@ -54,28 +53,24 @@ describe("OllamaRerankerProvider", () => {
       return mockEmbedResponse(logit);
     }) as unknown as typeof globalThis.fetch;
 
-    try {
-      const provider = new OllamaRerankerProvider({ model: "test-model" });
-      const reranked = await provider.rerank("dava süresi", sampleCandidates);
+    const provider = new OllamaRerankerProvider({ model: "test-model", fetchImpl });
+    const reranked = await provider.rerank("dava süresi", sampleCandidates);
 
-      expect(reranked).toHaveLength(3);
-      // c1 has highest logit (3.0) → highest sigmoid score
-      expect(reranked[0].chunkId).toBe("c1");
-      expect(reranked[1].chunkId).toBe("c3");
-      expect(reranked[2].chunkId).toBe("c2");
+    expect(reranked).toHaveLength(3);
+    // c1 has highest logit (3.0) → highest sigmoid score
+    expect(reranked[0].chunkId).toBe("c1");
+    expect(reranked[1].chunkId).toBe("c3");
+    expect(reranked[2].chunkId).toBe("c2");
 
-      // All scores in [0,1]
-      for (const r of reranked) {
-        expect(r.rerankScore).toBeGreaterThanOrEqual(0);
-        expect(r.rerankScore).toBeLessThanOrEqual(1);
-      }
-
-      // All calls went to /api/embed
-      expect(callUrls.length).toBe(3);
-      expect(callUrls[0]).toContain("/api/embed");
-    } finally {
-      globalThis.fetch = originalFetch;
+    // All scores in [0,1]
+    for (const r of reranked) {
+      expect(r.rerankScore).toBeGreaterThanOrEqual(0);
+      expect(r.rerankScore).toBeLessThanOrEqual(1);
     }
+
+    // All calls went to /api/embed
+    expect(callUrls.length).toBe(3);
+    expect(callUrls[0]).toContain("/api/embed");
   });
 
   test("rerank returns empty for empty candidates", async () => {
@@ -85,82 +80,62 @@ describe("OllamaRerankerProvider", () => {
   });
 
   test("rerank falls back to RRF ordering when Ollama is unreachable", async () => {
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = (async () => {
+    const fetchImpl = (async () => {
       throw new Error("Connection refused");
     }) as unknown as typeof globalThis.fetch;
 
-    try {
-      const provider = new OllamaRerankerProvider({ model: "test-model" });
-      const reranked = await provider.rerank("dava süresi", sampleCandidates);
+    const provider = new OllamaRerankerProvider({ model: "test-model", fetchImpl });
+    const reranked = await provider.rerank("dava süresi", sampleCandidates);
 
-      expect(reranked).toHaveLength(3);
-      // Fallback: sorted by rrfScore descending
-      expect(reranked[0].chunkId).toBe("c1"); // rrfScore: 0.1
-      expect(reranked[1].chunkId).toBe("c3"); // rrfScore: 0.08
-      expect(reranked[2].chunkId).toBe("c2"); // rrfScore: 0.05
-      // rerankScore equals rrfScore in fallback
-      expect(reranked[0].rerankScore).toBe(0.1);
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+    expect(reranked).toHaveLength(3);
+    // Fallback: sorted by rrfScore descending
+    expect(reranked[0].chunkId).toBe("c1"); // rrfScore: 0.1
+    expect(reranked[1].chunkId).toBe("c3"); // rrfScore: 0.08
+    expect(reranked[2].chunkId).toBe("c2"); // rrfScore: 0.05
+    // rerankScore equals rrfScore in fallback
+    expect(reranked[0].rerankScore).toBe(0.1);
   });
 
   test("rerank falls back to RRF ordering when Ollama returns error", async () => {
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = (async () => mockFetchError()) as unknown as typeof globalThis.fetch;
+    const fetchImpl = (async () => mockFetchError()) as unknown as typeof globalThis.fetch;
 
-    try {
-      const provider = new OllamaRerankerProvider({ model: "test-model" });
-      const reranked = await provider.rerank("dava süresi", sampleCandidates);
+    const provider = new OllamaRerankerProvider({ model: "test-model", fetchImpl });
+    const reranked = await provider.rerank("dava süresi", sampleCandidates);
 
-      expect(reranked).toHaveLength(3);
-      // Fallback: sorted by rrfScore descending
-      expect(reranked[0].chunkId).toBe("c1");
-      expect(reranked[0].rerankScore).toBe(0.1);
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+    expect(reranked).toHaveLength(3);
+    // Fallback: sorted by rrfScore descending
+    expect(reranked[0].chunkId).toBe("c1");
+    expect(reranked[0].rerankScore).toBe(0.1);
   });
 
   test("sigmoid normalization maps logits correctly", async () => {
-    const originalFetch = globalThis.fetch;
     // logit of 0 → sigmoid(0) = 0.5
-    globalThis.fetch = (async () => mockEmbedResponse(0)) as unknown as typeof globalThis.fetch;
+    const fetchImpl = (async () => mockEmbedResponse(0)) as unknown as typeof globalThis.fetch;
 
-    try {
-      const provider = new OllamaRerankerProvider({ model: "test-model" });
-      const reranked = await provider.rerank("test", [
-        { chunkId: "c1", documentId: "d1", page: 1, text: "test text", source: "tenant", rrfScore: 0.1 },
-      ]);
+    const provider = new OllamaRerankerProvider({ model: "test-model", fetchImpl });
+    const reranked = await provider.rerank("test", [
+      { chunkId: "c1", documentId: "d1", page: 1, text: "test text", source: "tenant", rrfScore: 0.1 },
+    ]);
 
-      expect(reranked[0].rerankScore).toBeCloseTo(0.5, 5);
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+    expect(reranked[0].rerankScore).toBeCloseTo(0.5, 5);
   });
 
   test("query and text are concatenated with newline in embed input", async () => {
-    const originalFetch = globalThis.fetch;
     let capturedBody: string | null = null;
 
-    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    const fetchImpl = (async (_input: string | URL | Request, init?: RequestInit) => {
       capturedBody = init?.body as string;
       return mockEmbedResponse(1.0);
     }) as unknown as typeof globalThis.fetch;
 
-    try {
-      const provider = new OllamaRerankerProvider({ model: "test-model" });
-      await provider.rerank("my query", [
-        { chunkId: "c1", documentId: "d1", page: 1, text: "my document text", source: "tenant", rrfScore: 0.1 },
-      ]);
+    const provider = new OllamaRerankerProvider({ model: "test-model", fetchImpl });
+    await provider.rerank("my query", [
+      { chunkId: "c1", documentId: "d1", page: 1, text: "my document text", source: "tenant", rrfScore: 0.1 },
+    ]);
 
-      expect(capturedBody).not.toBeNull();
-      const parsed = JSON.parse(capturedBody!);
-      expect(parsed.input).toBe("my query\nmy document text");
-      expect(parsed.model).toBe("test-model");
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+    expect(capturedBody).not.toBeNull();
+    const parsed = JSON.parse(capturedBody!);
+    expect(parsed.input).toBe("my query\nmy document text");
+    expect(parsed.model).toBe("test-model");
   });
 });

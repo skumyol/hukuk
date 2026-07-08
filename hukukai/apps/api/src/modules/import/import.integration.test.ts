@@ -1,9 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import postgres from "postgres";
-import { commitImport, parseCsv, previewImport, processImportJob, validateImportRow } from "./crud";
-
-const TEST_DB_URL =
-  process.env.DATABASE_URL ?? "postgres://hukukai_app:hukukai_dev_pw@localhost:5432/hukukai";
+import { parseCsv, validateImportRow } from "./parser";
 
 const ADMIN_DB_URL =
   process.env.MIGRATION_DATABASE_URL ?? "postgres://hukukai:hukukai_dev_pw@localhost:5432/hukukai";
@@ -19,6 +16,9 @@ const RUN_ID = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const actorA = { tenantId: TENANT_A, userId: USER_A };
 
 let adminClient: ReturnType<typeof postgres>;
+let commitImport: typeof import("./crud").commitImport;
+let previewImport: typeof import("./crud").previewImport;
+let processImportJob: typeof import("./crud").processImportJob;
 
 async function cleanupTestData(): Promise<void> {
   await adminClient`DELETE FROM audit_event WHERE tenant_id IN (${TENANT_A}, ${TENANT_B})`;
@@ -40,6 +40,11 @@ async function cleanupTestData(): Promise<void> {
 
 beforeAll(async () => {
   if (!RUN_DB_INTEGRATION) return;
+
+  const crud = await import("./crud");
+  commitImport = crud.commitImport;
+  previewImport = crud.previewImport;
+  processImportJob = crud.processImportJob;
 
   adminClient = postgres(ADMIN_DB_URL, { max: 2, prepare: false });
   await cleanupTestData();
