@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { AiAskResponse } from "@hukukai/contracts";
 
 type ChatMessage = {
+  id: string;
   role: "user" | "assistant";
   content: string;
   citations?: AiAskResponse["citations"];
@@ -23,11 +24,14 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
     e.preventDefault();
     if (!input.trim() || loading) return;
 
-    const userMsg: ChatMessage = { role: "user", content: input.trim() };
+    const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: input.trim() };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setLoading(true);
     setStreamingText("");
+
+    abortRef.current?.abort();
+    abortRef.current = new AbortController();
 
     try {
       const res = await fetch("/api/ai.ask.stream", {
@@ -38,12 +42,13 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
           mode: "qa",
           message: userMsg.content,
         }),
+        signal: abortRef.current.signal,
       });
 
       if (!res.ok) {
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", content: "API hatası. Lütfen tekrar deneyin.", notice: "error" },
+          { role: "assistant", id: crypto.randomUUID(), content: "API hatası. Lütfen tekrar deneyin.", notice: "error" },
         ]);
         return;
       }
@@ -79,7 +84,7 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
             } else if (delta.type === "error") {
               setMessages((prev) => [
                 ...prev,
-                { role: "assistant", content: delta.message, notice: "error" },
+                { role: "assistant", id: crypto.randomUUID(), content: delta.message, notice: "error" },
               ]);
               setStreamingText("");
               return;
@@ -95,16 +100,18 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
           ...prev,
           {
             role: "assistant",
+            id: crypto.randomUUID(),
             content: fullText,
             confidence: doneData?.confidence,
             verification: doneData?.status,
           },
         ]);
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "Bağlantı hatası.", notice: "error" },
+        { role: "assistant", id: crypto.randomUUID(), content: "Bağlantı hatası.", notice: "error" },
       ]);
     } finally {
       setLoading(false);
@@ -121,8 +128,8 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
             <p className="ai-chat-hint">Örn: &quot;Bu davada hangi belgeler eksik?&quot;</p>
           </div>
         )}
-        {messages.map((msg, i) => (
-          <div key={i} className={`ai-chat-msg ai-chat-msg-${msg.role}`}>
+        {messages.map((msg) => (
+          <div key={msg.id} className={`ai-chat-msg ai-chat-msg-${msg.role}`}>
             <div className="ai-chat-msg-content">{msg.content}</div>
             {msg.confidence !== undefined && (
               <div className="ai-chat-meta">
@@ -158,27 +165,6 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
         </button>
       </form>
 
-      <style>{`
-        .ai-chat-container { display: flex; flex-direction: column; gap: 1rem; height: 100%; }
-        .ai-chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; min-height: 300px; }
-        .ai-chat-empty { text-align: center; padding: 2rem; color: var(--muted, #6b7280); }
-        .ai-chat-hint { font-size: 0.875rem; margin-top: 0.5rem; }
-        .ai-chat-msg { padding: 0.75rem 1rem; border-radius: 0.5rem; max-width: 85%; }
-        .ai-chat-msg-user { background: var(--accent, #3b82f6); color: white; align-self: flex-end; }
-        .ai-chat-msg-assistant { background: var(--surface-2, #f3f4f6); align-self: flex-start; }
-        .ai-chat-msg-content { white-space: pre-wrap; word-break: break-word; }
-        .ai-chat-meta { display: flex; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.75rem; }
-        .ai-chat-badge { padding: 0.125rem 0.5rem; border-radius: 0.25rem; font-weight: 500; }
-        .ai-chat-badge-answered { background: #d1fae5; color: #065f46; }
-        .ai-chat-badge-rejected { background: #fee2e2; color: #991b1b; }
-        .ai-chat-badge-warning { background: #fef3c7; color: #92400e; }
-        .ai-chat-confidence { color: var(--muted, #6b7280); }
-        .ai-chat-typing { font-size: 0.75rem; color: var(--muted, #6b7280); margin-top: 0.25rem; }
-        .ai-chat-input-form { display: flex; gap: 0.5rem; }
-        .ai-chat-input { flex: 1; padding: 0.625rem 0.875rem; border: 1px solid var(--border, #e5e7eb); border-radius: 0.5rem; font-size: 0.875rem; }
-        .ai-chat-send { padding: 0.625rem 1.25rem; background: var(--accent, #3b82f6); color: white; border: none; border-radius: 0.5rem; cursor: pointer; font-weight: 500; }
-        .ai-chat-send:disabled { opacity: 0.5; cursor: not-allowed; }
-      `}</style>
     </div>
   );
 }

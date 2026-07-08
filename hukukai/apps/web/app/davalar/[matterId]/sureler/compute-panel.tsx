@@ -66,7 +66,7 @@ export function DeadlineComputePanel({
   const [selectedTriggerDate, setSelectedTriggerDate] = useState("");
 
   return (
-    <div className="live-form" style={{ borderTop: "2px solid var(--border, #e0e0e0)", paddingTop: "1rem" }}>
+    <div className="live-form" style={{ borderTop: "2px solid var(--color-border)", paddingTop: "1rem" }}>
       <div>
         <h3>Süre hesapla</h3>
         <p>SPEC-013 deterministik süre motoru — kural seç, tetik tarihi gir, vadeyi gör.</p>
@@ -132,37 +132,22 @@ export function DeadlineComputePanel({
       </form>
 
       {error ? (
-        <div style={{ color: "var(--danger, #c00)", fontSize: "0.875rem" }}>{error}</div>
+        <div className="compute-error">{error}</div>
       ) : null}
 
       {result ? (
-        <div
-          style={{
-            background: "var(--surface-2, #f5f5f5)",
-            borderRadius: "0.5rem",
-            padding: "1rem",
-            marginTop: "0.5rem",
-          }}
-        >
-          <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "0.5rem" }}>
-            <strong style={{ fontSize: "1.125rem" }}>
+        <div className="compute-result">
+          <div className="compute-result-header">
+            <strong className="compute-vade">
               Vade: {new Date(result.dueDate).toLocaleDateString("tr-TR")}
             </strong>
             {result.requiresLawyerReview ? (
-              <span
-                style={{
-                  background: "#fff3cd",
-                  color: "#856404",
-                  padding: "0.125rem 0.5rem",
-                  borderRadius: "0.25rem",
-                  fontSize: "0.75rem",
-                }}
-              >
+              <span className="compute-lawyer-badge">
                 lawyer_draft — avukat onayı gerekli
               </span>
             ) : null}
           </div>
-          <div style={{ fontSize: "0.8125rem", color: "var(--text-2, #666)", marginBottom: "0.5rem" }}>
+          <div className="compute-basis">
             Dayanak: {result.basis}
           </div>
 
@@ -171,9 +156,9 @@ export function DeadlineComputePanel({
               <summary style={{ cursor: "pointer", fontSize: "0.875rem" }}>
                 Hesaplama adımları ({result.steps.length})
               </summary>
-              <ol style={{ fontSize: "0.8125rem", color: "var(--text-2, #555)", paddingLeft: "1.5rem" }}>
+              <ol className="compute-steps">
                 {result.steps.map((step, i) => (
-                  <li key={i} style={{ marginBottom: "0.25rem" }}>
+                  <li key={i}>
                     {step}
                   </li>
                 ))}
@@ -182,18 +167,11 @@ export function DeadlineComputePanel({
           ) : null}
 
           {result.warnings.length > 0 ? (
-            <div style={{ marginTop: "0.5rem" }}>
+            <div className="compute-warnings">
               {result.warnings.map((w, i) => (
                 <div
                   key={i}
-                  style={{
-                    fontSize: "0.8125rem",
-                    color: "#856404",
-                    background: "#fff3cd",
-                    padding: "0.25rem 0.5rem",
-                    borderRadius: "0.25rem",
-                    marginBottom: "0.25rem",
-                  }}
+                  className="compute-warning"
                 >
                   ⚠ {w}
                 </div>
@@ -201,13 +179,13 @@ export function DeadlineComputePanel({
             </div>
           ) : null}
 
-          <div style={{ marginTop: "0.75rem", display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <div className="compute-persist-row">
             <input
               type="text"
               placeholder="Süre etiketi (örn. İstinaf başvuru süresi)"
               value={labelRef}
               onChange={(e) => setLabel(e.target.value)}
-              style={{ flex: 1, padding: "0.375rem 0.5rem", fontSize: "0.875rem" }}
+              className="compute-persist-input"
             />
             <button
               type="button"
@@ -218,7 +196,7 @@ export function DeadlineComputePanel({
               Süre olarak kaydet
             </button>
           </div>
-          <p style={{ fontSize: "0.75rem", color: "var(--text-2, #888)", marginTop: "0.25rem" }}>
+          <p className="compute-persist-hint">
             Kaydedilen süre <code>needs_review</code> ve <code>ai_suggested</code> olarak işaretlenir.
           </p>
         </div>

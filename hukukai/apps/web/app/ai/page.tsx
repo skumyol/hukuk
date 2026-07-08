@@ -8,7 +8,7 @@ export default function AiPage() {
   if (!mockDataEnabled) {
     return (
       <AppShell activeRoute="/ai">
-        <main className="page-frame">
+        <main className="page-frame" aria-label="AI Çalışma Alanı">
           <section className="page-heading">
             <div>
               <h1>AI Çalışma Alanı</h1>
@@ -24,7 +24,7 @@ export default function AiPage() {
 
   return (
     <AppShell activeRoute="/ai">
-      <main className="page-frame">
+      <main className="page-frame" aria-label="AI Çalışma Alanı">
         <section className="page-heading">
           <div>
             <h1>AI Çalışma Alanı</h1>

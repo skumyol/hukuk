@@ -17,7 +17,7 @@ export default async function RaporlarPage() {
 
   return (
     <AppShell activeRoute="/raporlar">
-      <main className="page-frame">
+      <main className="page-frame" aria-label="Raporlar">
         <section className="page-heading">
           <div>
             <h1>Raporlar</h1>

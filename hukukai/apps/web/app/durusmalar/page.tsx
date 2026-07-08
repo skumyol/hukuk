@@ -9,7 +9,7 @@ export default async function DurusmalarPage() {
 
   return (
     <AppShell activeRoute="/durusmalar">
-      <main className="page-frame">
+      <main className="page-frame" aria-label="Duruşmalar">
         <section className="page-heading">
           <div>
             <h1>Duruşmalar</h1>

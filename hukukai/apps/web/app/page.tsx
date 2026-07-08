@@ -153,7 +153,7 @@ export default async function DashboardPage() {
 
   return (
     <AppShell activeRoute="/">
-      <main className="page-frame">
+      <main className="page-frame" aria-label="Operasyon Paneli">
         <section className="page-heading">
           <div>
             <h1>Operasyon Paneli</h1>

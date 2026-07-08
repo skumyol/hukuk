@@ -8,7 +8,6 @@ export const tokens = {
     primary: "#12324A",
     primaryHover: "#0C2438",
     docket: "#7C2633",
-    manilaTab: "#D9C9A5",
     focus: "#2A6F97",
     danger: "#A61B1B",
     warning: "#A15C07",

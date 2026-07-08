@@ -11,10 +11,10 @@ export function Button({ variant = "primary", children, style, ...props }: Butto
     <button
       {...props}
       style={{
-        border: primary ? "1px solid #183B56" : "1px solid #C8C7C1",
-        background: primary ? "#183B56" : "#FFFFFF",
+        border: primary ? "1px solid #12324A" : "1px solid #DFDED8",
+        background: primary ? "#12324A" : "#FFFFFF",
         color: primary ? "#FFFFFF" : "#191A1F",
-        borderRadius: 6,
+        borderRadius: 8,
         padding: "9px 14px",
         cursor: "pointer",
         ...style,

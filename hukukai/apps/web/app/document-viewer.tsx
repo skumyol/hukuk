@@ -6,8 +6,11 @@ import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 import type { CitationSpanItem } from "@hukukai/contracts";
 
-// Configure PDF.js worker — use CDN matching installed pdfjs-dist version
-pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+// Configure PDF.js worker — served from same origin to avoid CDN dependency.
+// IMPORTANT: when upgrading pdfjs-dist, re-copy the matching worker from
+// node_modules/pdfjs-dist/build/pdf.worker.min.mjs to public/pdf-worker/
+// A version mismatch will cause silent rendering failures.
+pdfjs.GlobalWorkerOptions.workerSrc = `/pdf-worker/pdf.worker.min.mjs`;
 
 type DocumentViewerProps = {
   documentId: string;
@@ -52,14 +55,18 @@ export function DocumentViewer({
     [numPages],
   );
 
+  const searchPattern = useMemo(() => {
+    if (!searchText) return null;
+    const escaped = searchText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(${escaped})`, "gi");
+  }, [searchText]);
+
   const textRenderer = useCallback(
     (textItem: { str: string }) => {
-      if (!searchText) return textItem.str;
-      const escaped = searchText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const pattern = new RegExp(`(${escaped})`, "gi");
-      return textItem.str.replace(pattern, "<mark>$1</mark>");
+      if (!searchPattern) return textItem.str;
+      return textItem.str.replace(searchPattern, "<mark>$1</mark>");
     },
-    [searchText],
+    [searchPattern],
   );
 
   const file = useMemo(() => (fileUrl ? { url: fileUrl } : null), [fileUrl]);

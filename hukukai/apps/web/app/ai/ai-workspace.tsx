@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { AiAskResponse, AiMode } from "@hukukai/contracts";
 import { askAi } from "./ai-api";
+import { StatusBadge } from "../ui-badges";
 
 const MODES: { value: AiMode; label: string; description: string }[] = [
   { value: "qa", label: "Soru-cevap", description: "Belgelerden kaynaklı cevap" },
@@ -44,12 +45,13 @@ export function AiWorkspace() {
 
   return (
     <div className="ai-workspace">
-      <div className="mode-switch mode-switch--vertical" role="tablist" aria-label="AI modları">
+      <div className="mode-switch mode-switch--vertical" role="group" aria-label="AI modları">
         {MODES.map((m) => (
           <button
             key={m.value}
             className="mode-button"
             data-active={mode === m.value || undefined}
+            aria-pressed={mode === m.value || undefined}
             onClick={() => setMode(m.value)}
             type="button"
           >
@@ -107,7 +109,7 @@ function AiResult({ result }: { result: AiAskResponse }) {
   if (result.status === "rejected") {
     return (
       <article className="ai-answer ai-answer--refusal">
-        <span className="status-badge status-badge--danger">reddedildi</span>
+        <StatusBadge tone="danger">reddedildi</StatusBadge>
         <h3>Yanıt reddedildi</h3>
         {result.notice && <p>{result.notice}</p>}
         <p className="ai-meta">
@@ -120,11 +122,11 @@ function AiResult({ result }: { result: AiAskResponse }) {
 
   return (
     <article className="ai-answer">
-      <span
-        className={`status-badge status-badge--${result.verification === "verified" ? "success" : "warning"}`}
+      <StatusBadge
+        tone={result.verification === "verified" ? "success" : "warning"}
       >
         {result.verification === "verified" ? "doğrulandı" : "uyarı"}
-      </span>
+      </StatusBadge>
 
       {result.answer && (
         <div className="ai-answer-text">
@@ -154,11 +156,11 @@ function AiResult({ result }: { result: AiAskResponse }) {
           <ul className="claim-list">
             {result.claims.map((claim, i) => (
               <li key={i} className={`claim-item claim-item--${claim.verification}`}>
-                <span
-                  className={`status-badge status-badge--${claim.verification === "verified" ? "success" : claim.verification === "warning" ? "warning" : "danger"}`}
+                <StatusBadge
+                  tone={claim.verification === "verified" ? "success" : claim.verification === "warning" ? "warning" : "danger"}
                 >
                   {claim.verification}
-                </span>
+                </StatusBadge>
                 <span>{claim.claimText}</span>
                 {claim.reason && <span className="claim-reason">{claim.reason}</span>}
               </li>

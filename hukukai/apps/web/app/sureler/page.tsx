@@ -9,7 +9,7 @@ export default async function SurelerPage() {
 
   return (
     <AppShell activeRoute="/sureler">
-      <main className="page-frame">
+      <main className="page-frame" aria-label="Süreler">
         <section className="page-heading">
           <div>
             <h1>Süreler</h1>

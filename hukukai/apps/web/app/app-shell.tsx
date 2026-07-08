@@ -18,6 +18,7 @@ export function AppShell({
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="sr-only-focusable">İçeriğe geç</a>
       <aside className="side-nav" aria-label="Ana navigasyon">
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true">
@@ -57,7 +58,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className="workspace">
+      <div className="workspace" id="main-content">
         <header className="top-bar">
           <div className="tenant-block">
             <span>Büro</span>

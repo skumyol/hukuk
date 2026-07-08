@@ -29,7 +29,7 @@ export function MatterWorkspace({
 }) {
   return (
     <AppShell activeRoute="/davalar">
-      <main className="page-frame page-frame--wide">
+      <main className="page-frame page-frame--wide" aria-label="Dava çalışma alanı">
         {screen.state === "permission_denied" ? (
           <section className="empty-panel empty-panel--danger">
             <h2>Oturum veya yetki gerekli</h2>

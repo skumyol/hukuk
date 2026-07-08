@@ -8,7 +8,7 @@ export default function VeriIsleyenlerPage() {
 
   return (
     <AppShell activeRoute="/ayarlar">
-      <main className="page-frame">
+      <main className="page-frame" aria-label="Veri İşleyenler">
         <section className="page-heading">
           <div>
             <h1>Veri İşleyenler</h1>

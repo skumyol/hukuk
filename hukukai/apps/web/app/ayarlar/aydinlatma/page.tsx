@@ -9,7 +9,7 @@ export default function AydinlatmaPage() {
 
   return (
     <AppShell activeRoute="/ayarlar">
-      <main className="page-frame">
+      <main className="page-frame" aria-label="Aydınlatma Metni">
         <section className="page-heading">
           <div>
             <h1>Aydınlatma Metni</h1>

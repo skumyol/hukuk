@@ -14,7 +14,7 @@ export default async function DavalarPage() {
 
   return (
     <AppShell activeRoute="/davalar">
-      <main className="page-frame">
+      <main className="page-frame" aria-label="Davalar">
         <section className="page-heading">
           <div>
             <h1>Davalar</h1>

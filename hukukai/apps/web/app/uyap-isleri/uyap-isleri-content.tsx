@@ -20,7 +20,7 @@ export function UyapIsleriContent() {
   }, []);
 
   return (
-    <main className="page-frame">
+    <main className="page-frame" aria-label="UYAP İşleri">
       <section className="page-heading">
         <div>
           <h1>UYAP İşleri</h1>

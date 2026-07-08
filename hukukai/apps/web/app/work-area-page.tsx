@@ -29,7 +29,7 @@ export function WorkAreaPage({ route }: { route: ScaffoldRoute }) {
   if (!mockDataEnabled) {
     return (
       <AppShell activeRoute={route}>
-        <main className="page-frame">
+        <main className="page-frame" aria-label={screen.title}>
           <section className="page-heading">
             <div>
               <h1>{screen.title}</h1>
@@ -45,7 +45,7 @@ export function WorkAreaPage({ route }: { route: ScaffoldRoute }) {
 
   return (
     <AppShell activeRoute={route}>
-      <main className="page-frame">
+      <main className="page-frame" aria-label={screen.title}>
         <section className="page-heading">
           <div>
             <h1>{screen.title}</h1>
@@ -162,11 +162,12 @@ function DeadlinesSurface({ title }: { title: string }) {
   return (
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
-      <div className="mode-switch" role="tablist" aria-label="Süre görünümü">
+      <div className="mode-switch" role="group" aria-label="Süre görünümü">
         {["Tablo", "Takvim", "Risk grupları"].map((mode, index) => (
           <button
             className="mode-button"
             data-active={index === 0 || undefined}
+            aria-pressed={index === 0 || undefined}
             key={mode}
             type="button"
           >
@@ -191,11 +192,12 @@ function HearingsSurface({ title }: { title: string }) {
   return (
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
-      <div className="mode-switch" role="tablist" aria-label="Duruşma görünümü">
+      <div className="mode-switch" role="group" aria-label="Duruşma görünümü">
         {["Bugün", "Hafta", "Takvim", "Tablo"].map((mode, index) => (
           <button
             className="mode-button"
             data-active={index === 0 || undefined}
+            aria-pressed={index === 0 || undefined}
             key={mode}
             type="button"
           >
@@ -312,12 +314,13 @@ function AiSurface({ title }: { title: string }) {
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
       <div className="ai-workspace">
-        <div className="mode-switch mode-switch--vertical" role="tablist" aria-label="AI modları">
+        <div className="mode-switch mode-switch--vertical" role="group" aria-label="AI modları">
           {["Soru-cevap", "Eksik belge", "Dilekçe taslağı", "İçtihat/mevzuat"].map(
             (mode, index) => (
               <button
                 className="mode-button"
                 data-active={index === 0 || undefined}
+                aria-pressed={index === 0 || undefined}
                 key={mode}
                 type="button"
               >
