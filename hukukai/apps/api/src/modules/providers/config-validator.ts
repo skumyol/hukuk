@@ -24,6 +24,7 @@ type ProviderCheck = {
   apiKeyNotRequiredFor?: string[];
   requiresUrl?: boolean;
   urlEnvVar?: string;
+  urlNotRequiredFor?: string[];
   critical: boolean;
 };
 
@@ -62,8 +63,12 @@ const PROVIDER_CHECKS: ProviderCheck[] = [
   {
     name: "NER",
     envVar: "NER_PROVIDER",
+    requiresApiKey: true,
+    apiKeyEnvVar: "OPENROUTER_API_KEY",
+    apiKeyNotRequiredFor: ["ollama"],
     requiresUrl: true,
     urlEnvVar: "OLLAMA_BASE_URL",
+    urlNotRequiredFor: ["openrouter"],
     critical: true,
   },
   {
@@ -122,18 +127,21 @@ export function validateProductionConfig(): ProductionReadinessReport {
         }
       }
       if (check.requiresUrl && check.urlEnvVar) {
-        const url = process.env[check.urlEnvVar];
-        if (!url) {
-          status.status = status.status === "ok" ? "missing_url" : status.status;
-          status.detail = `${check.urlEnvVar} not set`;
-          if (check.critical && forceMode2) {
-            blockingIssues.push(
-              `${check.name} provider=${kind} but ${check.urlEnvVar} is not set`,
-            );
-          } else {
-            warnings.push(
-              `${check.name} provider=${kind} but ${check.urlEnvVar} is not set — using default`,
-            );
+        const skipUrl = check.urlNotRequiredFor?.includes(kind);
+        if (!skipUrl) {
+          const url = process.env[check.urlEnvVar];
+          if (!url) {
+            status.status = status.status === "ok" ? "missing_url" : status.status;
+            status.detail = `${check.urlEnvVar} not set`;
+            if (check.critical && forceMode2) {
+              blockingIssues.push(
+                `${check.name} provider=${kind} but ${check.urlEnvVar} is not set`,
+              );
+            } else {
+              warnings.push(
+                `${check.name} provider=${kind} but ${check.urlEnvVar} is not set — using default`,
+              );
+            }
           }
         }
       }

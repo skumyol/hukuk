@@ -7,13 +7,13 @@
 //   OPENROUTER_API_KEY=
 //   OCR_MODEL=mistral-ocr-latest
 //   VOICE_MODEL=mistralai/voxtral-small-24b-2507
-//   LLM_MODEL=deepseek/deepseek-v4-flash
+//   LLM_MODEL=meta-llama/llama-3.1-8b-instruct
 //   EMBEDDING_PROVIDER=stub|openai|ollama (default: stub)
 //   EMBEDDING_API_KEY=
 //   EMBEDDING_MODEL=text-embedding-3-small
 //   EMBEDDING_DIMENSION=1536
-//   NER_PROVIDER=stub|ollama          (default: stub)
-//   NER_MODEL=llama3.1:8b
+//   NER_PROVIDER=stub|ollama|openrouter  (default: stub)
+//   NER_MODEL=llama3.1:8b (ollama) or meta-llama/llama-3.1-8b-instruct (openrouter)
 //   OLLAMA_BASE_URL=http://localhost:11434
 //   OPENROUTER_SITE_URL=http://localhost:3000
 //   OPENROUTER_SITE_TITLE=HukukAI
@@ -23,6 +23,7 @@ import { type OcrProvider, StubOcrProvider, TesseractOcrProvider } from "../docu
 import { OllamaEmbeddingProvider } from "./embedding/ollama";
 import { OpenAIEmbeddingProvider } from "./embedding/openai";
 import { OllamaNerProvider } from "./ner/ollama";
+import { OpenRouterNerProvider } from "./ner/openrouter";
 import { StubNerProvider } from "./ner/stub";
 import type { NerProvider } from "./ner/types";
 import { OpenRouterLlmProvider } from "./llm/openrouter";
@@ -219,6 +220,19 @@ export function getNerProvider(): NerProvider {
   const ollamaBaseUrl = process.env.OLLAMA_BASE_URL ?? "http://localhost:11434";
 
   switch (kind) {
+    case "openrouter": {
+      const apiKey = process.env.OPENROUTER_API_KEY;
+      const siteUrl = process.env.OPENROUTER_SITE_URL;
+      const siteTitle = process.env.OPENROUTER_SITE_TITLE;
+      if (apiKey) {
+        nerProvider = new OpenRouterNerProvider({ apiKey, model, siteUrl, siteTitle });
+        console.info(`[providers] NER: OpenRouter (${model})`);
+      } else {
+        console.warn("[providers] NER_PROVIDER=openrouter but OPENROUTER_API_KEY not set, falling back to stub");
+        nerProvider = new StubNerProvider();
+      }
+      break;
+    }
     case "ollama":
       nerProvider = new OllamaNerProvider({ baseUrl: ollamaBaseUrl, model });
       console.info(

@@ -24,7 +24,8 @@ There is **no public developer API for the UYAP *Avukat* Portal.** Two official 
 | **flathub `tr.gov.uyap.Editor`** | Official UYAP Editör packaged (Flatpak) | Reference for UDF fidelity / round-trip testing | official tool |
 | **DeepSeek-OCR** (open weights) | VLM OCR | OCR adapter, self-hostable for private docs (SPEC-005 §4a) | open weights (check terms) |
 | **Mistral AI** (API) | LLM + OCR + Voxtral speech-to-text | **Implemented:** OCR via Mistral Document AI (EU-hosted, `@mistralai/mistralai` SDK), Voxtral voice model via OpenRouter | check terms |
-| **OpenRouter** (API) | OpenAI-compatible gateway to multiple LLM/voice model families | **Implemented:** LLM (DeepSeek and others) and voice (Voxtral) via `openai` SDK with `baseURL=https://openrouter.ai/api/v1` | check terms |
+| **OpenRouter** (API) | OpenAI-compatible gateway to multiple LLM/voice model families | **Implemented:** LLM, voice (Voxtral), and NER (llama-3.1) via `openai` SDK with `baseURL=https://openrouter.ai/api/v1` | check terms |
+| **Ollama** (local) | Local LLM runtime — run models on-prem, no data leaves machine | **Implemented:** embedding (`qwen3-embedding:0.6b`), NER (`llama3.1:8b`), reranker (`bge-reranker-v2-m3`) — fully local, KVKK-safe | MIT |
 | **OpenAI Whisper** (open) | Speech-to-text | Audio transcription, self-host for KVKK (SPEC-015) | MIT |
 | **Ory Kratos** | Self-hosted identity | Auth (SPEC-006) | Apache-2.0 |
 | **pgvector**, **Vercel AI SDK**, **Graphile Worker** | vector search, AI orchestration, job queue | SPEC-001/004/008 | OSI |
