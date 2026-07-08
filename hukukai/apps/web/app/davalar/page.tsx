@@ -21,9 +21,19 @@ export default async function DavalarPage() {
             <p>Canlı API ile müvekkil ve dava kayıtlarını aç, listele ve takip et.</p>
           </div>
           <StatusBadge
-            tone={screen.state === "ready" || screen.state === "empty" ? "success" : "warning"}
+            tone={
+              screen.state === "ready" || screen.state === "empty"
+                ? "success"
+                : screen.state === "permission_denied"
+                  ? "warning"
+                  : "danger"
+            }
           >
-            API bağlı
+            {screen.state === "ready" || screen.state === "empty"
+              ? "API bağlı"
+              : screen.state === "permission_denied"
+                ? "Oturum gerekli"
+                : "API yanıt vermiyor"}
           </StatusBadge>
         </section>
 

@@ -16,9 +16,19 @@ export default async function DurusmalarPage() {
             <p>Canlı API ile duruşma takvimini dava bağlamında yönet.</p>
           </div>
           <StatusBadge
-            tone={screen.state === "ready" || screen.state === "empty" ? "success" : "warning"}
+            tone={
+              screen.state === "ready" || screen.state === "empty"
+                ? "success"
+                : screen.state === "permission_denied"
+                  ? "warning"
+                  : "danger"
+            }
           >
-            API bağlı
+            {screen.state === "ready" || screen.state === "empty"
+              ? "API bağlı"
+              : screen.state === "permission_denied"
+                ? "Oturum gerekli"
+                : "API yanıt vermiyor"}
           </StatusBadge>
         </section>
         <HearingState screen={screen} />
