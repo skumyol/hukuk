@@ -1,4 +1,4 @@
-import { StatusBadge } from "../app-shell";
+import { AppShell, StatusBadge } from "../app-shell";
 import {
   createCalendarTokenAction,
   markNotificationReadAction,
@@ -34,7 +34,8 @@ export default async function NotificationsPage() {
   ]);
 
   return (
-    <section className="page-frame page-frame--wide">
+    <AppShell activeRoute="/bildirimler">
+      <section className="page-frame page-frame--wide">
       <div className="page-heading">
         <div>
           <h1>Bildirimler</h1>
@@ -175,6 +176,7 @@ export default async function NotificationsPage() {
           </div>
         </div>
       </div>
-    </section>
+      </section>
+    </AppShell>
   );
 }
