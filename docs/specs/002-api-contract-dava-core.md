@@ -20,19 +20,19 @@ Defines the typed RPC surface the web app calls for dava-core: clients, matters,
 - **Auth:** every call (except `health.*`) requires a valid JWT (D8) in `Authorization: Bearer`. The server derives `tenant_id`, `user_id`, `roles` from claims and sets `app.current_tenant` for the request transaction (SPEC-001 §5). Clients never pass `tenant_id` — it is always taken from the token.
 - **Success envelope:** `{ "ok": true, "data": <result> }`.
 - **Error envelope:** `{ "ok": false, "error": { "code": <ErrorCode>, "message": <string>, "details"?: <object> } }`.
-- **Idempotency:** mutating methods accept an optional `Idempotency-Key` header; the server dedupes retries within 24h. _(Note: idempotency-key deduplication is specified but not yet implemented; tracked as a future enhancement.)_
+- **Idempotency:** mutating methods accept an optional `Idempotency-Key` header; the server dedupes retries within 24h.
 
 ## 4. Error model
 
-| code | meaning | HTTP |
-|------|---------|------|
-| `UNAUTHENTICATED` | missing/invalid token | 401 |
-| `FORBIDDEN` | authenticated but lacks permission | 403 |
-| `NOT_FOUND` | resource absent **or not in tenant** (do not distinguish — avoid tenant probing) | 404 |
-| `VALIDATION_ERROR` | bad input; `details.fields[]` lists problems | 422 |
-| `CONFLICT` | unique/version conflict (e.g. duplicate reference_code) | 409 |
-| `RATE_LIMITED` | too many requests | 429 |
-| `INTERNAL` | unexpected | 500 |
+| code                 | meaning                                                                                | HTTP |
+| -------------------- | -------------------------------------------------------------------------------------- | ---- |
+| `UNAUTHENTICATED`  | missing/invalid token                                                                  | 401  |
+| `FORBIDDEN`        | authenticated but lacks permission                                                     | 403  |
+| `NOT_FOUND`        | resource absent **or not in tenant** (do not distinguish — avoid tenant probing) | 404  |
+| `VALIDATION_ERROR` | bad input; `details.fields[]` lists problems                                          | 422  |
+| `CONFLICT`         | unique/version conflict (e.g. duplicate reference_code)                                | 409  |
+| `RATE_LIMITED`     | too many requests                                                                      | 429  |
+| `INTERNAL`         | unexpected                                                                             | 500  |
 
 Validation uses a shared schema lib (Zod) defined in `packages/contracts`; the same schema validates on the client and server.
 
@@ -40,13 +40,13 @@ Validation uses a shared schema lib (Zod) defined in `packages/contracts`; the s
 
 Enforced in middleware **and** backed by RLS (SPEC-001). Baseline:
 
-| Role | Can |
-|------|-----|
-| `admin` | everything in tenant, incl. user/role management |
-| `avukat` | full dava-core read/write; confirm deadlines; (UYAP confirm, finance — later specs) |
-| `katip` | create/update matters, parties, hearings, deadlines (as `needs_review`), tasks, notes; **no** delete, **no** finance |
-| `stajyer` | read + create notes/tasks; no delete; no finance |
-| `muhasebe` | read matters; finance (later spec); no case edits |
+| Role         | Can                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `admin`    | everything in tenant, incl. user/role management                                                                                  |
+| `avukat`   | full dava-core read/write; confirm deadlines; (UYAP confirm, finance — later specs)                                              |
+| `katip`    | create/update matters, parties, hearings, deadlines (as `needs_review`), tasks, notes; **no** delete, **no** finance |
+| `stajyer`  | read + create notes/tasks; no delete; no finance                                                                                  |
+| `muhasebe` | read matters; finance (later spec); no case edits                                                                                 |
 
 Each method below lists `perm:` the scope it requires.
 
@@ -69,10 +69,12 @@ Cursor pagination (opaque cursor) is the default for all `.list` methods.
 ## 7. Methods
 
 ### 7.1 Session / health
+
 - `health.ping` → `{ ok: true, uptimeSeconds: number }` *(no auth)*
 - `session.me` → `{ user: { id, displayName, email }, tenant: { id, name, packageCode }, roles: UserRole[] }` · perm: authenticated
 
 ### 7.2 Clients (müvekkil)
+
 - `client.create` `{ kind, displayName, tckn?, vkn?, email?, phone?, address?, notes? }` → `{ id, createdAt }` · perm: `client:write`
 - `client.get` `{ id }` → `Client` · perm: `client:read`
 - `client.update` `{ id, ...patch }` → `Client` · perm: `client:write`
@@ -80,6 +82,7 @@ Cursor pagination (opaque cursor) is the default for all `.list` methods.
 - `client.archive` `{ id }` → `{ id, deletedAt }` *(soft delete)* · perm: `client:delete`
 
 ### 7.3 Matters (dava)
+
 - `matter.create` `{ clientId, title, kind, reference_code?, ownerUserId?, openedOn? }` → `{ id, createdAt }` · perm: `matter:write`
 - `matter.get` `{ id }` → `Matter` *(includes counts: parties, hearings, openDeadlines)* · perm: `matter:read`
 - `matter.update` `{ id, title?, status?, ownerUserId?, reference_code? }` → `Matter` · perm: `matter:write`
@@ -88,23 +91,27 @@ Cursor pagination (opaque cursor) is the default for all `.list` methods.
 - `matter.assign` `{ matterId, userId, roleOnMatter? }` → `{ ok }` · perm: `matter:write`
 
 ### 7.4 Parties (taraf)
+
 - `party.add` `{ matterId, role, displayName, isClient?, clientId?, tckn?, vkn?, contact? }` → `{ id }` · perm: `matter:write`
 - `party.update` `{ id, ...patch }` → `Party` · perm: `matter:write`
 - `party.list` `{ matterId }` → `Party[]` · perm: `matter:read`
 - `party.remove` `{ id }` → `{ id, deletedAt }` · perm: `matter:write`
 
 ### 7.5 Court files (mahkeme dosyası)
+
 - `courtFile.add` `{ matterId, esasNo?, courtName?, courtUnit?, branch?, openedOn? }` → `{ id }` · perm: `matter:write`
 - `courtFile.update` `{ id, ...patch }` → `CourtFile` · perm: `matter:write`
 - `courtFile.list` `{ matterId }` → `CourtFile[]` · perm: `matter:read`
 
 ### 7.6 Hearings (duruşma) & interim decisions
+
 - `hearing.add` `{ matterId, courtFileId?, scheduledAt, location?, kind? }` → `{ id }` · perm: `matter:write`
 - `hearing.update` `{ id, scheduledAt?, location?, outcome? }` → `Hearing` · perm: `matter:write`
 - `hearing.list` `{ matterId? , fromAt?, toAt? }` → `Page<Hearing>` *(calendar range)* · perm: `matter:read`
 - `interimDecision.add` `{ matterId, hearingId?, decidedOn, text, actionRequired? }` → `{ id }` · perm: `matter:write`
 
 ### 7.7 Deadlines (süre)
+
 - `deadline.add` `{ matterId, label, dueAt, basis?, source? }` → `{ id, confirmation }` · perm: `matter:write`
   - **Invariant:** if `source ∈ {uyap,uets,ai_suggested}` ⇒ stored `confirmation='needs_review'`; manual user-created defaults `confirmed`.
 - `deadline.confirm` `{ id }` → `{ id, confirmation: 'confirmed' }` · perm: `deadline:confirm` (avukat/admin)
@@ -113,16 +120,19 @@ Cursor pagination (opaque cursor) is the default for all `.list` methods.
   - Default sort: `dueAt asc`, open + not deleted (the "what's due" view).
 
 ### 7.8 Tasks
+
 - `task.create` `{ matterId?, title, assigneeUserId?, dueAt?, priority? }` → `{ id }` · perm: `task:write`
 - `task.update` `{ id, status?, assigneeUserId?, dueAt?, priority? }` → `Task` · perm: `task:write`
 - `task.list` `ListParams & { assigneeUserId?, status?, matterId? }` → `Page<Task>` · perm: `task:read`
 
 ### 7.9 Notes
+
 - `note.add` `{ matterId, type, body }` → `{ id }` · perm: `note:write`
 - `note.list` `{ matterId, type? }` → `Page<Note>` · perm: `note:read`
   - `operational` notes are returned to staff UI but are flagged `citable:false` (never surfaced as AI citations — see SPEC-004).
 
 ### 7.10 Dashboard
+
 - `dashboard.summary` → `{ metrics: {openMatters, hearingsToday, deadlinesAtRisk, ...}, workQueue: WorkQueueItem[] }` · perm: `matter:read` *(replaces the scaffold `mockDashboard`)*
 
 ## 8. Validation rules & invariants
@@ -137,7 +147,7 @@ Cursor pagination (opaque cursor) is the default for all `.list` methods.
 
 ## 9. Acceptance criteria (testable)
 
-1. Contract-parity test: every method in `routeRegistry` has a matching handler in `handlerRegistry`; CI fails on drift.
+1. Contract-parity test: every method in `packages/contracts` has a handler with matching input/output schemas; CI fails on drift.
 2. An unauthenticated call to any non-`health` method returns `UNAUTHENTICATED`.
 3. A `katip` calling a delete/finance method returns `FORBIDDEN`.
 4. Cross-tenant `*.get` by a valid id from another tenant returns `NOT_FOUND` (not `FORBIDDEN`).
