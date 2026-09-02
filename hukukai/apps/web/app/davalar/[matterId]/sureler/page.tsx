@@ -1,3 +1,4 @@
+import { isApiFailure } from "../../../api-client";
 import { StatusBadge } from "../../../app-shell";
 import { MatterWorkspace } from "../../../matter-workspace";
 import {
@@ -8,7 +9,6 @@ import {
   getMatterWorkspaceScreen,
   type MatterWorkspaceData,
 } from "../../../matter-workspace-api";
-import { isApiFailure } from "../../../api-client";
 import { DeadlineComputePanel } from "./compute-panel";
 
 export const dynamic = "force-dynamic";

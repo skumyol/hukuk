@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { runAgentTurn, MAX_AGENT_TURNS } from "./agent";
-import { StubLlmProvider } from "../providers/llm/stub";
-import { setLlmProvider } from "../providers";
 import type { ToolCall } from "../kararlar/tool-validator";
+import { StubLlmProvider } from "../providers/llm/stub";
 import type { Msg } from "../providers/llm/types";
+import { MAX_AGENT_TURNS, runAgentTurn } from "./agent";
 
 describe("agent", () => {
   test("returns text without tool calls when no tools needed", async () => {
@@ -25,9 +24,7 @@ describe("agent", () => {
       async chat() {
         return {
           text: JSON.stringify({
-            tool_calls: [
-              { tool: "search_yargitay", params: { keywords: "alacak davası" } },
-            ],
+            tool_calls: [{ tool: "search_yargitay", params: { keywords: "alacak davası" } }],
           }),
           promptTokens: 100,
           completionTokens: 50,
@@ -87,9 +84,7 @@ describe("agent", () => {
       async chat() {
         return {
           text: JSON.stringify({
-            tool_calls: [
-              { tool: "search_yargitay", params: { keywords: "test4" } },
-            ],
+            tool_calls: [{ tool: "search_yargitay", params: { keywords: "test4" } }],
           }),
           promptTokens: 100,
           completionTokens: 50,
@@ -120,9 +115,7 @@ describe("agent", () => {
       async chat() {
         return {
           text: JSON.stringify({
-            tool_calls: [
-              { tool: "pin_precedent", params: { decisionId: "123", snippet: "test" } },
-            ],
+            tool_calls: [{ tool: "pin_precedent", params: { decisionId: "123", snippet: "test" } }],
           }),
           promptTokens: 100,
           completionTokens: 50,

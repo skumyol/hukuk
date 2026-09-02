@@ -4,8 +4,8 @@ import {
   PER_TOOL_QUERY_CAP,
   TOOL_COURT_MAP,
   TOOL_PERMISSIONS,
-  validateToolCalls,
   type ToolCall,
+  validateToolCalls,
 } from "./tool-validator";
 
 describe("ToolValidator — count cap", () => {
@@ -23,7 +23,14 @@ describe("ToolValidator — count cap", () => {
   });
 
   test("accepts batch at exactly MAX_TOOL_CALLS_PER_TURN", () => {
-    const tools = ["search_mevzuat", "search_yargitay", "search_danistay", "search_aym", "search_emsal", "get_decision"];
+    const tools = [
+      "search_mevzuat",
+      "search_yargitay",
+      "search_danistay",
+      "search_aym",
+      "search_emsal",
+      "get_decision",
+    ];
     const calls: ToolCall[] = tools.slice(0, MAX_TOOL_CALLS_PER_TURN).map((tool) => ({
       tool,
       params: { keywords: "test", query: "test" },
@@ -75,9 +82,7 @@ describe("ToolValidator — param sanitization", () => {
   });
 
   test("rejects shell injection characters (backtick, pipe, $)", () => {
-    const calls: ToolCall[] = [
-      { tool: "search_yargitay", params: { keywords: "test`rm -rf /`" } },
-    ];
+    const calls: ToolCall[] = [{ tool: "search_yargitay", params: { keywords: "test`rm -rf /`" } }];
 
     const result = validateToolCalls(calls);
     expect(result.ok).toBe(false);
@@ -93,9 +98,7 @@ describe("ToolValidator — param sanitization", () => {
   });
 
   test("accepts clean params", () => {
-    const calls: ToolCall[] = [
-      { tool: "search_yargitay", params: { keywords: "mülkiyet" } },
-    ];
+    const calls: ToolCall[] = [{ tool: "search_yargitay", params: { keywords: "mülkiyet" } }];
 
     const result = validateToolCalls(calls);
     expect(result.ok).toBe(true);
@@ -128,9 +131,7 @@ describe("ToolValidator — data-class guard", () => {
   });
 
   test("accepts non-PII public tool params", () => {
-    const calls: ToolCall[] = [
-      { tool: "search_yargitay", params: { keywords: "mülkiyet hakkı" } },
-    ];
+    const calls: ToolCall[] = [{ tool: "search_yargitay", params: { keywords: "mülkiyet hakkı" } }];
 
     const result = validateToolCalls(calls);
     expect(result.ok).toBe(true);
@@ -214,6 +215,7 @@ describe("ToolValidator — data-class guard", () => {
 
 describe("ToolValidator — cost gating / per-tool cap", () => {
   test("returns pending_confirmation when per-tool cap exceeded", () => {
+    // biome-ignore lint/style/noNonNullAssertion: test assertion
     const cap = PER_TOOL_QUERY_CAP.search_yargitay!;
     const calls: ToolCall[] = Array.from({ length: cap + 1 }, () => ({
       tool: "search_yargitay",
@@ -229,6 +231,7 @@ describe("ToolValidator — cost gating / per-tool cap", () => {
   });
 
   test("accepts calls within per-tool cap", () => {
+    // biome-ignore lint/style/noNonNullAssertion: test assertion
     const cap = PER_TOOL_QUERY_CAP.search_yargitay!;
     const calls: ToolCall[] = Array.from({ length: cap }, () => ({
       tool: "search_yargitay",

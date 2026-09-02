@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { LegalDeadlineRule } from "@hukukai/domain";
-import { computeDeadline } from "./engine";
-import { selectRule, NoMatchingRuleError, AmbiguousRuleError } from "./rule-selection";
 import type { HolidayEntry } from "./date-math";
+import { computeDeadline } from "./engine";
+import { NoMatchingRuleError, selectRule } from "./rule-selection";
 
 function makeRule(overrides: Partial<LegalDeadlineRule> = {}): LegalDeadlineRule {
   return {
@@ -60,7 +60,7 @@ describe("Deadline engine — computeDeadline", () => {
 
   test("official holiday rollover (last day on holiday → next working day)", () => {
     const rule = makeRule();
-    const holidays: HolidayEntry[] = [
+    const _holidays: HolidayEntry[] = [
       { date: "2025-01-20", name: "Test Holiday", type: "official_holiday" },
     ];
     // Trigger: 2025-01-06, excluded → 2025-01-07 + 14 = 2025-01-21
@@ -88,9 +88,9 @@ describe("Deadline engine — computeDeadline", () => {
     const rules: LegalDeadlineRule[] = [
       makeRule({ jurisdiction: "CMK", ruleKey: "istinaf_cmk_v1", effectiveTo: "2024-05-31" }),
     ];
-    expect(() =>
-      selectRule(rules, "HMK", "nonexistent_rule", "tebligat", "2025-01-01"),
-    ).toThrow(NoMatchingRuleError);
+    expect(() => selectRule(rules, "HMK", "nonexistent_rule", "tebligat", "2025-01-01")).toThrow(
+      NoMatchingRuleError,
+    );
   });
 
   test("CMK old/new rule selection around 2024-06-01 boundary", () => {
@@ -124,13 +124,19 @@ describe("Deadline engine — computeDeadline", () => {
     expect(before.id).toBe(oldRule.id);
 
     // After boundary → new rule
-    const after = selectRule(rules, "CMK", "istinaf_cmk_v2", "gerekceli_karar_tebligi", "2024-06-15");
+    const after = selectRule(
+      rules,
+      "CMK",
+      "istinaf_cmk_v2",
+      "gerekceli_karar_tebligi",
+      "2024-06-15",
+    );
     expect(after.id).toBe(newRule.id);
 
     // Old rule not available after boundary
-    expect(() =>
-      selectRule(rules, "CMK", "istinaf_cmk_v1", "tefhim", "2024-06-15"),
-    ).toThrow(NoMatchingRuleError);
+    expect(() => selectRule(rules, "CMK", "istinaf_cmk_v1", "tefhim", "2024-06-15")).toThrow(
+      NoMatchingRuleError,
+    );
   });
 
   test("HMK vacation policy applied separately", () => {
@@ -202,7 +208,9 @@ describe("Deadline engine — computeDeadline", () => {
   test("warnings include lawyer-review requirement", () => {
     const rule = makeRule({ requiresLawyerReview: true });
     const result = computeDeadline(rule, "2025-01-06", noHolidays);
-    expect(result.warnings).toContain("Bu kural lawyer_draft statüsündedir — avukat onayı gereklidir.");
+    expect(result.warnings).toContain(
+      "Bu kural lawyer_draft statüsündedir — avukat onayı gereklidir.",
+    );
   });
 
   test("basis string includes legal basis and rule key", () => {

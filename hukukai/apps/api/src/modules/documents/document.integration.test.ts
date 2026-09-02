@@ -1,8 +1,8 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import postgres from "postgres";
 
 let applyCorrection: typeof import("./crud").applyCorrection;
@@ -392,6 +392,7 @@ describeDbIntegration("Document upload integration", () => {
     expect(failedSlot?.status).toBe("failed");
 
     const storage = new LocalStorageAdapter({ rootDir: storageRoot });
+    // biome-ignore lint/style/noNonNullAssertion: test assertion
     await storage.putBytes(validSlot!.storageKey, validBytes);
 
     const commit = await batchDocumentCommit(actorA, {
@@ -399,6 +400,7 @@ describeDbIntegration("Document upload integration", () => {
       matterId: MATTER_A,
       commits: [
         {
+          // biome-ignore lint/style/noNonNullAssertion: test assertion
           documentId: validSlot!.documentId,
           sha256: sha256(validBytes),
         },
@@ -413,13 +415,14 @@ describeDbIntegration("Document upload integration", () => {
     expect(commit.successCount).toBe(1);
     expect(commit.failedCount).toBe(1);
     expect(
-      commit.results.find((result) => result.documentId === validSlot!.documentId)?.status,
+      commit.results.find((result) => result.documentId === validSlot?.documentId)?.status,
     ).toBe("processing");
     expect(
       commit.results.find((result) => result.documentId === "550e8400-e29b-41d4-a716-446655440000")
         ?.status,
     ).toBe("failed");
 
+    // biome-ignore lint/style/noNonNullAssertion: test assertion
     const document = await getDocument(actorA, validSlot!.documentId);
     expect(document.status).toBe("processing");
     expect(document.matterId).toBe(MATTER_A);

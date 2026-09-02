@@ -1,4 +1,9 @@
-import type { UyapPageSnapshot, UyapPageType, UyapTextBlock, UyapTableData } from "@hukukai/contracts";
+import type {
+  UyapPageSnapshot,
+  UyapPageType,
+  UyapTableData,
+  UyapTextBlock,
+} from "@hukukai/contracts";
 
 export type SnapshotResult = {
   snapshot: UyapPageSnapshot;
@@ -24,8 +29,12 @@ export function extractTextBlocks(container: Element, selectors: string[]): Uyap
   for (const selector of selectors) {
     const elements = container.querySelectorAll(selector);
     for (const el of elements) {
-      const label = el.getAttribute("data-label") || el.querySelector("label, .label, th")?.textContent?.trim() || "";
-      const value = el.querySelector("span, .value, td")?.textContent?.trim() || el.textContent?.trim() || "";
+      const label =
+        el.getAttribute("data-label") ||
+        el.querySelector("label, .label, th")?.textContent?.trim() ||
+        "";
+      const value =
+        el.querySelector("span, .value, td")?.textContent?.trim() || el.textContent?.trim() || "";
       if (label && value) {
         blocks.push({ label, value: value.replace(/\s+/g, " ").trim() });
       }

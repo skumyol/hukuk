@@ -5,12 +5,12 @@ import type {
   TebligatMetadata,
   UetsScanInboxResult,
 } from "@hukukai/contracts";
-import type { CommandHandler } from "../bridge/types";
+import { type ArtifactBytes, uploadArtifactToStorage } from "../artifact/promotion";
+import type { LocalAuditLog } from "../audit/local-log";
 import { reportJobEvent } from "../bridge/pairing";
 import { releaseJob } from "../bridge/session";
-import type { LocalAuditLog } from "../audit/local-log";
+import type { CommandHandler } from "../bridge/types";
 import { createPortalAutomation, type PortalActionResult } from "../portal/automation";
-import { uploadArtifactToStorage, type ArtifactBytes } from "../artifact/promotion";
 
 // SPEC-003 §8 — Command stubs
 // Implemented stubs: uyap.queryFile (read-only), uyap.prepareSend (confirmation-required),
@@ -23,7 +23,11 @@ function delay(ms: number): Promise<void> {
 
 const portalAutomation = createPortalAutomation();
 
-function resultToEvent(cmdId: string, jobId: string | undefined, result: PortalActionResult): BridgeEvent {
+function resultToEvent(
+  cmdId: string,
+  jobId: string | undefined,
+  result: PortalActionResult,
+): BridgeEvent {
   if (!result.ok) {
     return {
       type: "error",
@@ -114,7 +118,12 @@ const uyapPrepareSend: CommandHandler = async (command, sendEvent) => {
 
   const prepared = await portalAutomation.prepareSend(command.params);
   if (!prepared.ok) {
-    await sendAndReport(command.sessionKey, jobId, resultToEvent(cmdId, jobId, prepared), sendEvent);
+    await sendAndReport(
+      command.sessionKey,
+      jobId,
+      resultToEvent(cmdId, jobId, prepared),
+      sendEvent,
+    );
     return;
   }
 
@@ -162,7 +171,13 @@ const uyapConfirmSend: CommandHandler = async (command, sendEvent) => {
   }
 
   await delay(500);
-  sendEvent({ type: "progress", id: cmdId, jobId, pct: 50, message: "Onay kanıtı doğrulandı, gönderim hazırlanıyor..." });
+  sendEvent({
+    type: "progress",
+    id: cmdId,
+    jobId,
+    pct: 50,
+    message: "Onay kanıtı doğrulandı, gönderim hazırlanıyor...",
+  });
   if (jobId)
     await reportJobEvent(command.sessionKey, jobId, {
       type: "progress",
@@ -252,7 +267,13 @@ const uetsFetchTebligat: CommandHandler = async (command, sendEvent) => {
   if (jobId) await reportJobEvent(command.sessionKey, jobId, { type: "ack", id: cmdId, jobId });
 
   await delay(500);
-  sendEvent({ type: "progress", id: cmdId, jobId, pct: 30, message: `Tebligat indiriliyor: ${tebligatId}` });
+  sendEvent({
+    type: "progress",
+    id: cmdId,
+    jobId,
+    pct: 30,
+    message: `Tebligat indiriliyor: ${tebligatId}`,
+  });
   if (jobId)
     await reportJobEvent(command.sessionKey, jobId, {
       type: "progress",

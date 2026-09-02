@@ -1,8 +1,8 @@
 import type { BridgeEvent, HelperJobEventResponse } from "@hukukai/contracts";
 import { eq } from "drizzle-orm";
 import { schema, withTenantContext } from "../../db";
-import { validateSession } from "./pairing";
 import { writeAuditEvent } from "../audit/writer";
+import { validateSession } from "./pairing";
 
 // SPEC-003 §9 — Job event receiver
 // The helper reports events here; the API validates session + job ownership
@@ -22,11 +22,7 @@ export async function handleJobEvent(
 
   // Verify job belongs to this tenant
   const jobRow = await withTenantContext(tenantId, async (tx) => {
-    const [row] = await tx
-      .select()
-      .from(schema.job)
-      .where(eq(schema.job.id, jobId))
-      .limit(1);
+    const [row] = await tx.select().from(schema.job).where(eq(schema.job.id, jobId)).limit(1);
     return row;
   });
 
@@ -92,10 +88,7 @@ export async function handleJobEvent(
     });
   } else if (event.type === "needs_confirmation") {
     await withTenantContext(tenantId, async (tx) => {
-      await tx
-        .update(schema.job)
-        .set({ status: "awaiting_user" })
-        .where(eq(schema.job.id, jobId));
+      await tx.update(schema.job).set({ status: "awaiting_user" }).where(eq(schema.job.id, jobId));
 
       await writeAuditEvent(tx, {
         actorUserId: userId,

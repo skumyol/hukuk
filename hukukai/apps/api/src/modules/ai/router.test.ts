@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { isRefusal, routeProvider } from "./router";
-import { StubLlmProvider } from "../providers/llm/stub";
 import { setLlmProvider } from "../providers";
+import { StubLlmProvider } from "../providers/llm/stub";
+import { isRefusal, routeProvider } from "./router";
 
 describe("provider routing", () => {
   test("public data → any provider", () => {

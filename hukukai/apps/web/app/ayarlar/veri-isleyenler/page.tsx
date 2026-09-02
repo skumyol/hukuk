@@ -1,7 +1,7 @@
 import * as React from "react";
+import type { ApiFailure } from "../../api-client";
 import { AppShell, StatusBadge } from "../../app-shell";
 import { listProcessors, type ProcessorRegistryItem } from "../../processor-api";
-import type { ApiFailure } from "../../api-client";
 
 export default function VeriIsleyenlerPage() {
   const processorsPromise = listProcessors(true);
@@ -13,8 +13,8 @@ export default function VeriIsleyenlerPage() {
           <div>
             <h1>Veri İşleyenler</h1>
             <p>
-              KVKK kapsamında kişisel verileri işleyen tüm veri işleyenler, alt işleyenler ve
-              yurt dışına aktarım dayanakları.
+              KVKK kapsamında kişisel verileri işleyen tüm veri işleyenler, alt işleyenler ve yurt
+              dışına aktarım dayanakları.
             </p>
           </div>
           <StatusBadge tone="info">KVKK m.9</StatusBadge>
@@ -132,8 +132,8 @@ async function ProcessorContent({
       {items.some((p) => !p.dpaRef || p.dpaRef.includes("pending")) && (
         <div className="notice-banner">
           <p>
-            DPA'sı bekleyen veri işleyenler için sözleşme imzalanması gereklidir (L4 blocker).
-            KVKK Board'a DPA imzalamadan sonra 5 iş günü içinde bildirim yapılmalıdır (L3).
+            DPA'sı bekleyen veri işleyenler için sözleşme imzalanması gereklidir (L4 blocker). KVKK
+            Board'a DPA imzalamadan sonra 5 iş günü içinde bildirim yapılmalıdır (L3).
           </p>
         </div>
       )}

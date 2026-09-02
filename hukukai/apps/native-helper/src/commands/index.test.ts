@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { BridgeCommand, BridgeEvent } from "@hukukai/contracts";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { BridgeCommand, BridgeEvent } from "@hukukai/contracts";
 import { LocalAuditLog, readLocalAuditLog, verifyLocalAuditLog } from "../audit/local-log";
 import { helperCapabilities } from "../capabilities";
 import { executeCommand } from "./index";

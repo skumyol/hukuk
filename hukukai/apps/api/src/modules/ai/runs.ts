@@ -1,11 +1,11 @@
 // SPEC-004 §10 — AI run history endpoints (ai.run.list, ai.run.get)
 
-import type { AiRunListResponse, AiRunGetResponse, AiRunListItem } from "@hukukai/contracts";
+import type { AiRunGetResponse, AiRunListItem, AiRunListResponse } from "@hukukai/contracts";
 import type { AiClaim, CitationSpan } from "@hukukai/domain";
 import { and, desc, eq } from "drizzle-orm";
 import { schema, withTenantContext } from "../../db";
-import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 import { writeAuditEvent } from "../audit/writer";
+import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 
 type ActorContext = {
   tenantId: string;
@@ -80,11 +80,7 @@ export async function listAiRuns(
 
 export async function getAiRun(actor: ActorContext, id: string): Promise<AiRunGetResponse> {
   return withTenantContext(actor.tenantId, async (tx) => {
-    const [runRow] = await tx
-      .select()
-      .from(schema.aiRun)
-      .where(eq(schema.aiRun.id, id))
-      .limit(1);
+    const [runRow] = await tx.select().from(schema.aiRun).where(eq(schema.aiRun.id, id)).limit(1);
 
     if (!runRow) {
       throw new ApiErrorException(ErrorCodes.NOT_FOUND, "AI run not found", undefined, 404);
@@ -103,10 +99,7 @@ export async function getAiRun(actor: ActorContext, id: string): Promise<AiRunGe
       updatedAt: runRow.updatedAt.toISOString(),
     };
 
-    const claimRows = await tx
-      .select()
-      .from(schema.aiClaim)
-      .where(eq(schema.aiClaim.aiRunId, id));
+    const claimRows = await tx.select().from(schema.aiClaim).where(eq(schema.aiClaim.aiRunId, id));
 
     const claims: AiClaim[] = claimRows.map((c) => ({
       id: c.id,

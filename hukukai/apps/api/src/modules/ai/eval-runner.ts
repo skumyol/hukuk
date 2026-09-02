@@ -3,7 +3,7 @@
 // Runs the full RAG pipeline (aiAsk) against golden cases and checks real metrics.
 
 import type { AiAskResponse } from "@hukukai/contracts";
-import { aiAsk, type Actor } from "./orchestrator";
+import { type Actor, aiAsk } from "./orchestrator";
 
 export type GoldenCase = {
   id: string;
@@ -248,7 +248,11 @@ export type EvalRunnerParams = {
 
 export async function runEvalSuite(params?: EvalRunnerParams): Promise<EvalReport> {
   const cases = params?.cases ?? GOLDEN_CASES;
-  const actor: Actor = params?.actor ?? { tenantId: "eval-tenant", userId: "eval-user", roles: ["avukat"] };
+  const actor: Actor = params?.actor ?? {
+    tenantId: "eval-tenant",
+    userId: "eval-user",
+    roles: ["avukat"],
+  };
   const results: EvalResult[] = [];
 
   for (const testCase of cases) {
@@ -316,7 +320,13 @@ async function evaluateCase(testCase: GoldenCase, actor: Actor): Promise<EvalRes
     return {
       caseId: testCase.id,
       passed: false,
-      metrics: { retrievalRecall: 0, citationCorrectness: 0, hallucinationDetected: false, refusalCalibration: false, numberAccuracy: 0 },
+      metrics: {
+        retrievalRecall: 0,
+        citationCorrectness: 0,
+        hallucinationDetected: false,
+        refusalCalibration: false,
+        numberAccuracy: 0,
+      },
       details: `pipeline error: ${errMsg}`,
     };
   }
@@ -367,7 +377,9 @@ async function evaluateCase(testCase: GoldenCase, actor: Actor): Promise<EvalRes
     metrics.numberAccuracy = found.length / expected.numbers.length;
     if (metrics.numberAccuracy < 1.0) {
       passed = false;
-      details.push(`number accuracy: ${metrics.numberAccuracy.toFixed(2)} (expected [${expected.numbers.join(", ")}]`);
+      details.push(
+        `number accuracy: ${metrics.numberAccuracy.toFixed(2)} (expected [${expected.numbers.join(", ")}]`,
+      );
     }
   } else if (expected.numbers && isRefused) {
     metrics.numberAccuracy = 0;
@@ -380,7 +392,9 @@ async function evaluateCase(testCase: GoldenCase, actor: Actor): Promise<EvalRes
     metrics.citationCorrectness = found.length / expected.mustCiteDocIds.length;
     if (metrics.citationCorrectness < 1.0) {
       passed = false;
-      details.push(`citation correctness: ${metrics.citationCorrectness.toFixed(2)} (missing [${expected.mustCiteDocIds.filter((id) => !citedDocIds.has(id)).join(", ")}]`);
+      details.push(
+        `citation correctness: ${metrics.citationCorrectness.toFixed(2)} (missing [${expected.mustCiteDocIds.filter((id) => !citedDocIds.has(id)).join(", ")}]`,
+      );
     }
   } else if (expected.mustCiteDocIds && isRefused) {
     metrics.citationCorrectness = 0;
@@ -424,15 +438,18 @@ export type ThresholdConfig = {
 };
 
 export const DEFAULT_THRESHOLDS: ThresholdConfig = {
-  minPassRate: 0.80,
-  minRetrievalRecall: 0.70,
-  minCitationCorrectness: 0.80,
+  minPassRate: 0.8,
+  minRetrievalRecall: 0.7,
+  minCitationCorrectness: 0.8,
   maxHallucinationRate: 0.05,
-  minRefusalCalibrationRate: 0.90,
+  minRefusalCalibrationRate: 0.9,
   minNumberAccuracy: 0.85,
 };
 
-export function checkThresholds(report: EvalReport, thresholds: ThresholdConfig = DEFAULT_THRESHOLDS): {
+export function checkThresholds(
+  report: EvalReport,
+  thresholds: ThresholdConfig = DEFAULT_THRESHOLDS,
+): {
   passed: boolean;
   failures: string[];
 } {
@@ -442,19 +459,29 @@ export function checkThresholds(report: EvalReport, thresholds: ThresholdConfig 
     failures.push(`passRate ${report.summary.passRate.toFixed(2)} < ${thresholds.minPassRate}`);
   }
   if (report.metrics.avgRetrievalRecall < thresholds.minRetrievalRecall) {
-    failures.push(`retrievalRecall ${report.metrics.avgRetrievalRecall.toFixed(2)} < ${thresholds.minRetrievalRecall}`);
+    failures.push(
+      `retrievalRecall ${report.metrics.avgRetrievalRecall.toFixed(2)} < ${thresholds.minRetrievalRecall}`,
+    );
   }
   if (report.metrics.avgCitationCorrectness < thresholds.minCitationCorrectness) {
-    failures.push(`citationCorrectness ${report.metrics.avgCitationCorrectness.toFixed(2)} < ${thresholds.minCitationCorrectness}`);
+    failures.push(
+      `citationCorrectness ${report.metrics.avgCitationCorrectness.toFixed(2)} < ${thresholds.minCitationCorrectness}`,
+    );
   }
   if (report.metrics.hallucinationRate > thresholds.maxHallucinationRate) {
-    failures.push(`hallucinationRate ${report.metrics.hallucinationRate.toFixed(2)} > ${thresholds.maxHallucinationRate}`);
+    failures.push(
+      `hallucinationRate ${report.metrics.hallucinationRate.toFixed(2)} > ${thresholds.maxHallucinationRate}`,
+    );
   }
   if (report.metrics.refusalCalibrationRate < thresholds.minRefusalCalibrationRate) {
-    failures.push(`refusalCalibrationRate ${report.metrics.refusalCalibrationRate.toFixed(2)} < ${thresholds.minRefusalCalibrationRate}`);
+    failures.push(
+      `refusalCalibrationRate ${report.metrics.refusalCalibrationRate.toFixed(2)} < ${thresholds.minRefusalCalibrationRate}`,
+    );
   }
   if (report.metrics.avgNumberAccuracy < thresholds.minNumberAccuracy) {
-    failures.push(`numberAccuracy ${report.metrics.avgNumberAccuracy.toFixed(2)} < ${thresholds.minNumberAccuracy}`);
+    failures.push(
+      `numberAccuracy ${report.metrics.avgNumberAccuracy.toFixed(2)} < ${thresholds.minNumberAccuracy}`,
+    );
   }
 
   return {

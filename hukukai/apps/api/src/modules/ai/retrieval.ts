@@ -2,8 +2,7 @@
 // Query transform → hybrid retrieve (FTS + vector) → RRF fusion → rerank → top-k
 
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { withTenantContext, type Tx } from "../../db";
-import { schema } from "../../db";
+import { schema, type Tx, withTenantContext } from "../../db";
 import { getEmbeddingProvider, vectorToPg } from "../documents/embedding";
 import { getRerankerProvider, type RerankCandidate, type RerankedChunk } from "./reranker";
 
@@ -24,8 +23,24 @@ const RRF_K = 60;
 
 // Turkish-aware query expansion: lowercase, strip stopwords, simple lemma hints
 const TURKISH_STOPWORDS = new Set([
-  "ve", "ile", "için", "gibi", "kadar", "olarak", "bir", "bu", "şu", "o",
-  "the", "is", "at", "of", "on", "in", "a", "an",
+  "ve",
+  "ile",
+  "için",
+  "gibi",
+  "kadar",
+  "olarak",
+  "bir",
+  "bu",
+  "şu",
+  "o",
+  "the",
+  "is",
+  "at",
+  "of",
+  "on",
+  "in",
+  "a",
+  "an",
 ]);
 
 export function queryTransform(query: string): string[] {
@@ -84,10 +99,7 @@ async function ftsRetrieve(
       rank: sql<number>`ts_rank(${schema.documentChunk.tsv}, plainto_tsquery('turkish', ${query}))`,
     })
     .from(schema.documentChunk)
-    .innerJoin(
-      schema.document,
-      eq(schema.documentChunk.documentId, schema.document.id),
-    )
+    .innerJoin(schema.document, eq(schema.documentChunk.documentId, schema.document.id))
     .where(and(...conditions))
     .orderBy(desc(sql`ts_rank`))
     .limit(limit);
@@ -131,10 +143,7 @@ async function vectorRetrieve(
       distance: sql<number>`${schema.documentChunk.embedding} <=> ${sql.raw(queryVec)}`,
     })
     .from(schema.documentChunk)
-    .innerJoin(
-      schema.document,
-      eq(schema.documentChunk.documentId, schema.document.id),
-    )
+    .innerJoin(schema.document, eq(schema.documentChunk.documentId, schema.document.id))
     .where(and(...conditions))
     .orderBy(sql`${schema.documentChunk.embedding} <=> ${sql.raw(queryVec)}`)
     .limit(limit);
@@ -151,11 +160,7 @@ async function vectorRetrieve(
 
 // --- 2b. Public retrieval (pinned precedents) ---
 
-async function ftsRetrievePublic(
-  tx: Tx,
-  query: string,
-  limit: number,
-): Promise<RawChunk[]> {
+async function ftsRetrievePublic(tx: Tx, query: string, limit: number): Promise<RawChunk[]> {
   // Search tenant's pinned precedents (public legal sources)
   // These are public data — no RLS tenant filter on the content, but pinned_precedent is tenant-scoped
   const conditions = [

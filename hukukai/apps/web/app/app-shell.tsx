@@ -18,7 +18,9 @@ export function AppShell({
 
   return (
     <div className="app-shell">
-      <a href="#main-content" className="sr-only-focusable">İçeriğe geç</a>
+      <a href="#main-content" className="sr-only-focusable">
+        İçeriğe geç
+      </a>
       <aside className="side-nav" aria-label="Ana navigasyon">
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true">
@@ -110,4 +112,4 @@ async function UnreadBadge({ countPromise }: { countPromise: Promise<number> }) 
   return <>{count > 0 ? count : "·"}</>;
 }
 
-export { StatusBadge, DocketRail, SourceBadge } from "./ui-badges";
+export { DocketRail, SourceBadge, StatusBadge } from "./ui-badges";

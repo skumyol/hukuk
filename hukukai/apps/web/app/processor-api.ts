@@ -1,20 +1,19 @@
-import { requestApi, type ApiFailure } from "./api-client";
 import type {
-  ProcessorRegistryItem,
-  ProcessorListResponse,
   ProcessorCreateResponse,
+  ProcessorListResponse,
+  ProcessorRegistryItem,
   ProcessorUpdateResponse,
 } from "@hukukai/contracts";
+import { type ApiFailure, requestApi } from "./api-client";
 
 export async function listProcessors(
   includeInactive?: boolean,
 ): Promise<ProcessorListResponse | ApiFailure> {
   const params = new URLSearchParams();
   if (includeInactive) params.set("includeInactive", "true");
-  return requestApi<ProcessorListResponse>(
-    `/api/processor.list?${params.toString()}`,
-    { permission: "matter:read" },
-  );
+  return requestApi<ProcessorListResponse>(`/api/processor.list?${params.toString()}`, {
+    permission: "matter:read",
+  });
 }
 
 export async function createProcessor(input: {

@@ -13,11 +13,7 @@
       "status": "draft_internal",
       "variableCount": 19,
       "sectionCount": 11,
-      "aiDraftableSections": [
-        "explanations",
-        "legal_grounds",
-        "result_request"
-      ],
+      "aiDraftableSections": ["explanations", "legal_grounds", "result_request"],
       "sourcesWithPetitionBody": 0,
       "confirmedSections": []
     },
@@ -29,11 +25,7 @@
       "status": "draft_internal",
       "variableCount": 17,
       "sectionCount": 11,
-      "aiDraftableSections": [
-        "responses",
-        "legal_grounds",
-        "result_request"
-      ],
+      "aiDraftableSections": ["responses", "legal_grounds", "result_request"],
       "sourcesWithPetitionBody": 3,
       "confirmedSections": [
         "court_header",
@@ -53,11 +45,7 @@
       "status": "draft_internal",
       "variableCount": 14,
       "sectionCount": 13,
-      "aiDraftableSections": [
-        "objection_details",
-        "legal_grounds",
-        "result_request"
-      ],
+      "aiDraftableSections": ["objection_details", "legal_grounds", "result_request"],
       "sourcesWithPetitionBody": 1,
       "confirmedSections": [
         "file_no",
@@ -76,19 +64,9 @@
       "status": "draft_internal",
       "variableCount": 20,
       "sectionCount": 14,
-      "aiDraftableSections": [
-        "appeal_grounds",
-        "legal_grounds",
-        "result_request"
-      ],
+      "aiDraftableSections": ["appeal_grounds", "legal_grounds", "result_request"],
       "sourcesWithPetitionBody": 2,
-      "confirmedSections": [
-        "file_no",
-        "legal_grounds",
-        "notification_date",
-        "parties",
-        "subject"
-      ]
+      "confirmedSections": ["file_no", "legal_grounds", "notification_date", "parties", "subject"]
     },
     {
       "templateKey": "iscilik_alacaklari_dava_dilekcesi",
@@ -98,12 +76,7 @@
       "status": "draft_internal",
       "variableCount": 24,
       "sectionCount": 13,
-      "aiDraftableSections": [
-        "employment",
-        "explanations",
-        "legal_grounds",
-        "result_request"
-      ],
+      "aiDraftableSections": ["employment", "explanations", "legal_grounds", "result_request"],
       "sourcesWithPetitionBody": 2,
       "confirmedSections": [
         "attachments",

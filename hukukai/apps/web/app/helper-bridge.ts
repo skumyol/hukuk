@@ -6,7 +6,7 @@ import type {
   NativeHelperCapability,
   PairingTokenResponse,
 } from "@hukukai/contracts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { requestApi } from "./api-client-client";
 
 // SPEC-003 §6 — Helper discovery via HTTP probe (browser cannot read ~/.hukukai/helper.json)
@@ -166,11 +166,7 @@ export function useHelperDiscovery() {
         setState("pair_failed");
         return;
       }
-      const bridgeClient = await pairWithHelper(
-        info.port,
-        tokenResult.token,
-        "1.0.0",
-      );
+      const bridgeClient = await pairWithHelper(info.port, tokenResult.token, "1.0.0");
       setClient(bridgeClient);
       setState("paired");
     } catch {

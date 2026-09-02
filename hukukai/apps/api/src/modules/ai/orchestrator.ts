@@ -1,21 +1,29 @@
 // SPEC-004 §3 — RAG orchestrator: retrieve → mask → route → LLM → verify → persist → respond
 
 import type { AiAskRequest, AiAskResponse, AiCitation, AiClaimResult } from "@hukukai/contracts";
-import { eq, inArray } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { schema, withTenantContext } from "../../db";
-import { retrieve, type RetrievedChunk } from "./retrieval";
-import { mask, maskWithNer, unmask, confidence as maskingConfidence, confidenceWithNerCheck } from "./masking";
-import { assembleSystemPrompt, assembleContext } from "./prompt-assembly";
-import { checkBasis, type BasisResult } from "./basis-gate";
-import { routeProvider, isRefusal } from "./router";
-import { verifyCitation, verifyClaims, evaluateAnswerContract, type CitationInput, type ClaimInput, type VerifiedCitation, type VerifiedClaim } from "./verify";
-import { persistAiRun, persistClaims, persistCitations } from "./persist";
-import { runAgentTurn, MAX_AGENT_TURNS } from "./agent";
-import { executeTools, formatToolResults } from "./tool-executor";
-import { TOOL_PERMISSIONS } from "../kararlar/tool-validator";
-import { hasPermission, type PermissionScope } from "../identity/rbac";
 import type { JwtClaims } from "../identity/jwt";
+import { hasPermission, type PermissionScope } from "../identity/rbac";
+import { TOOL_PERMISSIONS } from "../kararlar/tool-validator";
 import type { Msg } from "../providers/llm/types";
+import { MAX_AGENT_TURNS, runAgentTurn } from "./agent";
+import { type BasisResult, checkBasis } from "./basis-gate";
+import { confidenceWithNerCheck, maskWithNer, unmask } from "./masking";
+import { persistAiRun, persistCitations, persistClaims } from "./persist";
+import { assembleContext, assembleSystemPrompt } from "./prompt-assembly";
+import { type RetrievedChunk, retrieve } from "./retrieval";
+import { isRefusal, routeProvider } from "./router";
+import { executeTools, formatToolResults } from "./tool-executor";
+import {
+  type CitationInput,
+  type ClaimInput,
+  evaluateAnswerContract,
+  type VerifiedCitation,
+  type VerifiedClaim,
+  verifyCitation,
+  verifyClaims,
+} from "./verify";
 
 export type Actor = {
   tenantId: string;
@@ -38,7 +46,7 @@ type ParsedLLMResponse = {
   rawText: string;
 };
 
-function parseLLMResponse(text: string, chunks: RetrievedChunk[]): ParsedLLMResponse {
+function parseLLMResponse(text: string, _chunks: RetrievedChunk[]): ParsedLLMResponse {
   // Try to parse JSON from the model output
   try {
     // Find JSON in the response (model may wrap it in markdown)
@@ -50,9 +58,7 @@ function parseLLMResponse(text: string, chunks: RetrievedChunk[]): ParsedLLMResp
           .filter((c): c is ParsedLLMClaim => typeof c === "object" && c !== null && "text" in c)
           .map((c) => ({
             claimText: String(c.text),
-            citedChunkIds: Array.isArray(c.citedChunkIds)
-              ? c.citedChunkIds.map(String)
-              : [],
+            citedChunkIds: Array.isArray(c.citedChunkIds) ? c.citedChunkIds.map(String) : [],
           }));
         return { claims, rawText: text };
       }
@@ -157,7 +163,7 @@ export async function aiAsk(actor: Actor, request: AiAskRequest): Promise<AiAskR
 
   // 5. Multi-turn agent loop (SPEC-012 §6)
   // Run runAgentTurn() in a bounded loop: LLM → parse tool calls → validate → execute → feed back
-  const contextText = assembleContext(chunks);
+  const _contextText = assembleContext(chunks);
   const contextChunks = chunks.map((c) => c.text);
 
   // Build RBAC checker from user roles + TOOL_PERMISSIONS mapping
@@ -176,12 +182,12 @@ export async function aiAsk(actor: Actor, request: AiAskRequest): Promise<AiAskR
     return hasPermission(claims, scope);
   };
 
-  let callCountByTool: Record<string, number> = {};
-  let conversationHistory: Msg[] = [];
+  const callCountByTool: Record<string, number> = {};
+  const conversationHistory: Msg[] = [];
   let finalText = "";
   let totalPromptTokens = 0;
-  let totalCompletionTokens = 0;
-  let providerModel = routeDecision.provider.model;
+  const totalCompletionTokens = 0;
+  const providerModel = routeDecision.provider.model;
   let pendingConfirmation: { tool: string; estimate: string } | undefined;
 
   try {

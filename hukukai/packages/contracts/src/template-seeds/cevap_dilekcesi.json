@@ -91,11 +91,7 @@
     "recipientType": "court",
     "tone": "formal_neutral_turkish",
     "legalReviewRequired": true,
-    "exportGates": [
-      "required_fields",
-      "deterministic_fields_verified",
-      "lawyer_review_confirmed"
-    ]
+    "exportGates": ["required_fields", "deterministic_fields_verified", "lawyer_review_confirmed"]
   },
   "variables": [
     {
@@ -231,12 +227,7 @@
       "result_request",
       "subject"
     ],
-    "sectionsNotInSources": [
-      "attachments",
-      "date_signature",
-      "procedural_objections",
-      "responses"
-    ],
+    "sectionsNotInSources": ["attachments", "date_signature", "procedural_objections", "responses"],
     "sourceFiles": [
       {
         "file": "bal_cevap_dilekcesi.html",
@@ -246,23 +237,12 @@
       {
         "file": "saim_incekas_davaya_cevap_dilekcesi.html",
         "hasPetitionBody": true,
-        "detectedSections": [
-          "file_no",
-          "parties",
-          "vekil",
-          "explanations",
-          "result_request"
-        ]
+        "detectedSections": ["file_no", "parties", "vekil", "explanations", "result_request"]
       },
       {
         "file": "saim_incekas_is_mahkemesi_cevap.html",
         "hasPetitionBody": true,
-        "detectedSections": [
-          "file_no",
-          "vekil",
-          "parties",
-          "subject"
-        ]
+        "detectedSections": ["file_no", "vekil", "parties", "subject"]
       },
       {
         "file": "tuncsuditol_isci_alacagi_cevap.html",

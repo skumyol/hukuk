@@ -2,9 +2,9 @@
 // Wraps each API request with an OTel span and attaches request_id + tenant_id to logs.
 
 import { randomUUID } from "node:crypto";
+import type { Span } from "@opentelemetry/api";
 import type { AuthedRequest } from "../identity/auth-middleware";
 import { Logger, log, withSpanAsync } from "../observability";
-import type { Span } from "@opentelemetry/api";
 
 export type RequestMeta = {
   requestId: string;

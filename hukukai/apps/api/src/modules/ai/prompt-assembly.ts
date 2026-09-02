@@ -14,7 +14,10 @@ Kurallar:
 5. Eğer yeterli kaynak yoksa, boş claims dizisi döndür.`;
 
   if (dataClass === "private" && masked) {
-    return base + "\n\nNot: Özel veriler PII maskelenmiştir. __PII_XXXX___ formatındaki yer tutucuları olduğu gibi kullan.";
+    return (
+      base +
+      "\n\nNot: Özel veriler PII maskelenmiştir. __PII_XXXX___ formatındaki yer tutucuları olduğu gibi kullan."
+    );
   }
 
   return base;
@@ -22,6 +25,9 @@ Kurallar:
 
 export function assembleContext(chunks: RetrievedChunk[]): string {
   return chunks
-    .map((c, i) => `[CHUNK_${i + 1}] documentId=${c.documentId} chunkId=${c.chunkId} page=${c.page ?? "?"}\n${c.text}`)
+    .map(
+      (c, i) =>
+        `[CHUNK_${i + 1}] documentId=${c.documentId} chunkId=${c.chunkId} page=${c.page ?? "?"}\n${c.text}`,
+    )
     .join("\n\n");
 }

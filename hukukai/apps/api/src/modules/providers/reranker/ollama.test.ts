@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { OllamaRerankerProvider } from "./ollama";
 import type { RerankCandidate } from "../../ai/reranker";
+import { OllamaRerankerProvider } from "./ollama";
 
 // Helper to create mock fetch responses
 function mockEmbedResponse(logit: number): Response {
@@ -15,9 +15,30 @@ function mockFetchError(): Response {
 }
 
 const sampleCandidates: RerankCandidate[] = [
-  { chunkId: "c1", documentId: "d1", page: 1, text: "dava süresi hesaplama", source: "tenant", rrfScore: 0.1 },
-  { chunkId: "c2", documentId: "d1", page: 2, text: "tamamen alakasız metin", source: "tenant", rrfScore: 0.05 },
-  { chunkId: "c3", documentId: "d2", page: 1, text: "dava açma süresi ve usul", source: "tenant", rrfScore: 0.08 },
+  {
+    chunkId: "c1",
+    documentId: "d1",
+    page: 1,
+    text: "dava süresi hesaplama",
+    source: "tenant",
+    rrfScore: 0.1,
+  },
+  {
+    chunkId: "c2",
+    documentId: "d1",
+    page: 2,
+    text: "tamamen alakasız metin",
+    source: "tenant",
+    rrfScore: 0.05,
+  },
+  {
+    chunkId: "c3",
+    documentId: "d2",
+    page: 1,
+    text: "dava açma süresi ve usul",
+    source: "tenant",
+    rrfScore: 0.08,
+  },
 ];
 
 describe("OllamaRerankerProvider", () => {
@@ -114,7 +135,14 @@ describe("OllamaRerankerProvider", () => {
 
     const provider = new OllamaRerankerProvider({ model: "test-model", fetchImpl });
     const reranked = await provider.rerank("test", [
-      { chunkId: "c1", documentId: "d1", page: 1, text: "test text", source: "tenant", rrfScore: 0.1 },
+      {
+        chunkId: "c1",
+        documentId: "d1",
+        page: 1,
+        text: "test text",
+        source: "tenant",
+        rrfScore: 0.1,
+      },
     ]);
 
     expect(reranked[0].rerankScore).toBeCloseTo(0.5, 5);
@@ -130,10 +158,18 @@ describe("OllamaRerankerProvider", () => {
 
     const provider = new OllamaRerankerProvider({ model: "test-model", fetchImpl });
     await provider.rerank("my query", [
-      { chunkId: "c1", documentId: "d1", page: 1, text: "my document text", source: "tenant", rrfScore: 0.1 },
+      {
+        chunkId: "c1",
+        documentId: "d1",
+        page: 1,
+        text: "my document text",
+        source: "tenant",
+        rrfScore: 0.1,
+      },
     ]);
 
     expect(capturedBody).not.toBeNull();
+    // biome-ignore lint/style/noNonNullAssertion: test assertion
     const parsed = JSON.parse(capturedBody!);
     expect(parsed.input).toBe("my query\nmy document text");
     expect(parsed.model).toBe("test-model");

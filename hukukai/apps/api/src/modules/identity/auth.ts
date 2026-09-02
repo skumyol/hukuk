@@ -1,10 +1,10 @@
-import { eq, sql } from "drizzle-orm";
 import type { SessionMeResponse } from "@hukukai/contracts";
 import type { UserRole } from "@hukukai/domain";
+import { eq, sql } from "drizzle-orm";
 import { db, schema, withTenantContext } from "../../db";
 import { writeAuditEvent } from "../audit/writer";
 import { generateRefreshToken, type JwtClaims, signSessionJwt } from "./jwt";
-import { getSession, type KratosSession, type KratosAuthMethod } from "./kratos-client";
+import { getSession, type KratosAuthMethod, type KratosSession } from "./kratos-client";
 
 const MFA_METHODS: ReadonlySet<string> = new Set(["totp", "webauthn", "lookup_secret"]);
 

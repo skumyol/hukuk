@@ -1,9 +1,9 @@
 "use client";
 
 import type { JobGetResponse } from "@hukukai/contracts";
-import { StatusBadge } from "../ui-badges";
-import { isApiFailure, requestApi } from "../api-client-client";
 import { useCallback, useEffect, useState } from "react";
+import { isApiFailure, requestApi } from "../api-client-client";
+import { StatusBadge } from "../ui-badges";
 
 type JobQueueProps = {
   onConfirm: (jobId: string) => void;
@@ -37,7 +37,7 @@ const kindLabels: Record<string, string> = {
   uets_ingest: "UETS Alım",
 };
 
-export function JobQueue({ onConfirm, refreshKey }: JobQueueProps) {
+export function JobQueue({ onConfirm, refreshKey: _refreshKey }: JobQueueProps) {
   const [jobs, setJobs] = useState<JobGetResponse[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -55,7 +55,7 @@ export function JobQueue({ onConfirm, refreshKey }: JobQueueProps) {
 
   useEffect(() => {
     fetchJobs();
-  }, [fetchJobs, refreshKey]);
+  }, [fetchJobs]);
 
   const handleConfirm = async (jobId: string) => {
     const result = await requestApi<{ id: string; confirmedAt: string }>("/api/job.confirm", {

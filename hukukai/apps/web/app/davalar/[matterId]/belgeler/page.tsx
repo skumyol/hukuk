@@ -1,10 +1,10 @@
+import type { DocumentItem } from "@hukukai/contracts";
 import Link from "next/link";
 import { StatusBadge } from "../../../app-shell";
-import { MatterWorkspace } from "../../../matter-workspace";
-import { getMatterWorkspaceScreen } from "../../../matter-workspace-api";
 import { fetchDocumentList, reprocessDocumentAction } from "../../../belgeler-api";
 import { DocumentUploadForm } from "../../../document-upload-form";
-import type { DocumentItem } from "@hukukai/contracts";
+import { MatterWorkspace } from "../../../matter-workspace";
+import { getMatterWorkspaceScreen } from "../../../matter-workspace-api";
 
 export const dynamic = "force-dynamic";
 
@@ -25,13 +25,7 @@ export default async function MatterDocumentsPage({
   );
 }
 
-function DocumentsTab({
-  matterId,
-  documents,
-}: {
-  matterId: string;
-  documents: DocumentItem[];
-}) {
+function DocumentsTab({ matterId, documents }: { matterId: string; documents: DocumentItem[] }) {
   return (
     <section className="panel panel--flush">
       <div className="panel-header">
@@ -68,7 +62,9 @@ function DocumentsTab({
                   </td>
                   <td>{doc.sourceKind}</td>
                   <td>
-                    <StatusBadge tone={statusTone(doc.status)}>{statusLabel(doc.status)}</StatusBadge>
+                    <StatusBadge tone={statusTone(doc.status)}>
+                      {statusLabel(doc.status)}
+                    </StatusBadge>
                   </td>
                   <td className="mono">
                     {doc.ocrConfidence ? `${(Number(doc.ocrConfidence) * 100).toFixed(0)}%` : "-"}

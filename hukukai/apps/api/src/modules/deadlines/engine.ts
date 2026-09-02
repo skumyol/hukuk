@@ -2,14 +2,14 @@
 // Pure function: rule + triggerDate + holidays → DeadlineComputeResult
 // No DB access, no side effects.
 
-import type { LegalDeadlineRule, DeadlineComputeResult } from "@hukukai/domain";
+import type { DeadlineComputeResult, LegalDeadlineRule } from "@hukukai/domain";
 import {
   addDurationByUnit,
   excludeTriggerDay,
-  isNonWorkingDay,
-  rollForwardToWorkingDay,
   type HolidayEntry,
+  isNonWorkingDay,
   type PureDate,
+  rollForwardToWorkingDay,
 } from "./date-math";
 import { vacationPolicyHandlers } from "./vacation-policies";
 
@@ -41,15 +41,8 @@ export function computeDeadline(
   }
 
   // Step 2: Add duration by unit
-  let dueDate = addDurationByUnit(
-    countingStart,
-    rule.durationValue,
-    rule.durationUnit,
-    holidays,
-  );
-  steps.push(
-    `Süre eklendi: ${rule.durationValue} ${rule.durationUnit} → ara vade: ${dueDate}`,
-  );
+  let dueDate = addDurationByUnit(countingStart, rule.durationValue, rule.durationUnit, holidays);
+  steps.push(`Süre eklendi: ${rule.durationValue} ${rule.durationUnit} → ara vade: ${dueDate}`);
 
   // Step 3: Apply court-granted extension if specified
   if (assumptions?.courtGrantedExtensionDays && assumptions.courtGrantedExtensionDays > 0) {
@@ -65,7 +58,9 @@ export function computeDeadline(
   if (vacationHandler) {
     // Allow override of vacation applicability
     if (assumptions?.judicialVacationApplicableOverride === false) {
-      steps.push(`Adli tatil politikası (${rule.judicialVacationPolicy}) kullanıcı tarafından devre dışı bırakıldı.`);
+      steps.push(
+        `Adli tatil politikası (${rule.judicialVacationPolicy}) kullanıcı tarafından devre dışı bırakıldı.`,
+      );
     } else {
       const vacationResult = vacationHandler(dueDate, trigger, holidays);
       if (vacationResult.applied) {
@@ -80,17 +75,13 @@ export function computeDeadline(
     if (isNonWorkingDay(dueDate, holidays)) {
       const before = dueDate;
       dueDate = rollForwardToWorkingDay(dueDate, holidays);
-      steps.push(
-        `Son gün (${before}) hafta sonu/resmî tatil — ilk iş gününe uzatıldı: ${dueDate}`,
-      );
+      steps.push(`Son gün (${before}) hafta sonu/resmî tatil — ilk iş gününe uzatıldı: ${dueDate}`);
     }
   }
 
   // Step 6: Warnings
   if (rule.requiresLawyerReview) {
-    warnings.push(
-      "Bu kural lawyer_draft statüsündedir — avukat onayı gereklidir.",
-    );
+    warnings.push("Bu kural lawyer_draft statüsündedir — avukat onayı gereklidir.");
   }
 
   // Check if holiday data is available for the trigger year

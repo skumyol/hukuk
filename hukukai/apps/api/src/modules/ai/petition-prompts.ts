@@ -48,10 +48,7 @@ export function buildLayerBPrompt(params: {
 }): string {
   const { templateName, category, riskLevel, schema, variables } = params;
 
-  const lines: string[] = [
-    `Şablon: ${templateName}`,
-    `Kategori: ${category}`,
-  ];
+  const lines: string[] = [`Şablon: ${templateName}`, `Kategori: ${category}`];
 
   if (riskLevel) {
     lines.push(`Risk seviyesi: ${riskLevel}`);
@@ -181,10 +178,7 @@ export function assemblePetitionPrompt(params: {
     .map((v) => `  - {{${v.name}}} (${v.type}, ${v.required ? "zorunlu" : "opsiyonel"})`)
     .join("\n");
 
-  const extractionPrompt = LAYER_C_EXTRACTION_PROMPT.replace(
-    "{{VARIABLES_LIST}}",
-    variablesList,
-  );
+  const extractionPrompt = LAYER_C_EXTRACTION_PROMPT.replace("{{VARIABLES_LIST}}", variablesList);
 
   const userPrompt = `Kullanıcı girişi:\n${params.userInput}\n\nBu girişten dilekçe taslağı oluştur.`;
 

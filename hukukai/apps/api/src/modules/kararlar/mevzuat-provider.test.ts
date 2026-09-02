@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
-  StubMevzuatProvider,
   extractArticle,
   getMevzuatProvider,
   resolveLawNumber,
+  StubMevzuatProvider,
   setMevzuatProvider,
 } from "./mevzuat-provider";
 

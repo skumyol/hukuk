@@ -205,7 +205,7 @@ export function hasPotentialNames(text: string): boolean {
   // Match capitalized words that are NOT at the start of a sentence
   // Turkish-specific: names like "Ahmet Yılmaz", "Ayşe Fatma"
   // Note: \b doesn't work with Turkish Unicode chars, use (^|\s) instead
-  const sentenceStarts = /^(?:[.!?]\s+|[•\-]\s+|^\s*)/g;
+  const sentenceStarts = /^(?:[.!?]\s+|[•-]\s+|^\s*)/g;
   const withoutStarts = text.replace(sentenceStarts, "");
   const namePattern = /(?:^|\s)([A-ZÇĞİÖŞÜ][a-zçğıöşü]+(?:\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]+)+)/g;
   const matches = withoutStarts.match(namePattern);
@@ -225,4 +225,3 @@ export function confidenceWithNerCheck(map: MaskEntry[], text: string): number {
 
   return baseConfidence;
 }
-

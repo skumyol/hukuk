@@ -1,18 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { LocalAuditLog } from "../audit/local-log";
-import {
-  selectCompatibleUpdate,
-  type HelperUpdateChannel,
-  type HelperUpdateArtifact,
-  type HelperUpdateManifest,
-} from "./manifest";
-import {
-  readHelperUpdateState,
-  stageHelperUpdate,
-  type HelperUpdateState,
-} from "./workflow";
 import type { HelperUpdatePlatform } from "./config";
+import {
+  type HelperUpdateArtifact,
+  type HelperUpdateChannel,
+  type HelperUpdateManifest,
+  selectCompatibleUpdate,
+} from "./manifest";
+import { type HelperUpdateState, readHelperUpdateState, stageHelperUpdate } from "./workflow";
 
 export type UpdateCheckResult = {
   checkedAt: string;
@@ -50,9 +46,7 @@ export async function fetchManifest(
   return body;
 }
 
-export async function checkAndStageUpdate(
-  config: UpdateCheckerConfig,
-): Promise<UpdateCheckResult> {
+export async function checkAndStageUpdate(config: UpdateCheckerConfig): Promise<UpdateCheckResult> {
   const now = config.now ?? (() => new Date());
   const fetchImpl = config.fetchImpl ?? fetch;
   const checkedAt = now().toISOString();
@@ -104,7 +98,8 @@ export async function checkAndStageUpdate(
   }
 
   const fetchArtifact =
-    config.fetchArtifact ?? ((artifact: HelperUpdateArtifact) => defaultFetchArtifact(artifact, fetchImpl));
+    config.fetchArtifact ??
+    ((artifact: HelperUpdateArtifact) => defaultFetchArtifact(artifact, fetchImpl));
 
   const state = await stageHelperUpdate({
     updateDir: config.updateDir,

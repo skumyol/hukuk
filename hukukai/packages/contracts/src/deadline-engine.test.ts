@@ -3,8 +3,8 @@ import {
   deadlineComputeRequestSchema,
   deadlineCreateFromComputationRequestSchema,
   deadlineOverrideRequestSchema,
-  legalRuleListRequestSchema,
   holidayListRequestSchema,
+  legalRuleListRequestSchema,
 } from "./schemas";
 
 describe("SPEC-013 Deadline engine — Zod schema validation", () => {

@@ -7,12 +7,12 @@ import type {
   DeadlineListResponse,
   HearingAddResponse,
   HearingListResponse,
-  LegalRuleListResponse,
   LedgerAccountCreateResponse,
   LedgerAccountListResponse,
   LedgerBalanceResponse,
   LedgerEntryAddResponse,
   LedgerEntryListResponse,
+  LegalRuleListResponse,
   MatterGetResponse,
   NoteAddResponse,
   NoteListResponse,
@@ -23,7 +23,7 @@ import type {
 } from "@hukukai/contracts";
 import type { JudicialBranch, PartyRole } from "@hukukai/domain";
 import { revalidatePath } from "next/cache";
-import { formString, isApiFailure, requestApi, type ApiFailure } from "./api-client";
+import { type ApiFailure, formString, isApiFailure, requestApi } from "./api-client";
 import type { AsyncScreen } from "./frontend-contracts";
 
 export type MatterWorkspaceData = {
@@ -326,9 +326,7 @@ export async function addLedgerEntryAction(formData: FormData): Promise<void> {
 
 // SPEC-013 — Deadline engine
 
-export async function fetchLegalRules(): Promise<
-  LegalRuleListResponse | ApiFailure
-> {
+export async function fetchLegalRules(): Promise<LegalRuleListResponse | ApiFailure> {
   return requestApi<LegalRuleListResponse>("/api/legalRule.list", {
     method: "GET",
     permission: "matter:read",
@@ -356,9 +354,7 @@ export async function computeDeadlineAction(
   });
 }
 
-export async function createFromComputationAction(
-  formData: FormData,
-): Promise<void> {
+export async function createFromComputationAction(formData: FormData): Promise<void> {
   "use server";
 
   const matterId = formString(formData, "matterId");

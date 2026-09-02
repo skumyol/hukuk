@@ -1,7 +1,7 @@
 import type {
+  DocumentItem,
   DocumentListResponse,
   DocumentReprocessResponse,
-  DocumentItem,
 } from "@hukukai/contracts";
 import { revalidatePath } from "next/cache";
 import { formString, isApiFailure, requestApi } from "./api-client";

@@ -3,9 +3,9 @@
 // data_class='private' + masked → hosting ∈ {eu, local} + valid basis; non_eu rejected
 // data_class='private' + unmasked → hosting='local' only, or blocked
 
-import type { LlmProvider, LlmHosting } from "../providers/llm/types";
 import { getLlmProvider } from "../providers";
 import { StubLlmProvider } from "../providers/llm/stub";
+import type { LlmHosting, LlmProvider } from "../providers/llm/types";
 import type { BasisResult } from "./basis-gate";
 
 export type RouteDecision = {

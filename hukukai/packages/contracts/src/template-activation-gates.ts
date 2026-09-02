@@ -36,7 +36,8 @@ function hasTextArray(value: unknown): value is string[] {
 
 export function validateTemplateActivationGate(input: TemplateActivationGateInput): string[] {
   const errors: string[] = [];
-  const reviewRequired = input.status === "lawyer_reviewed" || input.status === "active" || input.lawyerReviewed;
+  const reviewRequired =
+    input.status === "lawyer_reviewed" || input.status === "active" || input.lawyerReviewed;
   const metadata = asReviewMetadata(input.reviewingLawyer);
 
   if (!reviewRequired) return errors;
@@ -47,7 +48,9 @@ export function validateTemplateActivationGate(input: TemplateActivationGateInpu
 
   if (!hasText(metadata.name)) errors.push(`${input.name}: reviewing lawyer name is required`);
   if (!hasText(metadata.baroSicilNo) && !hasText(metadata.internalReviewerId)) {
-    errors.push(`${input.name}: reviewing lawyer bar registration number or internal ID is required`);
+    errors.push(
+      `${input.name}: reviewing lawyer bar registration number or internal ID is required`,
+    );
   }
   if (!hasText(metadata.reviewDate)) errors.push(`${input.name}: review date is required`);
   if (typeof metadata.version !== "number" || metadata.version < 1) {
@@ -71,10 +74,13 @@ export function validateTemplateActivationGate(input: TemplateActivationGateInpu
   if (input.status !== "active") return errors;
 
   const approvedSamples = (metadata.sampleReviews ?? []).filter(
-    (sample) => sample.anonymized === true && sample.approved === true && hasText(sample.reviewedAt),
+    (sample) =>
+      sample.anonymized === true && sample.approved === true && hasText(sample.reviewedAt),
   );
   if (approvedSamples.length < ACTIVE_SAMPLE_MIN || approvedSamples.length > ACTIVE_SAMPLE_MAX) {
-    errors.push(`${input.name}: active system templates require 3-5 anonymized approved sample reviews`);
+    errors.push(
+      `${input.name}: active system templates require 3-5 anonymized approved sample reviews`,
+    );
   }
   if (metadata.validatorTestsPassed !== true) {
     errors.push(`${input.name}: active templates require validator test approval`);

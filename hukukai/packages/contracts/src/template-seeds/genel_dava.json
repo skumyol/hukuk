@@ -91,11 +91,7 @@
     "recipientType": "court",
     "tone": "formal_neutral_turkish",
     "legalReviewRequired": true,
-    "exportGates": [
-      "required_fields",
-      "deterministic_fields_verified",
-      "lawyer_review_confirmed"
-    ]
+    "exportGates": ["required_fields", "deterministic_fields_verified", "lawyer_review_confirmed"]
   },
   "variables": [
     {

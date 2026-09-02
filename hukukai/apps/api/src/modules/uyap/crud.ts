@@ -103,9 +103,7 @@ export async function listUyapJobs(
   const limit = Math.min(params.limit ?? 25, 100);
 
   return withTenantContext(actor.tenantId, async (tx) => {
-    const conditions = [
-      inArray(schema.job.kind, [...UYAP_JOB_KINDS] as never),
-    ];
+    const conditions = [inArray(schema.job.kind, [...UYAP_JOB_KINDS] as never)];
 
     if (params.status) {
       conditions.push(eq(schema.job.status, params.status as never));

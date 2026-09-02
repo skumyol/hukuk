@@ -5,12 +5,12 @@
 
 import {
   context,
-  diag,
   DiagConsoleLogger,
   DiagLogLevel,
-  trace,
+  diag,
   type Span,
   type Tracer,
+  trace,
 } from "@opentelemetry/api";
 import type { ErrorEvent as SentryErrorEvent } from "@sentry/bun";
 
@@ -31,7 +31,10 @@ export function initObservability(config: ObservabilityConfig): void {
 
   const env = config.environment ?? process.env.NODE_ENV ?? "development";
 
-  diag.setLogger(new DiagConsoleLogger(), env === "development" ? DiagLogLevel.INFO : DiagLogLevel.WARN);
+  diag.setLogger(
+    new DiagConsoleLogger(),
+    env === "development" ? DiagLogLevel.INFO : DiagLogLevel.WARN,
+  );
 
   // OTel SDK setup — lazy import to avoid loading in test env
   if (process.env.OTEL_EXPORTER_OTLP_ENDPOINT || env === "development") {
@@ -42,9 +45,12 @@ export function initObservability(config: ObservabilityConfig): void {
 
   // Sentry — env-gated
   if (config.sentryDsn || process.env.SENTRY_DSN) {
-    setupSentry(config.sentryDsn ?? process.env.SENTRY_DSN!, env, config.serviceName).catch((err) => {
-      diag.error("Failed to initialize Sentry", err);
-    });
+    // biome-ignore lint/style/noNonNullAssertion: known non-null
+    setupSentry(config.sentryDsn ?? process.env.SENTRY_DSN!, env, config.serviceName).catch(
+      (err) => {
+        diag.error("Failed to initialize Sentry", err);
+      },
+    );
   }
 
   tracer = trace.getTracer(config.serviceName, config.serviceVersion);
@@ -137,7 +143,11 @@ export function startSpan(name: string, attributes?: Record<string, string>): Sp
   return span;
 }
 
-export function withSpan<T>(name: string, fn: (span: Span) => T, attributes?: Record<string, string>): T {
+export function withSpan<T>(
+  name: string,
+  fn: (span: Span) => T,
+  attributes?: Record<string, string>,
+): T {
   const t = getTracer();
   return t.startActiveSpan(name, { attributes }, (span) => {
     try {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { bindTemplate, validateTemplate, type TemplateVariable } from "../ai/template-render";
+import { bindTemplate, type TemplateVariable, validateTemplate } from "../ai/template-render";
 
 describe("bindTemplate", () => {
   const variables: TemplateVariable[] = [
@@ -58,9 +58,7 @@ describe("validateTemplate", () => {
 
   test("reports undeclared placeholders", () => {
     const body = "Avukat: {{ad}}, Extra: {{ek}}";
-    const variables: TemplateVariable[] = [
-      { name: "ad", type: "string", required: true },
-    ];
+    const variables: TemplateVariable[] = [{ name: "ad", type: "string", required: true }];
     const errors = validateTemplate(body, variables);
     expect(errors.some((e) => e.includes("ek"))).toBe(true);
   });

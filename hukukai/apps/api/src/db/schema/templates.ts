@@ -13,11 +13,7 @@ import { tenant } from "./identity";
 
 // SPEC-014 §3 — Template risk level and status enums
 
-export const templateRiskLevelEnum = pgEnum("template_risk_level", [
-  "low",
-  "medium",
-  "high",
-]);
+export const templateRiskLevelEnum = pgEnum("template_risk_level", ["low", "medium", "high"]);
 
 export const templateStatusEnum = pgEnum("template_status", [
   "draft_internal",

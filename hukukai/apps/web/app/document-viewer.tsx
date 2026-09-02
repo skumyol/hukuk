@@ -21,6 +21,7 @@ type DocumentViewerProps = {
 };
 
 export function DocumentViewer({
+  // biome-ignore lint/correctness/noUnusedFunctionParameters: reserved for future use
   documentId,
   initialPage = 1,
   highlightSnippet,

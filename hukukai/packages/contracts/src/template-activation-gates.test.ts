@@ -54,8 +54,12 @@ describe("validateTemplateActivationGate", () => {
     expect(errors).toContain(
       "Genel Dava Dilekçesi: active system templates require 3-5 anonymized approved sample reviews",
     );
-    expect(errors).toContain("Genel Dava Dilekçesi: active templates require validator test approval");
-    expect(errors).toContain("Genel Dava Dilekçesi: active templates require UYAP/export format test approval");
+    expect(errors).toContain(
+      "Genel Dava Dilekçesi: active templates require validator test approval",
+    );
+    expect(errors).toContain(
+      "Genel Dava Dilekçesi: active templates require UYAP/export format test approval",
+    );
   });
 
   test("accepts active templates only with reviewer metadata, tests, and 3-5 approved samples", () => {

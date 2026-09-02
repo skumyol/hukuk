@@ -1,17 +1,7 @@
 // SPEC-013 §3.4 — Per-jurisdiction judicial vacation policy handlers
 // Pure functions, no DB access.
 
-import {
-  addDays,
-  addWeeks,
-  type HolidayEntry,
-  type PureDate,
-  isWeekend,
-  isOfficialHoliday,
-  parseDate,
-  formatDate,
-  getYear,
-} from "./date-math";
+import { addDays, addWeeks, getYear, type HolidayEntry, type PureDate } from "./date-math";
 
 export type VacationResult = {
   dueDate: PureDate;
@@ -24,7 +14,7 @@ export type VacationResult = {
 // to 1 week after the vacation ends (HMK m.104).
 export function hmkExtension(
   dueDate: PureDate,
-  triggerDate: PureDate,
+  _triggerDate: PureDate,
   _holidays: HolidayEntry[],
 ): VacationResult {
   const year = getYear(dueDate);
@@ -52,7 +42,7 @@ export function hmkExtension(
 // by 7 days after the vacation ends.
 export function iyukExtension(
   dueDate: PureDate,
-  triggerDate: PureDate,
+  _triggerDate: PureDate,
   _holidays: HolidayEntry[],
 ): VacationResult {
   const year = getYear(dueDate);
@@ -78,7 +68,7 @@ export function iyukExtension(
 // CMK adli tatil: generally +3 days extension
 export function cmkExtension(
   dueDate: PureDate,
-  triggerDate: PureDate,
+  _triggerDate: PureDate,
   _holidays: HolidayEntry[],
 ): VacationResult {
   const year = getYear(dueDate);
@@ -104,7 +94,7 @@ export function cmkExtension(
 // İİK — HMK adli tatil otomatik uygulanmaz
 export function icraSpecial(
   dueDate: PureDate,
-  triggerDate: PureDate,
+  _triggerDate: PureDate,
   _holidays: HolidayEntry[],
 ): VacationResult {
   return {
@@ -117,7 +107,7 @@ export function icraSpecial(
 // No vacation policy applies
 export function doesNotApply(
   dueDate: PureDate,
-  triggerDate: PureDate,
+  _triggerDate: PureDate,
   _holidays: HolidayEntry[],
 ): VacationResult {
   return {

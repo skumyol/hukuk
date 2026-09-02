@@ -2,8 +2,12 @@
 // Multi-turn agent flow: orchestrator calls runAgentTurn() in a bounded loop.
 // ToolValidator handles: count cap (6/turn), injection sanitization, PII data-class guard, per-tool query cap, RBAC
 
+import {
+  type ToolCall,
+  type ToolValidationResult,
+  validateToolCalls,
+} from "../kararlar/tool-validator";
 import type { LlmProvider, Msg } from "../providers/llm/types";
-import { validateToolCalls, type ToolCall, type ToolValidationResult } from "../kararlar/tool-validator";
 
 export type AgentResult = {
   text: string;

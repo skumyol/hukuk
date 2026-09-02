@@ -1,4 +1,9 @@
-import type { UyapPageSnapshot, UyapPageType, UyapAdapterAction, UyapActionResult } from "@hukukai/contracts";
+import type {
+  UyapActionResult,
+  UyapAdapterAction,
+  UyapPageSnapshot,
+  UyapPageType,
+} from "@hukukai/contracts";
 import { buildSnapshot, detectPageType } from "../snapshot";
 
 export type UyapAdapter = {

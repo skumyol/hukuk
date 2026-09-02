@@ -2,7 +2,7 @@
 // Generates DOCX via `docx` npm, PDF via LibreOffice headless, UDF via XML writer.
 // Runs as async JobKind="export" via Graphile Worker.
 
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from "docx";
+import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import { bindTemplate, type TemplateVariable } from "../ai/template-render";
 
 export type ExportFormat = "docx" | "pdf" | "udf";
@@ -90,12 +90,11 @@ export async function generatePdf(docxBuffer: Buffer): Promise<Buffer> {
     await writeFile(docxPath, docxBuffer);
 
     // Try LibreOffice headless
-    await execFileAsync("libreoffice", [
-      "--headless",
-      "--convert-to", "pdf",
-      "--outdir", tmpDir,
-      docxPath,
-    ], { timeout: 30000 });
+    await execFileAsync(
+      "libreoffice",
+      ["--headless", "--convert-to", "pdf", "--outdir", tmpDir, docxPath],
+      { timeout: 30000 },
+    );
 
     return await readFile(pdfPath);
   } catch {

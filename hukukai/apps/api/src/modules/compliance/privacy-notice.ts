@@ -1,10 +1,6 @@
 // KVKK m.10 — Privacy notice CRUD (aydınlatma & açık rıza)
 // launch-blocker L2
 
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
-import { schema, withTenantContext } from "../../db";
-import { writeAuditEvent } from "../audit/writer";
-import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 import type {
   NoticeKind,
   PrivacyNoticeCreateRequest,
@@ -15,6 +11,10 @@ import type {
   PrivacyNoticeUpdateRequest,
   PrivacyNoticeUpdateResponse,
 } from "@hukukai/contracts";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { schema, withTenantContext } from "../../db";
+import { writeAuditEvent } from "../audit/writer";
+import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 
 type ActorContext = {
   tenantId: string;
@@ -50,9 +50,7 @@ export async function getActiveNotice(
     const conditions = [
       eq(schema.privacyNotice.kind, kind),
       eq(schema.privacyNotice.isActive, true),
-      scope
-        ? eq(schema.privacyNotice.scope, scope as never)
-        : isNull(schema.privacyNotice.scope),
+      scope ? eq(schema.privacyNotice.scope, scope as never) : isNull(schema.privacyNotice.scope),
     ];
 
     const tenantRows = await tx
@@ -93,10 +91,7 @@ export async function listNotices(
 ): Promise<PrivacyNoticeListResponse> {
   return withTenantContext(actor.tenantId, async (tx) => {
     const conditions = [
-      or(
-        eq(schema.privacyNotice.tenantId, actor.tenantId),
-        isNull(schema.privacyNotice.tenantId),
-      ),
+      or(eq(schema.privacyNotice.tenantId, actor.tenantId), isNull(schema.privacyNotice.tenantId)),
     ];
 
     if (input.kind) {

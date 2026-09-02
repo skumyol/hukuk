@@ -12,12 +12,12 @@ import type {
 } from "@hukukai/contracts";
 import type { CourtSource, DecisionText, PinnedPrecedent } from "@hukukai/domain";
 import { and, desc, eq, isNull, lt } from "drizzle-orm";
-import { withTenantContext, schema } from "../../db";
+import { schema, withTenantContext } from "../../db";
 import { writeAuditEvent } from "../audit/writer";
 import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
-import { getYargiMcpClient, type SearchParams } from "./yargi-mcp-client";
 import { searchMevzuat } from "./mevzuat-provider";
-import { validateToolCalls, type ToolCall } from "./tool-validator";
+import { type ToolCall, validateToolCalls } from "./tool-validator";
+import { getYargiMcpClient, type SearchParams } from "./yargi-mcp-client";
 
 type ActorContext = {
   tenantId: string;
@@ -80,12 +80,7 @@ function validateTool(toolName: string, params: Record<string, unknown>): void {
         429,
       );
     }
-    throw new ApiErrorException(
-      ErrorCodes.VALIDATION_ERROR,
-      result.reason,
-      undefined,
-      422,
-    );
+    throw new ApiErrorException(ErrorCodes.VALIDATION_ERROR, result.reason, undefined, 422);
   }
 }
 
@@ -188,7 +183,13 @@ export async function searchDecisions(
         court: input.court,
         keywords: input.keywords,
         resultCount: result.items.length,
-        ...(auditCtx ? { tool: auditCtx.toolName, dataClass: auditCtx.dataClass, paramsHash: await paramsHash(auditCtx.toolParams) } : {}),
+        ...(auditCtx
+          ? {
+              tool: auditCtx.toolName,
+              dataClass: auditCtx.dataClass,
+              paramsHash: await paramsHash(auditCtx.toolParams),
+            }
+          : {}),
       },
     });
   });
@@ -231,7 +232,13 @@ export async function getDecision(
       resourceId: input.decisionId,
       metadata: {
         court: input.court,
-        ...(auditCtx ? { tool: auditCtx.toolName, dataClass: auditCtx.dataClass, paramsHash: await paramsHash(auditCtx.toolParams) } : {}),
+        ...(auditCtx
+          ? {
+              tool: auditCtx.toolName,
+              dataClass: auditCtx.dataClass,
+              paramsHash: await paramsHash(auditCtx.toolParams),
+            }
+          : {}),
       },
     });
   });
@@ -263,7 +270,13 @@ export async function searchMevzuatHandler(
           kanun: input.kanun,
           madde: input.madde,
           query: input.query,
-          ...(auditCtx ? { tool: auditCtx.toolName, dataClass: auditCtx.dataClass, paramsHash: await paramsHash(auditCtx.toolParams) } : {}),
+          ...(auditCtx
+            ? {
+                tool: auditCtx.toolName,
+                dataClass: auditCtx.dataClass,
+                paramsHash: await paramsHash(auditCtx.toolParams),
+              }
+            : {}),
         },
       });
     });
@@ -306,7 +319,13 @@ export async function pinPrecedent(
           court: input.court,
           matterId: input.matterId,
           idempotent: true,
-          ...(auditCtx ? { tool: auditCtx.toolName, dataClass: auditCtx.dataClass, paramsHash: await paramsHash(auditCtx.toolParams) } : {}),
+          ...(auditCtx
+            ? {
+                tool: auditCtx.toolName,
+                dataClass: auditCtx.dataClass,
+                paramsHash: await paramsHash(auditCtx.toolParams),
+              }
+            : {}),
         },
       });
       return {
@@ -345,7 +364,13 @@ export async function pinPrecedent(
         decisionId: input.decisionId,
         court: input.court,
         matterId: input.matterId,
-        ...(auditCtx ? { tool: auditCtx.toolName, dataClass: auditCtx.dataClass, paramsHash: await paramsHash(auditCtx.toolParams) } : {}),
+        ...(auditCtx
+          ? {
+              tool: auditCtx.toolName,
+              dataClass: auditCtx.dataClass,
+              paramsHash: await paramsHash(auditCtx.toolParams),
+            }
+          : {}),
       },
     });
 
@@ -399,9 +424,7 @@ export async function listPinned(
 
     const items = rows.slice(0, input.limit).map(toPinnedPrecedent);
     const nextCursor =
-      rows.length > input.limit
-        ? (rows[input.limit - 1]?.createdAt.toISOString() ?? null)
-        : null;
+      rows.length > input.limit ? (rows[input.limit - 1]?.createdAt.toISOString() ?? null) : null;
 
     return { items, nextCursor };
   });
@@ -450,9 +473,12 @@ export async function unpinPrecedent(
 
 // --- Parsers ---
 
-export function parseListPinned(
-  input: unknown,
-): { limit: number; cursor?: string; matterId?: string; court?: string } {
+export function parseListPinned(input: unknown): {
+  limit: number;
+  cursor?: string;
+  matterId?: string;
+  court?: string;
+} {
   const body = (input ?? {}) as Record<string, unknown>;
   return {
     limit: listLimit(body.limit),

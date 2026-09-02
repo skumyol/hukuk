@@ -5,19 +5,19 @@ import type {
   DeadlineCreateFromComputationResponse,
   DeadlineOverrideRequest,
   DeadlineOverrideResponse,
-  LegalRuleListRequest,
-  LegalRuleListResponse,
   HolidayListRequest,
   HolidayListResponse,
+  LegalRuleListRequest,
+  LegalRuleListResponse,
 } from "@hukukai/contracts";
 import type { LegalDeadlineRule } from "@hukukai/domain";
-import { eq, and, lte, gte } from "drizzle-orm";
-import { schema, withTenantContext, db } from "../../db";
+import { and, eq } from "drizzle-orm";
+import { db, schema, withTenantContext } from "../../db";
 import { writeAuditEvent } from "../audit/writer";
 import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
-import { computeDeadline, type ComputeAssumptions } from "./engine";
-import { selectRule, NoMatchingRuleError, AmbiguousRuleError } from "./rule-selection";
 import type { HolidayEntry } from "./date-math";
+import { type ComputeAssumptions, computeDeadline } from "./engine";
+import { AmbiguousRuleError, NoMatchingRuleError, selectRule } from "./rule-selection";
 
 type ActorContext = {
   tenantId: string;
@@ -50,16 +50,16 @@ function toLegalDeadlineRule(row: typeof schema.legalDeadlineRule.$inferSelect):
   };
 }
 
-async function loadRules(
-  jurisdiction: string,
-  ruleKey: string,
-): Promise<LegalDeadlineRule[]> {
+async function loadRules(jurisdiction: string, ruleKey: string): Promise<LegalDeadlineRule[]> {
   const rows = await db
     .select()
     .from(schema.legalDeadlineRule)
     .where(
       and(
-        eq(schema.legalDeadlineRule.jurisdiction, jurisdiction as "HMK" | "CMK" | "IYUK" | "IIK" | "custom"),
+        eq(
+          schema.legalDeadlineRule.jurisdiction,
+          jurisdiction as "HMK" | "CMK" | "IYUK" | "IIK" | "custom",
+        ),
         eq(schema.legalDeadlineRule.ruleKey, ruleKey),
       ),
     );
@@ -83,7 +83,13 @@ export async function computeDeadlineAction(
   input: DeadlineComputeRequest,
 ): Promise<DeadlineComputeResponse> {
   const rules = await loadRules(input.jurisdiction, input.ruleKey);
-  const rule = selectRule(rules, input.jurisdiction, input.ruleKey, input.triggerEvent, input.triggerDate);
+  const rule = selectRule(
+    rules,
+    input.jurisdiction,
+    input.ruleKey,
+    input.triggerEvent,
+    input.triggerDate,
+  );
 
   const triggerYear = parseInt(input.triggerDate.slice(0, 4), 10);
   const holidays = await loadHolidaysForYear(triggerYear);
@@ -125,7 +131,12 @@ export async function createFromComputationAction(
     const [matterRow] = await tx
       .select({ id: schema.matter.id })
       .from(schema.matter)
-      .where(and(eq(schema.matter.id, input.matterId), eq(schema.matter.deletedAt, null as unknown as Date)))
+      .where(
+        and(
+          eq(schema.matter.id, input.matterId),
+          eq(schema.matter.deletedAt, null as unknown as Date),
+        ),
+      )
       .limit(1);
 
     if (!matterRow) {
@@ -173,6 +184,7 @@ export async function createFromComputationAction(
       id: row.id,
       dueDate: row.dueAt.toISOString(),
       confirmation: "needs_review" as const,
+      // biome-ignore lint/style/noNonNullAssertion: known non-null
       ruleVersionId: row.ruleVersionId!,
     };
   });
@@ -199,8 +211,11 @@ export async function overrideDeadlineAction(
 
     if (input.overrideKind === "extension_days") {
       const extDays = parseInt(input.newValue, 10);
-      if (isNaN(extDays)) {
-        throw new ApiErrorException(ErrorCodes.VALIDATION_ERROR, "newValue must be a number of days for extension_days override");
+      if (Number.isNaN(extDays)) {
+        throw new ApiErrorException(
+          ErrorCodes.VALIDATION_ERROR,
+          "newValue must be a number of days for extension_days override",
+        );
       }
       const d = new Date(deadlineRow.dueAt);
       d.setUTCDate(d.getUTCDate() + extDays);
@@ -325,4 +340,4 @@ export async function listHolidaysAction(
   };
 }
 
-export { NoMatchingRuleError, AmbiguousRuleError };
+export { AmbiguousRuleError, NoMatchingRuleError };

@@ -1,5 +1,4 @@
-import { run } from "graphile-worker";
-import { makeWorkerUtils } from "graphile-worker";
+import { makeWorkerUtils, run } from "graphile-worker";
 import { buildTaskList, reapStuckJobs, sweepOutbox } from "./queue";
 
 const connectionString =

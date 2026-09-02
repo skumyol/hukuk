@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
-import { join, dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { UyapPageSnapshot } from "@hukukai/contracts";
 
@@ -14,7 +14,11 @@ async function loadFixture(name: string): Promise<string> {
 function extractAll(html: string, pattern: RegExp): string[] {
   const matches: string[] = [];
   let m: RegExpExecArray | null;
-  const re = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
+  const re = new RegExp(
+    pattern.source,
+    pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`,
+  );
+  // biome-ignore lint/suspicious/noAssignInExpressions: standard regex exec loop
   while ((m = re.exec(html)) !== null) {
     matches.push(m[1] ?? m[0]);
   }
@@ -22,7 +26,11 @@ function extractAll(html: string, pattern: RegExp): string[] {
 }
 
 function countOccurrences(html: string, pattern: RegExp): number {
-  return (html.match(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`)) ?? []).length;
+  return (
+    html.match(
+      new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`),
+    ) ?? []
+  ).length;
 }
 
 describe("adapter fixture regression tests", () => {
@@ -111,11 +119,17 @@ describe("adapter fixture regression tests", () => {
       url: "https://avukat.uyap.gov.tr/dosya/detay/2024/123",
       capturedAt: "2026-07-07T12:00:00.000Z",
       visibleTextBlocks: labels.map((label, i) => ({ label, value: values[i] ?? "" })),
-      tables: [{
-        title: "Safahat",
-        headers: safahatHeaders,
-        rows: [["2024-03-15", "Dava açıldı"], ["2024-04-20", "Ön inceleme duruşması"], ["2024-06-10", "İlk duruşma"]],
-      }],
+      tables: [
+        {
+          title: "Safahat",
+          headers: safahatHeaders,
+          rows: [
+            ["2024-03-15", "Dava açıldı"],
+            ["2024-04-20", "Ön inceleme duruşması"],
+            ["2024-06-10", "İlk duruşma"],
+          ],
+        },
+      ],
     };
 
     expect(snapshot.source).toBe("UYAP");

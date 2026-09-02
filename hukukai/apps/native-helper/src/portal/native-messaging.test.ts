@@ -1,17 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { PassThrough } from "node:stream";
-import {
-  createNativeMessagingHost,
-  createDefaultHandler,
-  readMessage,
-  writeMessage,
-  type MessageHandler,
-} from "./native-messaging";
 import type {
   ExtensionMessageEnvelope,
-  HelperResponseEnvelope,
   HelperResponse,
+  HelperResponseEnvelope,
 } from "@hukukai/contracts";
+import {
+  createDefaultHandler,
+  createNativeMessagingHost,
+  type MessageHandler,
+  readMessage,
+  writeMessage,
+} from "./native-messaging";
 
 function frameMessage(envelope: ExtensionMessageEnvelope): Buffer {
   const body = Buffer.from(JSON.stringify(envelope), "utf8");

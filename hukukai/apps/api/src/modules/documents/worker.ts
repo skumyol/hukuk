@@ -18,10 +18,7 @@ import {
   normalizeText,
 } from "./pipeline";
 import { getStorage } from "./storage";
-import {
-  deriveUdfMetaSuggestions,
-  type UdfMetaSuggestion,
-} from "./udf-meta-suggestions";
+import { deriveUdfMetaSuggestions, type UdfMetaSuggestion } from "./udf-meta-suggestions";
 
 // SPEC-005 §4 — Full document processing pipeline
 // Stages: detect → extract → ocr-fallback → normalize → chunk → embed → index
@@ -128,6 +125,7 @@ export async function processDocument(
       `document_process: extracted ${extraction.text.length} chars, needsOcr=${extraction.needsOcr}`,
     );
   } else {
+    // biome-ignore lint/style/noNonNullAssertion: known non-null
     const e = checkpoint.extraction!;
     extraction = {
       text: e.text,
@@ -331,6 +329,7 @@ async function persistCheckpoint(
         },
         lastHeartbeatAt: new Date(),
       })
+      // biome-ignore lint/style/noNonNullAssertion: known non-null
       .where(eq(schema.job.id, payload.jobId!));
   });
 }

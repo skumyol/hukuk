@@ -124,7 +124,16 @@ const ROLE_PERMISSIONS: Record<string, PermissionScope[]> = {
     "kararlar:read",
     "templates:read",
   ],
-  muhasebe: ["matter:read", "finance:read", "finance:write", "notification:read", "document:read", "kararlar:read", "ai:read", "templates:read"],
+  muhasebe: [
+    "matter:read",
+    "finance:read",
+    "finance:write",
+    "notification:read",
+    "document:read",
+    "kararlar:read",
+    "ai:read",
+    "templates:read",
+  ],
 };
 
 export function hasPermission(claims: JwtClaims, scope: PermissionScope): boolean {

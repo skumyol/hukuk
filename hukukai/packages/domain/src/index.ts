@@ -470,13 +470,7 @@ export type AuditEvent = {
 
 // SPEC-012 / D18 — Kararlar (İçtihat & Mevzuat)
 
-export type CourtSource =
-  | "yargitay"
-  | "danistay"
-  | "aym"
-  | "emsal"
-  | "uyusmazlik"
-  | "bedesten";
+export type CourtSource = "yargitay" | "danistay" | "aym" | "emsal" | "uyusmazlik" | "bedesten";
 
 export type LegalDecision = {
   id: string;

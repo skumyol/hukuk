@@ -231,9 +231,7 @@ ET`;
   });
 
   test("extracts text from DOCX fixture via mammoth", async () => {
-    const file = Bun.file(
-      new URL("./test-fixtures/talimat-talep-dilekcesi.docx", import.meta.url),
-    );
+    const file = Bun.file(new URL("./test-fixtures/talimat-talep-dilekcesi.docx", import.meta.url));
     const bytes = new Uint8Array(await file.arrayBuffer());
     const result = await extract(bytes, "docx");
     expect(result.detectedType).toBe("docx");

@@ -1,16 +1,16 @@
 // D20 / SPEC-007 §7 — Observability module barrel
 
-export { Logger, log, workerLog, type LogLevel, type LogContext } from "./logger";
+export { type LogContext, Logger, type LogLevel, log, workerLog } from "./logger";
+export { createRequestMeta, type RequestMeta, requestLogger, tracedRequest } from "./middleware";
 export {
-  initObservability,
+  context,
   getTracer,
+  initObservability,
+  type ObservabilityConfig,
   startSpan,
   withSpan,
   withSpanAsync,
-  context,
-  type ObservabilityConfig,
 } from "./otel";
-export { createRequestMeta, requestLogger, tracedRequest, type RequestMeta } from "./middleware";
 
 export const observabilityModule = {
   name: "observability",

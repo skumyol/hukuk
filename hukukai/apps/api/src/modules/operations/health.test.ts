@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { healthStatusToHttpStatus, type ComponentStatus } from "./health";
+import { type ComponentStatus, healthStatusToHttpStatus } from "./health";
 
 describe("health", () => {
   it("returns 200 for ok status", () => {

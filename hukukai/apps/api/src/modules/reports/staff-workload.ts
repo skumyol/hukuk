@@ -114,6 +114,8 @@ async function buildStaffWorkloadReport(tx: Tx): Promise<StaffWorkloadReportResp
   return composeStaffWorkloadReport({ generatedAt: new Date(), rows });
 }
 
-export async function getStaffWorkloadReport(actor: ActorContext): Promise<StaffWorkloadReportResponse> {
+export async function getStaffWorkloadReport(
+  actor: ActorContext,
+): Promise<StaffWorkloadReportResponse> {
   return withTenantContext(actor.tenantId, buildStaffWorkloadReport);
 }

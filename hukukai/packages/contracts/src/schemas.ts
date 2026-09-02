@@ -1083,7 +1083,9 @@ export const matterAssignRequestSchema = z.object({
 // SPEC-002 §7.4 — Party update
 export const partyUpdateRequestSchema = z.object({
   id: uuidSchema,
-  role: z.enum(["davaci", "davali", "vekil", "muvekkil", "ucuncu_kisi", "tanik", "bilirkisi"]).optional(),
+  role: z
+    .enum(["davaci", "davali", "vekil", "muvekkil", "ucuncu_kisi", "tanik", "bilirkisi"])
+    .optional(),
   displayName: z.string().min(1).optional(),
   isClient: z.boolean().optional(),
   clientId: uuidSchema.nullable().optional(),
@@ -1097,7 +1099,20 @@ export const courtFileUpdateRequestSchema = z.object({
   kararNo: z.string().nullable().optional(),
   courtName: z.string().nullable().optional(),
   courtUnit: z.string().nullable().optional(),
-  branch: z.enum(["hukuk", "ceza", "idare", "vergi", "icra", "anayasa", "bolge_adliye", "yargitay", "danistay"]).nullable().optional(),
+  branch: z
+    .enum([
+      "hukuk",
+      "ceza",
+      "idare",
+      "vergi",
+      "icra",
+      "anayasa",
+      "bolge_adliye",
+      "yargitay",
+      "danistay",
+    ])
+    .nullable()
+    .optional(),
   uyapFileRef: z.string().nullable().optional(),
   openedOn: z.string().nullable().optional(),
   status: z.string().nullable().optional(),

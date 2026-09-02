@@ -1,6 +1,6 @@
+import { describe, expect, test } from "bun:test";
 import { routeRegistry } from "@hukukai/contracts";
 import { handlerRegistry } from "./index";
-import { describe, expect, test } from "bun:test";
 
 // SPEC-002 §9.1 — Contract parity: every routeRegistry method must have a handler.
 describe("route-handler parity", () => {

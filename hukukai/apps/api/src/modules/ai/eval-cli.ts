@@ -3,7 +3,7 @@
 // Run with: bun run eval:run
 // Exits with code 1 if thresholds are not met (for CI integration)
 
-import { runEvalSuite, checkThresholds, DEFAULT_THRESHOLDS } from "./eval-runner";
+import { checkThresholds, DEFAULT_THRESHOLDS, runEvalSuite } from "./eval-runner";
 
 async function main() {
   console.info("=== AI Evaluation Harness (SPEC-017) ===");

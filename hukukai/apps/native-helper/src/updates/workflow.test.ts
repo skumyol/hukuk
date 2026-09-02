@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LocalAuditLog, verifyLocalAuditLog } from "../audit/local-log";
 import {
-  manifestPayload,
-  sha256Hex,
   type HelperUpdateArtifact,
   type HelperUpdateManifest,
+  manifestPayload,
+  sha256Hex,
 } from "./manifest";
 import {
   helperUpdateStatePath,
@@ -90,7 +90,9 @@ describe("helper update workflow", () => {
 
     const persisted = await readHelperUpdateState(updateDir);
     expect(persisted).toEqual(state);
-    expect(await readFile(helperUpdateStatePath(updateDir), "utf8")).toContain('"status": "staged"');
+    expect(await readFile(helperUpdateStatePath(updateDir), "utf8")).toContain(
+      '"status": "staged"',
+    );
   });
 
   test("rejects a corrupted artifact without leaving staged state", async () => {
@@ -131,7 +133,12 @@ describe("helper update workflow", () => {
       auditLog,
     });
 
-    const applied = await markHelperUpdateApplied({ updateDir, state: staged, auditLog, now: fixedNow });
+    const applied = await markHelperUpdateApplied({
+      updateDir,
+      state: staged,
+      auditLog,
+      now: fixedNow,
+    });
     expect(applied).toMatchObject({
       status: "applied",
       previousVersion: "0.3.0",

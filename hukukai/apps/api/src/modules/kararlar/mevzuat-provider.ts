@@ -27,11 +27,11 @@ const COMMON_LAW_NUMBERS: Record<string, string> = {
   "türk medeni kanunu": "4721",
   tmk: "4721",
   "icra ve iflas kanunu": "2004",
-  "iik": "2004",
-  "i̇i̇k": "2004",
+  iik: "2004",
+  i̇i̇k: "2004",
   "idari yargılama usulü kanunu": "2577",
   iyuk: "2577",
-  "i̇yuk": "2577",
+  i̇yuk: "2577",
   "kişisel verilerin korunması kanunu": "6698",
   kvkk: "6698",
   "avukatlık kanunu": "1136",
@@ -96,11 +96,7 @@ export class GovTrMevzuatProvider implements MevzuatProvider {
 }
 
 function normalizeLawName(value: string): string {
-  return value
-    .toLocaleLowerCase("tr-TR")
-    .replace(/\s+/g, " ")
-    .replace(/[()]/g, "")
-    .trim();
+  return value.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").replace(/[()]/g, "").trim();
 }
 
 export function resolveLawNumber(value: string): string | undefined {
@@ -142,13 +138,11 @@ async function extractPdfText(bytes: Uint8Array): Promise<string> {
 
 export function extractArticle(text: string, articleNo: string): string {
   const escaped = articleNo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const startPattern = new RegExp(
-    `(?:^|\\n)\\s*(?:MADDE|Madde)\\s+${escaped}\\s*(?:-|–|—|\\.)?`,
-  );
+  const startPattern = new RegExp(`(?:^|\\n)\\s*(?:MADDE|Madde)\\s+${escaped}\\s*(?:-|–|—|\\.)?`);
   const start = text.search(startPattern);
   if (start < 0) return "";
   const rest = text.slice(start);
-  const next = rest.slice(1).search(/\n\s*(?:MADDE|Madde)\s+\d+[\/A-ZÇĞİÖŞÜ]*/);
+  const next = rest.slice(1).search(/\n\s*(?:MADDE|Madde)\s+\d+[/A-ZÇĞİÖŞÜ]*/);
   return (next >= 0 ? rest.slice(0, next + 1) : rest).trim().slice(0, 20_000);
 }
 
@@ -161,10 +155,8 @@ function isStale(fetchedAt: Date): boolean {
 
 // --- Cached search with freshness stamping ---
 
-export async function searchMevzuat(
-  params: MevzuatSearchParams,
-): Promise<LegislationText> {
-  const { kanun, madde, query } = params;
+export async function searchMevzuat(params: MevzuatSearchParams): Promise<LegislationText> {
+  const { kanun, madde, query: _query } = params;
 
   // Safety assertion: mevzuat_cache is a global table (SPEC-001 §6.12, no RLS).
   // This function must NOT run inside a tenant-scoped transaction on the same connection,
@@ -172,7 +164,8 @@ export async function searchMevzuat(
   const tenantCheck = await db.execute(
     sql`select nullif(current_setting('app.current_tenant', true), '')::text as tenant_id`,
   );
-  const currentTenant = (tenantCheck as unknown as Array<{ tenant_id: string | null }>)[0]?.tenant_id;
+  const currentTenant = (tenantCheck as unknown as Array<{ tenant_id: string | null }>)[0]
+    ?.tenant_id;
   if (currentTenant) {
     throw new Error(
       `searchMevzuat must not be called inside a tenant context (found tenant: ${currentTenant}). ` +
@@ -252,7 +245,6 @@ export function getMevzuatProvider(): MevzuatProvider {
     case "govtr":
       provider = new GovTrMevzuatProvider();
       break;
-    case "stub":
     default:
       provider = new StubMevzuatProvider();
   }

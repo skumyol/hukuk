@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
+  StubEmbeddingProvider,
+  setEmbeddingProvider as setDocumentEmbeddingProvider,
+} from "../documents/embedding";
+import { OllamaEmbeddingProvider } from "./embedding/ollama";
+import {
   getEmbeddingProvider,
   getLlmProvider,
   getOcrProvider,
@@ -13,11 +18,6 @@ import { OpenRouterLlmProvider } from "./llm/openrouter";
 import { StubLlmProvider } from "./llm/stub";
 import type { Msg } from "./llm/types";
 import { MistralOcrProvider } from "./ocr/mistral";
-import { OllamaEmbeddingProvider } from "./embedding/ollama";
-import {
-  setEmbeddingProvider as setDocumentEmbeddingProvider,
-  StubEmbeddingProvider,
-} from "../documents/embedding";
 import { OpenRouterVoiceProvider } from "./voice/openrouter";
 import { StubVoiceProvider } from "./voice/stub";
 

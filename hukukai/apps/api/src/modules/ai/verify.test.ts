@@ -1,17 +1,38 @@
 import { describe, expect, test } from "bun:test";
+import type { RetrievedChunk } from "./retrieval";
 import {
-  verifyCitation,
-  verifyClaims,
-  evaluateAnswerContract,
   type CitationInput,
   type ClaimInput,
+  evaluateAnswerContract,
+  verifyCitation,
+  verifyClaims,
 } from "./verify";
-import type { RetrievedChunk } from "./retrieval";
 
 const mockChunks: RetrievedChunk[] = [
-  { chunkId: "c1", documentId: "d1", page: 1, text: "Dava açma süresi 10 gündür", source: "tenant", rerankScore: 0.9 },
-  { chunkId: "c2", documentId: "d1", page: 2, text: "Taraflar arasında imzalanan sözleşme", source: "tenant", rerankScore: 0.8 },
-  { chunkId: "c3", documentId: "d2", page: 5, text: "İcra takibi 15 gün içinde yapılır", source: "tenant", rerankScore: 0.7 },
+  {
+    chunkId: "c1",
+    documentId: "d1",
+    page: 1,
+    text: "Dava açma süresi 10 gündür",
+    source: "tenant",
+    rerankScore: 0.9,
+  },
+  {
+    chunkId: "c2",
+    documentId: "d1",
+    page: 2,
+    text: "Taraflar arasında imzalanan sözleşme",
+    source: "tenant",
+    rerankScore: 0.8,
+  },
+  {
+    chunkId: "c3",
+    documentId: "d2",
+    page: 5,
+    text: "İcra takibi 15 gün içinde yapılır",
+    source: "tenant",
+    rerankScore: 0.7,
+  },
 ];
 
 describe("verifyCitation", () => {
@@ -84,18 +105,14 @@ describe("verifyClaims", () => {
   });
 
   test("rejected when no citations", () => {
-    const claims: ClaimInput[] = [
-      { claimText: "Some claim", citedChunkIds: [] },
-    ];
+    const claims: ClaimInput[] = [{ claimText: "Some claim", citedChunkIds: [] }];
     const results = verifyClaims(claims, mockChunks);
     expect(results[0].verification).toBe("rejected");
     expect(results[0].reason).toContain("no citations");
   });
 
   test("rejected when cited chunks not in retrieved set", () => {
-    const claims: ClaimInput[] = [
-      { claimText: "Some claim", citedChunkIds: ["nonexistent"] },
-    ];
+    const claims: ClaimInput[] = [{ claimText: "Some claim", citedChunkIds: ["nonexistent"] }];
     const results = verifyClaims(claims, mockChunks);
     expect(results[0].verification).toBe("rejected");
   });
@@ -111,7 +128,10 @@ describe("verifyClaims", () => {
 
   test("warning when date not found in cited source", () => {
     const claims: ClaimInput[] = [
-      { claimText: "Taraflar arasında imzalanan sözleşme 01.01.2020 tarihinde yapıldı", citedChunkIds: ["c2"] },
+      {
+        claimText: "Taraflar arasında imzalanan sözleşme 01.01.2020 tarihinde yapıldı",
+        citedChunkIds: ["c2"],
+      },
     ];
     const results = verifyClaims(claims, mockChunks);
     expect(results[0].verification).toBe("warning");

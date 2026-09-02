@@ -1,18 +1,18 @@
 // KVKK compliance — per-tenant data export, crypto-shred, retention policy CRUD
 // SPEC-001 §6.9, launch-blockers L6/L7
 
-import { and, eq, isNull, sql } from "drizzle-orm";
-import { schema, withTenantContext } from "../../db";
-import { writeAuditEvent } from "../audit/writer";
-import { enqueue } from "../../queue";
-import { ErrorCodes, ApiErrorException } from "../shared/error-envelope";
 import type {
   RetentionPolicyItem,
   RetentionResourceType,
-  TenantShredResponse,
-  TenantExportResponse,
   RetentionRunResponse,
+  TenantExportResponse,
+  TenantShredResponse,
 } from "@hukukai/contracts";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { schema, withTenantContext } from "../../db";
+import { enqueue } from "../../queue";
+import { writeAuditEvent } from "../audit/writer";
+import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 
 type ActorContext = {
   tenantId: string;
@@ -185,7 +185,11 @@ export async function createRetentionPolicy(
       action: "retention.policy.create",
       resourceType: "retention_policy",
       resourceId: r.id,
-      metadata: { resourceType: input.resourceType, retainDays: input.retainDays, action: input.action },
+      metadata: {
+        resourceType: input.resourceType,
+        retainDays: input.retainDays,
+        action: input.action,
+      },
     });
 
     return [r];

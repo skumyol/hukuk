@@ -99,9 +99,7 @@ describe("SPEC-003 bridge schemas", () => {
   });
 
   test("bridgeEventSchema validates all event types", () => {
-    expect(
-      bridgeEventSchema.safeParse({ type: "ack", id: "cmd-1" }).success,
-    ).toBe(true);
+    expect(bridgeEventSchema.safeParse({ type: "ack", id: "cmd-1" }).success).toBe(true);
     expect(
       bridgeEventSchema.safeParse({
         type: "progress",
@@ -369,9 +367,9 @@ describe("SPEC-003 §4 — UYAP sync review schemas", () => {
   });
 
   test("uyapSyncReviewResolveRequestSchema requires reviewId or snapshot", () => {
-    expect(
-      uyapSyncReviewResolveRequestSchema.safeParse({ reviewId: "review-1" }).success,
-    ).toBe(true);
+    expect(uyapSyncReviewResolveRequestSchema.safeParse({ reviewId: "review-1" }).success).toBe(
+      true,
+    );
     expect(uyapSyncReviewResolveRequestSchema.safeParse({}).success).toBe(false);
   });
 });

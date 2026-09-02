@@ -1,11 +1,16 @@
-import { createSessionDetector, type UyapAdapter } from "../adapters/session-detector";
+import type {
+  HelperResponse,
+  UyapActionResult,
+  UyapAdapterAction,
+  UyapPageSnapshot,
+} from "@hukukai/contracts";
 import { createCaseDetailAdapter } from "../adapters/case-detail";
 import { createCaseSearchAdapter } from "../adapters/case-search";
-import { createHearingsAdapter } from "../adapters/hearings";
 import { createDocumentsAdapter } from "../adapters/documents";
+import { createHearingsAdapter } from "../adapters/hearings";
+import { createSessionDetector, type UyapAdapter } from "../adapters/session-detector";
 import { createSubmissionAdapter } from "../adapters/submission";
 import { sendToHelper } from "../native-messaging";
-import type { UyapPageSnapshot, HelperResponse, UyapAdapterAction, UyapActionResult } from "@hukukai/contracts";
 
 const adapters: UyapAdapter[] = [
   createCaseDetailAdapter(),
@@ -45,7 +50,11 @@ async function syncCurrentPage(): Promise<void> {
 async function performAction(action: UyapAdapterAction): Promise<UyapActionResult> {
   const adapter = selectAdapter();
   if (!adapter.performAction) {
-    return { ok: false, errorCode: "NO_ACTION_HANDLER", reason: `Adapter for ${adapter.getPageType()} does not support actions` };
+    return {
+      ok: false,
+      errorCode: "NO_ACTION_HANDLER",
+      reason: `Adapter for ${adapter.getPageType()} does not support actions`,
+    };
   }
   return adapter.performAction(action);
 }
@@ -55,12 +64,16 @@ if (typeof window !== "undefined") {
     syncCurrentPage().catch((err) => console.error("[HukukAI] Sync failed:", err));
   });
 
-  window.addEventListener("hukukai:action", ((event: CustomEvent<{ action: UyapAdapterAction }>) => {
-    performAction(event.detail.action).catch((err) => console.error("[HukukAI] Action failed:", err));
+  window.addEventListener("hukukai:action", ((
+    event: CustomEvent<{ action: UyapAdapterAction }>,
+  ) => {
+    performAction(event.detail.action).catch((err) =>
+      console.error("[HukukAI] Action failed:", err),
+    );
   }) as EventListener);
 
   console.log("[HukukAI] Content script loaded on", location.href);
 }
 
-export { syncCurrentPage, performAction, selectAdapter, adapters };
-export type { UyapPageSnapshot, HelperResponse, UyapAdapterAction, UyapActionResult };
+export type { HelperResponse, UyapActionResult, UyapAdapterAction, UyapPageSnapshot };
+export { adapters, performAction, selectAdapter, syncCurrentPage };

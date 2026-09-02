@@ -4,29 +4,29 @@
 // Tenant templates are scoped by RLS.
 
 import type {
+  TemplateCloneRequest,
+  TemplateCloneResponse,
   TemplateCreateRequest,
   TemplateCreateResponse,
   TemplateExportRequest,
   TemplateExportResponse,
   TemplateGetRequest,
   TemplateGetResponse,
+  TemplateItem,
   TemplateListRequest,
   TemplateListResponse,
-  TemplateCloneRequest,
-  TemplateCloneResponse,
   TemplateRenderRequest,
   TemplateRenderResponse,
   TemplateUpdateRequest,
   TemplateUpdateResponse,
-  TemplateItem,
 } from "@hukukai/contracts";
 import { validateTemplateActivationGate } from "@hukukai/contracts";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { schema, type Tx, withTenantContext } from "../../db";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { schema, withTenantContext } from "../../db";
+import { enqueue } from "../../queue";
+import { bindTemplate, type TemplateVariable } from "../ai/template-render";
 import { writeAuditEvent } from "../audit/writer";
 import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
-import { bindTemplate, type TemplateVariable } from "../ai/template-render";
-import { enqueue } from "../../queue";
 
 type ActorContext = {
   tenantId: string;
@@ -35,7 +35,7 @@ type ActorContext = {
 
 type TemplateRow = typeof schema.documentTemplate.$inferSelect;
 
-const MAX_LIMIT = 100;
+const _MAX_LIMIT = 100;
 const DEFAULT_LIMIT = 25;
 
 function notFound(resource: string): ApiErrorException {
@@ -181,7 +181,9 @@ export async function updateTemplate(
 
     if (!existing) throw notFound("Template");
     if (existing.tenantId === null) {
-      throw validation("System templates cannot be modified. Use template.clone to create a tenant copy.");
+      throw validation(
+        "System templates cannot be modified. Use template.clone to create a tenant copy.",
+      );
     }
 
     const nextStatus = input.status ?? existing.status;

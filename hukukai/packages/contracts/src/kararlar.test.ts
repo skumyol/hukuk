@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { routeRegistry } from "./route-registry";
 import {
   kararlarGetDecisionRequestSchema,
   kararlarListPinnedRequestSchema,
@@ -7,7 +8,6 @@ import {
   kararlarSearchRequestSchema,
   kararlarUnpinPrecedentRequestSchema,
 } from "./schemas";
-import { routeRegistry } from "./route-registry";
 
 describe("Kararlar schemas — validation", () => {
   test("kararlarSearchRequestSchema validates valid input", () => {

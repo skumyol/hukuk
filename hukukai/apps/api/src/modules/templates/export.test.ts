@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { generateDocx, generateUdf, processExport, type ExportJobPayload } from "./export";
+import { type ExportJobPayload, generateDocx, generateUdf, processExport } from "./export";
 
 const originalPdfMode = process.env.HUKUKAI_EXPORT_PDF_MODE;
 
@@ -105,7 +105,9 @@ describe("processExport", () => {
       bindings: {}, // Missing both required variables
     };
 
-    await expect(processExport(payload, sampleTemplate)).rejects.toThrow("missing required variables");
+    await expect(processExport(payload, sampleTemplate)).rejects.toThrow(
+      "missing required variables",
+    );
   });
 
   test("PDF export produces a buffer (may be placeholder if no LibreOffice)", async () => {

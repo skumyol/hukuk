@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+  getYargiMcpClient,
   HttpMcpTransport,
   McpYargiClient,
-  StubYargiMcpClient,
-  getYargiMcpClient,
   parseHttpMcpResponse,
+  StubYargiMcpClient,
   setYargiMcpClient,
 } from "./yargi-mcp-client";
 
@@ -130,15 +130,16 @@ describe("YargiMcpClient — MCP normalization", () => {
     const calls: unknown[] = [];
     const fetcher = (async (_url: string | URL | Request, init?: RequestInit) => {
       calls.push(JSON.parse(String(init?.body)));
-      const body = calls.length === 1
-        ? { jsonrpc: "2.0", id: (calls[0] as { id: string }).id, result: {} }
-        : calls.length === 2
-          ? { jsonrpc: "2.0", result: {} }
-          : {
-              jsonrpc: "2.0",
-              id: (calls[2] as { id: string }).id,
-              result: { content: [{ type: "text", text: '{"decisions":[]}' }] },
-            };
+      const body =
+        calls.length === 1
+          ? { jsonrpc: "2.0", id: (calls[0] as { id: string }).id, result: {} }
+          : calls.length === 2
+            ? { jsonrpc: "2.0", result: {} }
+            : {
+                jsonrpc: "2.0",
+                id: (calls[2] as { id: string }).id,
+                result: { content: [{ type: "text", text: '{"decisions":[]}' }] },
+              };
       return new Response(JSON.stringify(body), {
         headers: { "mcp-session-id": "session-1" },
       });

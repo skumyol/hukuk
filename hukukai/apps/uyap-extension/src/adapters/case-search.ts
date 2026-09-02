@@ -1,4 +1,10 @@
-import type { UyapPageSnapshot, UyapPageType, UyapTextBlock, UyapTableData, UyapAdapterAction, UyapActionResult } from "@hukukai/contracts";
+import type {
+  UyapActionResult,
+  UyapAdapterAction,
+  UyapPageType,
+  UyapTableData,
+  UyapTextBlock,
+} from "@hukukai/contracts";
 import { buildSnapshot, extractTable, extractTextBlocks } from "../snapshot";
 import type { UyapAdapter } from "./session-detector";
 
@@ -29,14 +35,22 @@ export function createCaseSearchAdapter(): UyapAdapter {
 
     performAction: async (action: UyapAdapterAction): Promise<UyapActionResult> => {
       if (action.type !== "search_case") {
-        return { ok: false, errorCode: "UNSUPPORTED_ACTION", reason: `Case search adapter does not support ${action.type}` };
+        return {
+          ok: false,
+          errorCode: "UNSUPPORTED_ACTION",
+          reason: `Case search adapter does not support ${action.type}`,
+        };
       }
 
       const form = document.querySelector<HTMLFormElement>(SEARCH_FORM_SELECTOR);
       const input = document.querySelector<HTMLInputElement>(SEARCH_INPUT_SELECTOR);
 
       if (!form || !input) {
-        return { ok: false, errorCode: "ELEMENT_NOT_FOUND", reason: "Search form or input not found on page" };
+        return {
+          ok: false,
+          errorCode: "ELEMENT_NOT_FOUND",
+          reason: "Search form or input not found on page",
+        };
       }
 
       input.value = action.caseNumber;

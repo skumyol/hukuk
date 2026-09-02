@@ -32,10 +32,7 @@ const MAX_VERIFY_PER_IP = 10;
 const VERIFY_WINDOW_MS = 60_000;
 
 const tokenStore = new Map<string, PairingTokenEntry>();
-const pairingPending = new Map<
-  string,
-  { tenantId: string; userId: string; expiresAt: number }
->();
+const pairingPending = new Map<string, { tenantId: string; userId: string; expiresAt: number }>();
 const sessionStore = new Map<string, SessionEntry>();
 const verifyAttempts = new Map<string, { count: number; windowStart: number }>();
 
@@ -64,7 +61,10 @@ function cleanupExpired(): void {
   }
 }
 
-export function generatePairingToken(tenantId: string, userId: string): {
+export function generatePairingToken(
+  tenantId: string,
+  userId: string,
+): {
   token: string;
   expiresInSec: number;
 } {

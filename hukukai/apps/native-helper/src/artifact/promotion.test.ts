@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { uploadArtifactToStorage, type ArtifactBytes } from "./promotion";
+import { type ArtifactBytes, uploadArtifactToStorage } from "./promotion";
 
 function makeArtifact(text: string): ArtifactBytes {
   return {

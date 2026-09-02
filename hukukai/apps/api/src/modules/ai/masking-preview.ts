@@ -2,14 +2,16 @@
 // Returns detected PII types/counts + masked text preview for avukat consent.
 // No DB persistence, no audit — this is a read-only pre-flight check.
 
-import type { AiMaskPreviewRequest, AiMaskPreviewResponse, MaskPreviewEntry } from "@hukukai/contracts";
-import { maskWithNer, confidenceWithNerCheck } from "./masking";
+import type {
+  AiMaskPreviewRequest,
+  AiMaskPreviewResponse,
+  MaskPreviewEntry,
+} from "@hukukai/contracts";
+import { confidenceWithNerCheck, maskWithNer } from "./masking";
 
 const MASKING_CONFIDENCE_THRESHOLD = 0.85;
 
-export async function maskPreview(
-  request: AiMaskPreviewRequest,
-): Promise<AiMaskPreviewResponse> {
+export async function maskPreview(request: AiMaskPreviewRequest): Promise<AiMaskPreviewResponse> {
   const dataClass: "public" | "private" = request.matterId ? "private" : "public";
 
   if (dataClass === "public") {

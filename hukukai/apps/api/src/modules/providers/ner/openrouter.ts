@@ -54,14 +54,20 @@ export class OpenRouterNerProvider implements NerProvider {
     if (!content) return [];
 
     try {
-      const parsed = JSON.parse(content) as { entities?: Array<{ text: string; type: string; start: number; end: number }> };
+      const parsed = JSON.parse(content) as {
+        entities?: Array<{ text: string; type: string; start: number; end: number }>;
+      };
       if (!parsed.entities || !Array.isArray(parsed.entities)) return [];
 
       return parsed.entities
         .filter((e) => e.text && typeof e.start === "number" && typeof e.end === "number")
         .map((e) => ({
           text: e.text,
-          type: (e.type === "address" ? "address" : e.type === "organization" ? "organization" : "person") as NerEntityType,
+          type: (e.type === "address"
+            ? "address"
+            : e.type === "organization"
+              ? "organization"
+              : "person") as NerEntityType,
           start: e.start,
           end: e.end,
         }));

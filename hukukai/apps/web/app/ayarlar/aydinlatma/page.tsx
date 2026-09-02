@@ -1,7 +1,7 @@
 import * as React from "react";
+import type { ApiFailure } from "../../api-client";
 import { AppShell, StatusBadge } from "../../app-shell";
 import { getActiveNotice, listNotices, type PrivacyNoticeItem } from "../../privacy-notice-api";
-import type { ApiFailure } from "../../api-client";
 
 export default function AydinlatmaPage() {
   const activeNoticePromise = getActiveNotice("aydinlatma");
@@ -14,8 +14,8 @@ export default function AydinlatmaPage() {
           <div>
             <h1>Aydınlatma Metni</h1>
             <p>
-              KVKK m.10 kapsamında kişisel verilerin işlenmesine ilişkin aydınlatma metni.
-              Hukuk bürosu kendi unvanı, adresi ve iletişim bilgileriyle özelleştirmelidir.
+              KVKK m.10 kapsamında kişisel verilerin işlenmesine ilişkin aydınlatma metni. Hukuk
+              bürosu kendi unvanı, adresi ve iletişim bilgileriyle özelleştirmelidir.
             </p>
           </div>
           <StatusBadge tone="info">KVKK m.10</StatusBadge>

@@ -13,14 +13,14 @@ export {
 } from "./audit";
 // Calendar (§6.4)
 export { deadline, hearing, interimDecision, task } from "./calendar";
+// Custom types
+export * from "./custom-types";
 // SPEC-013 — Deadline engine
 export {
   deadlineOverride,
   legalDeadlineRule,
   legalHolidayCalendar,
 } from "./deadlines";
-// Custom types
-export * from "./custom-types";
 // Documents & citations (§6.6)
 export { citationSpan, document, documentChunk, documentVersion } from "./documents";
 // Enums
@@ -35,6 +35,8 @@ export { enforcementFile } from "./icra";
 export { appUser, permissionGrant, refreshToken, roleAssignment, tenant } from "./identity";
 // Jobs & UYAP artifacts (§6.8)
 export { job, uyapArtifact } from "./jobs";
+// Kararlar (SPEC-012 / D18)
+export { courtSourceEnum, pinnedPrecedent } from "./kararlar";
 // Clients & matters (§6.2)
 export { client, matter, matterAssignment } from "./matters";
 // Notes (§6.5)
@@ -43,9 +45,7 @@ export { note } from "./notes";
 export { calendarToken, notification, notificationPref } from "./notifications";
 // Parties & court file (§6.3)
 export { courtFile, party } from "./parties";
-// Kararlar (SPEC-012 / D18)
-export { courtSourceEnum, pinnedPrecedent } from "./kararlar";
-// Document templates (SPEC-014)
-export { documentTemplate, templateRiskLevelEnum, templateStatusEnum } from "./templates";
 // Privacy notices — KVKK m.10 aydınlatma & açık rıza (launch-blocker L2)
 export { noticeKindEnum, privacyNotice } from "./privacy-notice";
+// Document templates (SPEC-014)
+export { documentTemplate, templateRiskLevelEnum, templateStatusEnum } from "./templates";

@@ -4,7 +4,13 @@ declare const chrome: {
     lastError?: { message: string };
     id?: string;
     onMessage?: {
-      addListener(listener: (message: unknown, sender: unknown, sendResponse: (response: unknown) => void) => void): void;
+      addListener(
+        listener: (
+          message: unknown,
+          sender: unknown,
+          sendResponse: (response: unknown) => void,
+        ) => void,
+      ): void;
     };
   };
   tabs?: {

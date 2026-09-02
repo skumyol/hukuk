@@ -1,10 +1,10 @@
 // SPEC-004 §10 — AiRun provenance + persistence
 // Every AI call writes full provenance + audit; invariant enforcement.
 
+import type { AiVerification } from "@hukukai/domain";
 import { sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db";
 import { writeAuditEvent } from "../audit/writer";
-import type { AiVerification } from "@hukukai/domain";
 
 export type PersistAiRunParams = {
   matterId?: string;
@@ -24,10 +24,7 @@ export type PersistAiRunParams = {
   answer?: string;
 };
 
-export async function persistAiRun(
-  tx: Tx,
-  params: PersistAiRunParams,
-): Promise<string> {
+export async function persistAiRun(tx: Tx, params: PersistAiRunParams): Promise<string> {
   // Invariant: private + external ⇒ masked=true AND processing_basis_id set
   // This is enforced at the orchestrator level; we assert here as a safety net
   if (params.dataClass === "private" && params.provider && params.provider !== "stub") {
@@ -92,10 +89,7 @@ export type PersistClaimParams = {
   reason?: string;
 };
 
-export async function persistClaims(
-  tx: Tx,
-  claims: PersistClaimParams[],
-): Promise<void> {
+export async function persistClaims(tx: Tx, claims: PersistClaimParams[]): Promise<void> {
   if (claims.length === 0) return;
 
   await tx.insert(schema.aiClaim).values(
@@ -118,10 +112,7 @@ export type PersistCitationParams = {
   verification: AiVerification;
 };
 
-export async function persistCitations(
-  tx: Tx,
-  citations: PersistCitationParams[],
-): Promise<void> {
+export async function persistCitations(tx: Tx, citations: PersistCitationParams[]): Promise<void> {
   if (citations.length === 0) return;
 
   await tx.insert(schema.citationSpan).values(

@@ -162,6 +162,7 @@ function DeadlinesSurface({ title }: { title: string }) {
   return (
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
+      {/* biome-ignore lint/a11y/useSemanticElements: intentional div */}
       <div className="mode-switch" role="group" aria-label="Süre görünümü">
         {["Tablo", "Takvim", "Risk grupları"].map((mode, index) => (
           <button
@@ -192,6 +193,7 @@ function HearingsSurface({ title }: { title: string }) {
   return (
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
+      {/* biome-ignore lint/a11y/useSemanticElements: intentional div */}
       <div className="mode-switch" role="group" aria-label="Duruşma görünümü">
         {["Bugün", "Hafta", "Takvim", "Tablo"].map((mode, index) => (
           <button
@@ -314,6 +316,7 @@ function AiSurface({ title }: { title: string }) {
     <section className="panel panel--flush">
       <SurfaceHeader title={title} />
       <div className="ai-workspace">
+        {/* biome-ignore lint/a11y/useSemanticElements: intentional div */}
         <div className="mode-switch mode-switch--vertical" role="group" aria-label="AI modları">
           {["Soru-cevap", "Eksik belge", "Dilekçe taslağı", "İçtihat/mevzuat"].map(
             (mode, index) => (

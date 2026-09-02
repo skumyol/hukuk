@@ -22,7 +22,7 @@ syncBtn.addEventListener("click", async () => {
   statusEl.textContent = "Syncing...";
   syncBtn.disabled = true;
 
-  const [tab] = await chrome.tabs?.query({ active: true, currentWindow: true }) ?? [];
+  const [tab] = (await chrome.tabs?.query({ active: true, currentWindow: true })) ?? [];
   if (tab?.id) {
     chrome.scripting?.executeScript(tab.id, {
       target: { tabId: tab.id },

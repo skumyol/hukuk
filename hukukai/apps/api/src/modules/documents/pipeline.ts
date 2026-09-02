@@ -121,9 +121,7 @@ async function extractPdf(bytes: Uint8Array): Promise<ExtractionResult> {
     const hasText = text.length > 0;
     const pageCount = result.total;
 
-    const pages = hasText
-      ? result.pages.map((p) => ({ page: p.num, text: p.text.trim() }))
-      : [];
+    const pages = hasText ? result.pages.map((p) => ({ page: p.num, text: p.text.trim() })) : [];
 
     return {
       text,

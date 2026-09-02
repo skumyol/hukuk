@@ -1,9 +1,9 @@
 // SPEC-013 §3.3 — Holiday sync worker
 // Fetches Turkish official holidays from Google Calendar iCal feed and upserts into DB.
 
-import { db, schema } from "../../db";
+import { db } from "../../db";
 import { legalHolidayCalendar } from "../../db/schema/deadlines";
-import { parseICalEvents, type ParsedHoliday } from "./ical-parser";
+import { type ParsedHoliday, parseICalEvents } from "./ical-parser";
 
 const DEFAULT_ICAL_URL =
   "https://calendar.google.com/calendar/ical/tr.turkish%23holiday%40group.v.calendar.google.com/public/basic.ics";
@@ -58,9 +58,7 @@ export async function syncHolidays(): Promise<SyncResult> {
     }
   }
 
-  console.log(
-    `[holiday-sync] fetched=${parsed.length} inserted=${inserted} skipped=${skipped}`,
-  );
+  console.log(`[holiday-sync] fetched=${parsed.length} inserted=${inserted} skipped=${skipped}`);
 
   return { fetched: parsed.length, inserted, skipped };
 }

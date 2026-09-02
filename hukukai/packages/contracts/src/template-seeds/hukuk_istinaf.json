@@ -112,11 +112,7 @@
     "recipientType": "court",
     "tone": "formal_neutral_turkish",
     "legalReviewRequired": true,
-    "exportGates": [
-      "required_fields",
-      "deterministic_fields_verified",
-      "lawyer_review_confirmed"
-    ]
+    "exportGates": ["required_fields", "deterministic_fields_verified", "lawyer_review_confirmed"]
   },
   "variables": [
     {
@@ -264,13 +260,7 @@
   "sourceAnalysis": {
     "totalSources": 2,
     "sourcesWithPetitionBody": 2,
-    "confirmedSections": [
-      "file_no",
-      "legal_grounds",
-      "notification_date",
-      "parties",
-      "subject"
-    ],
+    "confirmedSections": ["file_no", "legal_grounds", "notification_date", "parties", "subject"],
     "sectionsNotInSources": [
       "appeal_grounds",
       "attachments",
@@ -300,13 +290,7 @@
       {
         "file": "mihci_sure_tutum_dilekcesi.html",
         "hasPetitionBody": true,
-        "detectedSections": [
-          "court_header",
-          "vekil",
-          "subject",
-          "explanations",
-          "file_no"
-        ]
+        "detectedSections": ["court_header", "vekil", "subject", "explanations", "file_no"]
       }
     ]
   },

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { bindTemplate, validateTemplate, type TemplateVariable } from "./template-render";
+import { bindTemplate, type TemplateVariable, validateTemplate } from "./template-render";
 
 describe("template-render", () => {
   const variables: TemplateVariable[] = [
@@ -11,12 +11,13 @@ describe("template-render", () => {
   ];
 
   test("binds all variables when provided", () => {
-    const body = "Dava: {{matter.title}}, Davacı: {{party[davaci].displayName}}, Esas: {{court_file.esasNo}}, Tutar: {{amount}} TL";
+    const body =
+      "Dava: {{matter.title}}, Davacı: {{party[davaci].displayName}}, Esas: {{court_file.esasNo}}, Tutar: {{amount}} TL";
     const result = bindTemplate(body, variables, {
       "matter.title": "Alacak Davası",
       "party[davaci].displayName": "Ahmet Yılmaz",
       "court_file.esasNo": "2023/1234",
-      "amount": "150000", // 1500.00 TL
+      amount: "150000", // 1500.00 TL
     });
 
     expect(result.missing).toHaveLength(0);
@@ -45,7 +46,7 @@ describe("template-render", () => {
 
   test("formats money from kuruş to TL", () => {
     const body = "Tutar: {{amount}}";
-    const result = bindTemplate(body, variables, { "amount": "150000" });
+    const result = bindTemplate(body, variables, { amount: "150000" });
     expect(result.filled).toContain("1.500,00");
   });
 
@@ -56,7 +57,8 @@ describe("template-render", () => {
   });
 
   test("detects AI-draftable sections", () => {
-    const body = "Giriş\n<!-- AI:olaylar -->\nOlaylar burada...\n<!-- AI:hukuki_sebepler -->\nHukuki sebepler...";
+    const body =
+      "Giriş\n<!-- AI:olaylar -->\nOlaylar burada...\n<!-- AI:hukuki_sebepler -->\nHukuki sebepler...";
     const result = bindTemplate(body, variables, {});
     expect(result.aiSections).toContain("olaylar");
     expect(result.aiSections).toContain("hukuki_sebepler");
@@ -70,18 +72,14 @@ describe("template-render", () => {
 
   test("validateTemplate catches declared but unused variables", () => {
     const body = "No placeholders here";
-    const vars: TemplateVariable[] = [
-      { name: "unused", type: "string", required: false },
-    ];
+    const vars: TemplateVariable[] = [{ name: "unused", type: "string", required: false }];
     const errors = validateTemplate(body, vars);
     expect(errors.some((e) => e.includes("unused"))).toBe(true);
   });
 
   test("validateTemplate passes for valid template", () => {
     const body = "Dava: {{matter.title}}";
-    const vars: TemplateVariable[] = [
-      { name: "matter.title", type: "string", required: true },
-    ];
+    const vars: TemplateVariable[] = [{ name: "matter.title", type: "string", required: true }];
     const errors = validateTemplate(body, vars);
     expect(errors).toHaveLength(0);
   });

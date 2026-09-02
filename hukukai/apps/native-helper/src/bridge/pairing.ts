@@ -1,4 +1,8 @@
-import type { BridgeEvent, NativeHelperCapability, PairingVerifyResponse } from "@hukukai/contracts";
+import type {
+  BridgeEvent,
+  NativeHelperCapability,
+  PairingVerifyResponse,
+} from "@hukukai/contracts";
 import type { PairingResult, Session } from "./types";
 
 // SPEC-003 §5 — Pairing handshake

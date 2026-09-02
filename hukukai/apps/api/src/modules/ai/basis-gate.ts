@@ -2,7 +2,7 @@
 // Before any external private-data call, validate a processing_basis_record exists and is valid.
 
 import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
-import { withTenantContext, schema, type Tx } from "../../db";
+import { schema, type Tx, withTenantContext } from "../../db";
 
 export type BasisResult =
   | { ok: true; basisId: string; consentId?: string }
@@ -66,7 +66,10 @@ export async function checkBasisInTx(tx: Tx, params: CheckBasisParams): Promise<
 
   // If legal_basis requires consent (explicit_consent or special_category_explicit_consent),
   // validate consent_record is granted and not revoked
-  if (basis.legalBasis === "explicit_consent" || basis.legalBasis === "special_category_explicit_consent") {
+  if (
+    basis.legalBasis === "explicit_consent" ||
+    basis.legalBasis === "special_category_explicit_consent"
+  ) {
     if (!basis.consentId) {
       return {
         ok: false,

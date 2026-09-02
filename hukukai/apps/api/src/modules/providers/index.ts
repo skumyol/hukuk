@@ -18,23 +18,23 @@
 //   OPENROUTER_SITE_URL=http://localhost:3000
 //   OPENROUTER_SITE_TITLE=HukukAI
 
+import { type RerankerProvider, StubRerankerProvider } from "../ai/reranker";
 import { type EmbeddingProvider, StubEmbeddingProvider } from "../documents/embedding";
 import { type OcrProvider, StubOcrProvider, TesseractOcrProvider } from "../documents/ocr";
 import { OllamaEmbeddingProvider } from "./embedding/ollama";
 import { OpenAIEmbeddingProvider } from "./embedding/openai";
+import { OpenRouterLlmProvider } from "./llm/openrouter";
+import { StubLlmProvider } from "./llm/stub";
+import type { LlmProvider } from "./llm/types";
 import { OllamaNerProvider } from "./ner/ollama";
 import { OpenRouterNerProvider } from "./ner/openrouter";
 import { StubNerProvider } from "./ner/stub";
 import type { NerProvider } from "./ner/types";
-import { OpenRouterLlmProvider } from "./llm/openrouter";
-import { StubLlmProvider } from "./llm/stub";
-import type { LlmProvider } from "./llm/types";
 import { MistralOcrProvider } from "./ocr/mistral";
+import { OllamaRerankerProvider } from "./reranker/ollama";
 import { OpenRouterVoiceProvider } from "./voice/openrouter";
 import { StubVoiceProvider } from "./voice/stub";
 import type { VoiceProvider } from "./voice/types";
-import { OllamaRerankerProvider } from "./reranker/ollama";
-import { StubRerankerProvider, type RerankerProvider } from "../ai/reranker";
 
 // --- OCR ---
 
@@ -228,16 +228,16 @@ export function getNerProvider(): NerProvider {
         nerProvider = new OpenRouterNerProvider({ apiKey, model, siteUrl, siteTitle });
         console.info(`[providers] NER: OpenRouter (${model})`);
       } else {
-        console.warn("[providers] NER_PROVIDER=openrouter but OPENROUTER_API_KEY not set, falling back to stub");
+        console.warn(
+          "[providers] NER_PROVIDER=openrouter but OPENROUTER_API_KEY not set, falling back to stub",
+        );
         nerProvider = new StubNerProvider();
       }
       break;
     }
     case "ollama":
       nerProvider = new OllamaNerProvider({ baseUrl: ollamaBaseUrl, model });
-      console.info(
-        `[providers] NER: Ollama (${model}) at ${ollamaBaseUrl}`,
-      );
+      console.info(`[providers] NER: Ollama (${model}) at ${ollamaBaseUrl}`);
       break;
     case "stub":
       nerProvider = new StubNerProvider();
@@ -272,9 +272,7 @@ export function getRerankerProvider(): RerankerProvider {
   switch (kind) {
     case "ollama":
       rerankerProvider = new OllamaRerankerProvider({ baseUrl: ollamaBaseUrl, model });
-      console.info(
-        `[providers] Reranker: Ollama (${model}) at ${ollamaBaseUrl}`,
-      );
+      console.info(`[providers] Reranker: Ollama (${model}) at ${ollamaBaseUrl}`);
       break;
     case "stub":
       rerankerProvider = new StubRerankerProvider();

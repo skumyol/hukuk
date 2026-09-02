@@ -1,5 +1,5 @@
-import type { HelperUpdateArtifact } from "./manifest";
 import type { HelperUpdateCommand } from "./apply";
+import type { HelperUpdateArtifact } from "./manifest";
 
 export type HelperUpdateCommandSet = {
   installCommand: HelperUpdateCommand;

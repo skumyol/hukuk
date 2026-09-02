@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
 import type { AiAskResponse } from "@hukukai/contracts";
+import { useRef, useState } from "react";
 
 type ChatMessage = {
   id: string;
@@ -48,7 +48,12 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
       if (!res.ok) {
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", id: crypto.randomUUID(), content: "API hatası. Lütfen tekrar deneyin.", notice: "error" },
+          {
+            role: "assistant",
+            id: crypto.randomUUID(),
+            content: "API hatası. Lütfen tekrar deneyin.",
+            notice: "error",
+          },
         ]);
         return;
       }
@@ -84,7 +89,12 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
             } else if (delta.type === "error") {
               setMessages((prev) => [
                 ...prev,
-                { role: "assistant", id: crypto.randomUUID(), content: delta.message, notice: "error" },
+                {
+                  role: "assistant",
+                  id: crypto.randomUUID(),
+                  content: delta.message,
+                  notice: "error",
+                },
               ]);
               setStreamingText("");
               return;
@@ -111,7 +121,12 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", id: crypto.randomUUID(), content: "Bağlantı hatası.", notice: "error" },
+        {
+          role: "assistant",
+          id: crypto.randomUUID(),
+          content: "Bağlantı hatası.",
+          notice: "error",
+        },
       ]);
     } finally {
       setLoading(false);
@@ -134,7 +149,11 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
             {msg.confidence !== undefined && (
               <div className="ai-chat-meta">
                 <span className={`ai-chat-badge ai-chat-badge-${msg.verification}`}>
-                  {msg.verification === "answered" ? "Yanıtlandı" : msg.verification === "rejected" ? "Reddedildi" : "Uyarılı"}
+                  {msg.verification === "answered"
+                    ? "Yanıtlandı"
+                    : msg.verification === "rejected"
+                      ? "Reddedildi"
+                      : "Uyarılı"}
                 </span>
                 <span className="ai-chat-confidence">
                   Güven: %{Math.round((msg.confidence ?? 0) * 100)}
@@ -164,7 +183,6 @@ export function MatterAiChat({ matterId }: { matterId: string }) {
           {loading ? "..." : "Gönder"}
         </button>
       </form>
-
     </div>
   );
 }

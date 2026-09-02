@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { executeTools, formatToolResults } from "./tool-executor";
 import type { ToolCall } from "../kararlar/tool-validator";
-import { setYargiMcpClient, StubYargiMcpClient } from "../kararlar/yargi-mcp-client";
+import { StubYargiMcpClient, setYargiMcpClient } from "../kararlar/yargi-mcp-client";
+import { executeTools, formatToolResults } from "./tool-executor";
 
 const stubActor = {
   tenantId: "00000000-0000-0000-0000-000000000000",
@@ -11,9 +11,7 @@ const stubActor = {
 describe("tool-executor", () => {
   test("executes search_yargitay via stub Yargı MCP client", async () => {
     setYargiMcpClient(new StubYargiMcpClient());
-    const calls: ToolCall[] = [
-      { tool: "search_yargitay", params: { keywords: "alacak davası" } },
-    ];
+    const calls: ToolCall[] = [{ tool: "search_yargitay", params: { keywords: "alacak davası" } }];
     const results = await executeTools(stubActor, calls);
     expect(results).toHaveLength(1);
     expect(results[0].tool).toBe("search_yargitay");
@@ -46,18 +44,14 @@ describe("tool-executor", () => {
   });
 
   test("returns error for unknown tool", async () => {
-    const calls: ToolCall[] = [
-      { tool: "nonexistent_tool", params: {} },
-    ];
+    const calls: ToolCall[] = [{ tool: "nonexistent_tool", params: {} }];
     const results = await executeTools(stubActor, calls);
     expect(results[0].success).toBe(false);
     expect(results[0].error).toContain("Unknown tool");
   });
 
   test("formatToolResults formats successful results", () => {
-    const results = [
-      { tool: "search_yargitay", success: true, content: '{"items":[]}' },
-    ];
+    const results = [{ tool: "search_yargitay", success: true, content: '{"items":[]}' }];
     const formatted = formatToolResults(results);
     expect(formatted).toContain("search_yargitay");
     expect(formatted).toContain("başarılı");
@@ -65,9 +59,7 @@ describe("tool-executor", () => {
   });
 
   test("formatToolResults formats failed results", () => {
-    const results = [
-      { tool: "search_yargitay", success: false, content: "", error: "timeout" },
-    ];
+    const results = [{ tool: "search_yargitay", success: false, content: "", error: "timeout" }];
     const formatted = formatToolResults(results);
     expect(formatted).toContain("başarısız");
     expect(formatted).toContain("timeout");

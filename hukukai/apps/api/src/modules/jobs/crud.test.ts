@@ -5,20 +5,21 @@ import { confirmJobAction } from "./crud";
 // These tests mock the DB layer; DB-backed integration tests run separately.
 
 const mockConfirmJob = mock(async () => {});
-const mockWithTenantContext = mock(async (_tenantId: string, fn: (tx: unknown) => Promise<unknown>) => {
-  const fakeTx = {
-    select: () => ({
-      from: () => ({
-        where: () => ({
-          limit: () =>
-            Promise.resolve([{ kind: "uyap_document_send" }]),
+const mockWithTenantContext = mock(
+  async (_tenantId: string, fn: (tx: unknown) => Promise<unknown>) => {
+    const fakeTx = {
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            limit: () => Promise.resolve([{ kind: "uyap_document_send" }]),
+          }),
         }),
       }),
-    }),
-    insert: () => ({ values: () => Promise.resolve() }),
-  };
-  return fn(fakeTx);
-});
+      insert: () => ({ values: () => Promise.resolve() }),
+    };
+    return fn(fakeTx);
+  },
+);
 
 mock.module("../../queue", () => ({
   confirmJob: mockConfirmJob,
@@ -46,7 +47,11 @@ mock.module("../shared/error-envelope", () => ({
       super(message);
     }
   },
-  ErrorCodes: { FORBIDDEN: "FORBIDDEN", NOT_FOUND: "NOT_FOUND", VALIDATION_ERROR: "VALIDATION_ERROR" },
+  ErrorCodes: {
+    FORBIDDEN: "FORBIDDEN",
+    NOT_FOUND: "NOT_FOUND",
+    VALIDATION_ERROR: "VALIDATION_ERROR",
+  },
 }));
 
 describe("confirmJobAction MFA enforcement", () => {
@@ -86,10 +91,7 @@ describe("confirmJobAction MFA enforcement", () => {
       },
     );
 
-    await confirmJobAction(
-      { tenantId: "tenant-1", userId: "user-1" },
-      "job-doc-1",
-    );
+    await confirmJobAction({ tenantId: "tenant-1", userId: "user-1" }, "job-doc-1");
     expect(mockConfirmJob).toHaveBeenCalled();
   });
 });

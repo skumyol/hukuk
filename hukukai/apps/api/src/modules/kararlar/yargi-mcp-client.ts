@@ -1,6 +1,6 @@
-import type { CourtSource, DecisionText, LegalDecision } from "@hukukai/domain";
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import type { CourtSource, DecisionText, LegalDecision } from "@hukukai/domain";
 
 // SPEC-012 / D18 — Yargı MCP client adapter
 // Wraps the external `saidsurucu/yargi-mcp` MCP server behind our own interface.
@@ -42,7 +42,11 @@ type JsonRpcResponse = {
 };
 
 type McpContent = { type?: string; text?: string; [key: string]: unknown };
-type McpToolResult = { content?: McpContent[]; structuredContent?: unknown; [key: string]: unknown };
+type McpToolResult = {
+  content?: McpContent[];
+  structuredContent?: unknown;
+  [key: string]: unknown;
+};
 
 type McpTransport = {
   callTool(name: string, args: Record<string, unknown>): Promise<unknown>;
@@ -74,7 +78,9 @@ const COURT_TOOLS: Record<string, CourtToolConfig> = {
     searchTool: "search_yargitay_detailed",
     getTool: "get_yargitay_document_markdown",
     searchArgs: (params) => ({
-      arananKelime: params.exactPhrase ? `"${params.exactPhrase}" ${params.keywords}` : params.keywords,
+      arananKelime: params.exactPhrase
+        ? `"${params.exactPhrase}" ${params.keywords}`
+        : params.keywords,
       birimYrgKurulDaire: params.daire ?? "ALL",
       baslangicTarihi: isoToTurkishDate(params.dateFrom),
       bitisTarihi: isoToTurkishDate(params.dateTo),
@@ -278,7 +284,9 @@ export class HttpMcpTransport implements McpTransport {
     const id = randomUUID();
     const response = await this.post({ jsonrpc: "2.0", id, method, params });
     if (response.error) {
-      throw new Error(`Yargı MCP ${method} failed: ${response.error.message ?? response.error.code}`);
+      throw new Error(
+        `Yargı MCP ${method} failed: ${response.error.message ?? response.error.code}`,
+      );
     }
     return response.result;
   }
@@ -382,7 +390,9 @@ export class StdioMcpTransport implements McpTransport {
       this.write({ jsonrpc: "2.0", id, method, params });
     });
     if (response.error) {
-      throw new Error(`Yargı MCP ${method} failed: ${response.error.message ?? response.error.code}`);
+      throw new Error(
+        `Yargı MCP ${method} failed: ${response.error.message ?? response.error.code}`,
+      );
     }
     return response.result;
   }

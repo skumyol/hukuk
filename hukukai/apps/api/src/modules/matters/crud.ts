@@ -1885,13 +1885,14 @@ export function parseCourtFileUpdate(input: unknown): CourtFileUpdateRequest {
     if (branch && !JUDICIAL_BRANCHES.has(branch as JudicialBranch)) {
       throw validation("branch is invalid", ["branch"]);
     }
-    result.branch = body.branch === null ? null : (branch as JudicialBranch | undefined) ?? null;
+    result.branch = body.branch === null ? null : ((branch as JudicialBranch | undefined) ?? null);
   }
   if (body.uyapFileRef !== undefined) {
     result.uyapFileRef = body.uyapFileRef === null ? null : (cleanString(body.uyapFileRef) ?? null);
   }
   if (body.openedOn !== undefined) {
-    result.openedOn = body.openedOn === null ? null : (optionalDate(body.openedOn, "openedOn") ?? null);
+    result.openedOn =
+      body.openedOn === null ? null : (optionalDate(body.openedOn, "openedOn") ?? null);
   }
   if (body.status !== undefined) {
     result.status = body.status === null ? null : (cleanString(body.status) ?? null);

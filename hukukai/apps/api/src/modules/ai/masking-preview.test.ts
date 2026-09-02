@@ -27,8 +27,12 @@ describe("maskPreview", () => {
   });
 
   test("detects structured PII (TCKN, phone, email) for private data", async () => {
-    const msg = "Müvekkil Ahmet Yılmaz, TCKN: 10000000146, telefon: 0532 123 45 67, email: test@example.com hakkında dava açılacak.";
-    const result = await maskPreview({ message: msg, matterId: "00000000-0000-0000-0000-000000000001" });
+    const msg =
+      "Müvekkil Ahmet Yılmaz, TCKN: 10000000146, telefon: 0532 123 45 67, email: test@example.com hakkında dava açılacak.";
+    const result = await maskPreview({
+      message: msg,
+      matterId: "00000000-0000-0000-0000-000000000001",
+    });
     expect(result.dataClass).toBe("private");
     expect(result.piiTypes.length).toBeGreaterThan(0);
     const types = result.piiTypes.map((p) => p.type);
@@ -41,7 +45,10 @@ describe("maskPreview", () => {
 
   test("returns confidence and threshold result", async () => {
     const msg = "Dava dosyası hakkında bilgi.";
-    const result = await maskPreview({ message: msg, matterId: "00000000-0000-0000-0000-000000000002" });
+    const result = await maskPreview({
+      message: msg,
+      matterId: "00000000-0000-0000-0000-000000000002",
+    });
     expect(result.dataClass).toBe("private");
     expect(result.confidence).toBeGreaterThanOrEqual(0);
     expect(result.confidence).toBeLessThanOrEqual(1);
@@ -50,7 +57,10 @@ describe("maskPreview", () => {
 
   test("empty PII returns high confidence for private data", async () => {
     const msg = "Bu dosyada yeterli delil var mı?";
-    const result = await maskPreview({ message: msg, matterId: "00000000-0000-0000-0000-000000000003" });
+    const result = await maskPreview({
+      message: msg,
+      matterId: "00000000-0000-0000-0000-000000000003",
+    });
     expect(result.dataClass).toBe("private");
     expect(result.piiTypes).toEqual([]);
     expect(result.maskMap).toEqual([]);
@@ -59,7 +69,10 @@ describe("maskPreview", () => {
 
   test("IBAN detection in private data", async () => {
     const msg = "Müvekkil IBAN: TR12000123456789012345678901 ile ödeme yapıldı.";
-    const result = await maskPreview({ message: msg, matterId: "00000000-0000-0000-0000-000000000004" });
+    const result = await maskPreview({
+      message: msg,
+      matterId: "00000000-0000-0000-0000-000000000004",
+    });
     expect(result.dataClass).toBe("private");
     const types = result.piiTypes.map((p) => p.type);
     expect(types).toContain("iban");

@@ -1,7 +1,6 @@
 "use client";
 
-import type { HelperInfo } from "../helper-bridge";
-import type { HelperConnectionState } from "../helper-bridge";
+import type { HelperConnectionState, HelperInfo } from "../helper-bridge";
 import { StatusBadge } from "../ui-badges";
 
 type HelperStatusCardProps = {
@@ -22,7 +21,10 @@ const stateLabels: Record<HelperConnectionState, string> = {
   disconnected: "Bağlantı kesildi",
 };
 
-const stateTones: Record<HelperConnectionState, "neutral" | "warning" | "success" | "danger" | "info"> = {
+const stateTones: Record<
+  HelperConnectionState,
+  "neutral" | "warning" | "success" | "danger" | "info"
+> = {
   discovering: "info",
   not_found: "warning",
   found: "neutral",
@@ -32,7 +34,13 @@ const stateTones: Record<HelperConnectionState, "neutral" | "warning" | "success
   disconnected: "warning",
 };
 
-export function HelperStatusCard({ state, info, onPair, onDisconnect, onRediscover }: HelperStatusCardProps) {
+export function HelperStatusCard({
+  state,
+  info,
+  onPair,
+  onDisconnect,
+  onRediscover,
+}: HelperStatusCardProps) {
   return (
     <section className="helper-status-card" aria-label="Helper durumu">
       <div className="helper-status-header">

@@ -1,7 +1,6 @@
 import { boolean, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { appUser } from "./identity";
+import { appUser, tenant } from "./identity";
 import { matter } from "./matters";
-import { tenant } from "./identity";
 
 // SPEC-012 / D18 — Kararlar (İçtihat & Mevzuat)
 

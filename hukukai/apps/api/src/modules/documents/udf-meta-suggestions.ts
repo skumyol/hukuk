@@ -43,9 +43,7 @@ const COURT_FILE_FIELD_KEYS = new Set([
   "uyap_file_ref",
 ]);
 
-export function deriveUdfMetaSuggestions(
-  meta?: Record<string, string>,
-): UdfMetaSuggestion[] {
+export function deriveUdfMetaSuggestions(meta?: Record<string, string>): UdfMetaSuggestion[] {
   if (!meta) return [];
 
   const suggestions: UdfMetaSuggestion[] = [];

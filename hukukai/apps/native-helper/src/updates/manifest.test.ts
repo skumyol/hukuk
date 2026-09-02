@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { generateKeyPairSync, sign } from "node:crypto";
 import {
+  type HelperUpdateManifest,
   manifestPayload,
   selectCompatibleUpdate,
   sha256Hex,
   verifyArtifactHash,
   verifyManifestSignature,
-  type HelperUpdateManifest,
 } from "./manifest";
 
 function signedManifest(overrides: Partial<HelperUpdateManifest> = {}) {

@@ -9,10 +9,21 @@ type SeedRule = {
   ruleKey: string;
   jurisdiction: "HMK" | "CMK" | "IYUK" | "IIK";
   procedureType?: string;
-  triggerEvent: "tebligat" | "tefhim" | "gerekceli_karar_tebligi" | "ilan" | "ogrenme" | "mahkeme_karari";
+  triggerEvent:
+    | "tebligat"
+    | "tefhim"
+    | "gerekceli_karar_tebligi"
+    | "ilan"
+    | "ogrenme"
+    | "mahkeme_karari";
   durationValue: number;
   durationUnit: "day" | "week" | "month" | "year" | "working_day";
-  judicialVacationPolicy: "hmk_extension" | "iyuk_extension" | "cmk_extension" | "does_not_apply" | "icra_special";
+  judicialVacationPolicy:
+    | "hmk_extension"
+    | "iyuk_extension"
+    | "cmk_extension"
+    | "does_not_apply"
+    | "icra_special";
   legalBasis: string;
   effectiveFrom: string;
   effectiveTo?: string;

@@ -99,11 +99,7 @@ export async function getHealthStatus(
   modules: unknown[],
   workers: unknown[],
 ): Promise<HealthStatus> {
-  const [database, kratos, queue] = await Promise.all([
-    probeDb(),
-    probeKratos(),
-    probeQueue(),
-  ]);
+  const [database, kratos, queue] = await Promise.all([probeDb(), probeKratos(), probeQueue()]);
 
   const components = { database, kratos, queue };
 

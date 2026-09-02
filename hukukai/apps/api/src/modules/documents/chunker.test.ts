@@ -93,6 +93,7 @@ describe("Document chunker — overlap", () => {
     const chunks = chunkText(text, { targetTokens: 50, overlapTokens: 0 });
     // First word of second chunk should not be from the first chunk
     const firstChunkLastWord = chunks[0].text.split(/\s+/).pop();
+    // biome-ignore lint/style/noNonNullAssertion: test assertion
     expect(chunks[1].text.startsWith(firstChunkLastWord!)).toBe(false);
   });
 });

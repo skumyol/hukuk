@@ -12,8 +12,8 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { appUser, tenant } from "./identity";
 import { deadline } from "./calendar";
+import { appUser, tenant } from "./identity";
 
 // SPEC-013 — Deadline engine schema
 

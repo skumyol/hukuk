@@ -1,7 +1,4 @@
-import type {
-  NotificationListResponse,
-  NotificationPrefGetResponse,
-} from "@hukukai/contracts";
+import type { NotificationListResponse, NotificationPrefGetResponse } from "@hukukai/contracts";
 import { isApiFailure, requestApi } from "./api-client";
 
 export async function getUnreadNotificationCount(): Promise<number> {
@@ -31,4 +28,3 @@ export async function getNotificationPrefs() {
   if (isApiFailure(result)) return { items: [] };
   return result;
 }
-

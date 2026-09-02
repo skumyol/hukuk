@@ -126,7 +126,11 @@ export async function confirmJobAction(
   // Threat-model P1: require MFA for UYAP job confirmation
   if (actor.mfaVerified === false) {
     const [job] = await withTenantContext(actor.tenantId, async (tx) => {
-      return tx.select({ kind: schema.job.kind }).from(schema.job).where(eq(schema.job.id, id)).limit(1);
+      return tx
+        .select({ kind: schema.job.kind })
+        .from(schema.job)
+        .where(eq(schema.job.id, id))
+        .limit(1);
     });
     if (job && UYAP_JOB_KINDS_FOR_MFA.has(job.kind)) {
       throw new ApiErrorException(

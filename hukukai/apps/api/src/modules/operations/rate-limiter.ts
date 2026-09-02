@@ -85,7 +85,10 @@ function findRule(path: string): RateLimitRule | null {
 function refill(bucket: Bucket, config: BucketConfig): void {
   const now = Date.now();
   const elapsedSec = (now - bucket.lastRefill) / 1000;
-  bucket.tokens = Math.min(config.capacity, bucket.tokens + elapsedSec * config.refillRatePerSecond);
+  bucket.tokens = Math.min(
+    config.capacity,
+    bucket.tokens + elapsedSec * config.refillRatePerSecond,
+  );
   bucket.lastRefill = now;
 }
 
@@ -101,10 +104,7 @@ export type RateLimitResult = {
   retryAfterSec: number;
 };
 
-export function checkRateLimit(
-  path: string,
-  ctx: RateLimitContext,
-): RateLimitResult {
+export function checkRateLimit(path: string, ctx: RateLimitContext): RateLimitResult {
   pruneStaleBuckets();
 
   const rule = findRule(path);
@@ -140,16 +140,13 @@ export function checkRateLimit(
 }
 
 export function rateLimitResponse(retryAfterSec: number): Response {
-  return Response.json(
-    error(ErrorCodes.RATE_LIMITED, "Rate limit exceeded. Please retry later."),
-    {
-      status: 429,
-      headers: {
-        "Retry-After": String(retryAfterSec),
-        "X-RateLimit-Status": "limited",
-      },
+  return Response.json(error(ErrorCodes.RATE_LIMITED, "Rate limit exceeded. Please retry later."), {
+    status: 429,
+    headers: {
+      "Retry-After": String(retryAfterSec),
+      "X-RateLimit-Status": "limited",
     },
-  );
+  });
 }
 
 // Extract client IP from request (handles Caddy/proxy headers)

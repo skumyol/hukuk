@@ -4,13 +4,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LocalAuditLog, verifyLocalAuditLog } from "../audit/local-log";
-import {
-  manifestPayload,
-  sha256Hex,
-  type HelperUpdateArtifact,
-  type HelperUpdateManifest,
-} from "./manifest";
 import { checkAndStageUpdate, fetchManifest, startUpdatePoller } from "./checker";
+import { type HelperUpdateManifest, manifestPayload, sha256Hex } from "./manifest";
 
 const tempDirs: string[] = [];
 const fixedNow = () => new Date("2026-07-07T12:00:00.000Z");
@@ -86,9 +81,9 @@ describe("auto-update checker", () => {
         status: 200,
       })) as unknown as typeof fetch;
 
-    await expect(
-      fetchManifest("https://updates.test/manifest.json", fakeFetch),
-    ).rejects.toThrow("Unsupported manifest schemaVersion");
+    await expect(fetchManifest("https://updates.test/manifest.json", fakeFetch)).rejects.toThrow(
+      "Unsupported manifest schemaVersion",
+    );
   });
 
   test("checkAndStageUpdate downloads, verifies, and stages a compatible update", async () => {

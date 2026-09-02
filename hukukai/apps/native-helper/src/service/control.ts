@@ -14,7 +14,9 @@ export type HelperServiceCommandRunner = (
 
 type EnvSource = Record<string, string | undefined>;
 
-export function resolveHelperServiceCommandSet(env: EnvSource = process.env): HelperServiceCommandSet {
+export function resolveHelperServiceCommandSet(
+  env: EnvSource = process.env,
+): HelperServiceCommandSet {
   return {
     installAutostartCommand: commandFromEnv(env, "HUKUKAI_HELPER_SERVICE_INSTALL_AUTOSTART"),
     uninstallAutostartCommand: commandFromEnv(env, "HUKUKAI_HELPER_SERVICE_UNINSTALL_AUTOSTART"),

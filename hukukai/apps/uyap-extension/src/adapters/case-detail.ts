@@ -1,4 +1,4 @@
-import type { UyapPageSnapshot, UyapPageType, UyapTextBlock, UyapTableData } from "@hukukai/contracts";
+import type { UyapPageType, UyapTableData, UyapTextBlock } from "@hukukai/contracts";
 import { buildSnapshot, extractTable, extractTextBlocks } from "../snapshot";
 import type { UyapAdapter } from "./session-detector";
 

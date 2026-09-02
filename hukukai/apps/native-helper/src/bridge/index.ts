@@ -11,5 +11,5 @@ export const bridgeSecurityRequirements = {
   status: "wip" as const,
 } as const;
 
-export { startBridgeServer, buildInfoResponse, getHelperStatus } from "./server";
+export { buildInfoResponse, getHelperStatus, startBridgeServer } from "./server";
 export { securitySelfCheck };

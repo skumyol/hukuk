@@ -2,11 +2,11 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { LocalAuditLog } from "../audit/local-log";
 import {
-  selectCompatibleUpdate,
-  verifyArtifactHash,
   type HelperUpdateArtifact,
   type HelperUpdateChannel,
   type HelperUpdateManifest,
+  selectCompatibleUpdate,
+  verifyArtifactHash,
 } from "./manifest";
 
 const STATE_FILE_NAME = "update-state.json";
@@ -71,7 +71,9 @@ export function planHelperUpdate(params: Omit<StageHelperUpdateParams, "fetchArt
 
 export async function readHelperUpdateState(updateDir: string): Promise<HelperUpdateState | null> {
   try {
-    return JSON.parse(await readFile(helperUpdateStatePath(updateDir), "utf8")) as HelperUpdateState;
+    return JSON.parse(
+      await readFile(helperUpdateStatePath(updateDir), "utf8"),
+    ) as HelperUpdateState;
   } catch (error) {
     if (isNotFound(error)) return null;
     throw error;

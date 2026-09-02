@@ -33,7 +33,9 @@ export type ClientPortfolioRows = {
   rows: ClientPortfolioRow[];
 };
 
-export function composeClientPortfolioReport(rows: ClientPortfolioRows): ClientPortfolioReportResponse {
+export function composeClientPortfolioReport(
+  rows: ClientPortfolioRows,
+): ClientPortfolioReportResponse {
   const items = rows.rows.map((row) => ({
     clientId: row.client_id,
     displayName: row.display_name,
@@ -109,6 +111,8 @@ async function buildClientPortfolioReport(tx: Tx): Promise<ClientPortfolioReport
   return composeClientPortfolioReport({ generatedAt: new Date(), rows });
 }
 
-export async function getClientPortfolioReport(actor: ActorContext): Promise<ClientPortfolioReportResponse> {
+export async function getClientPortfolioReport(
+  actor: ActorContext,
+): Promise<ClientPortfolioReportResponse> {
   return withTenantContext(actor.tenantId, buildClientPortfolioReport);
 }

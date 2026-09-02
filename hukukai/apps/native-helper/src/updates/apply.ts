@@ -1,15 +1,15 @@
 import { stat } from "node:fs/promises";
 import type { LocalAuditLog } from "../audit/local-log";
-import { runHelperServiceCommand, type HelperServiceCommandSet } from "../service/control";
+import { type HelperServiceCommandSet, runHelperServiceCommand } from "../service/control";
+import type { HelperUpdateCommandSet } from "./config";
 import {
+  type HelperUpdateState,
   markHelperUpdateApplied,
   markHelperUpdateRollbackRequired,
   markHelperUpdateRolledBack,
   readHelperUpdateState,
   writeHelperUpdateState,
-  type HelperUpdateState,
 } from "./workflow";
-import type { HelperUpdateCommandSet } from "./config";
 
 export type HelperUpdateCommand = {
   executable: string;

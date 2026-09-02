@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
-  validateDeadlineProductionGate,
   type DeadlineScenarioReview,
+  validateDeadlineProductionGate,
 } from "./deadline-production-gates";
 
 function scenario(

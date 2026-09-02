@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import { schema, withTenantContext } from "../../db";
 import { writeAuditEvent } from "../audit/writer";
 import { validateSession } from "./pairing";
-import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 
 // SPEC-003 §10 — UETS ingestion
 // The helper fetches a tebligat from UETS, uploads the PDF to object storage,
@@ -14,9 +13,7 @@ import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 //   4. An audit event for the ingestion
 // The API is the audit authority — the helper is never trusted to write audit.
 
-export async function handleUetsIngest(
-  input: UetsIngestRequest,
-): Promise<UetsIngestResponse> {
+export async function handleUetsIngest(input: UetsIngestRequest): Promise<UetsIngestResponse> {
   const session = validateSession(input.sessionKey);
   if (!session) {
     return { accepted: false };
@@ -26,11 +23,7 @@ export async function handleUetsIngest(
 
   // Verify job belongs to this tenant
   const jobRow = await withTenantContext(tenantId, async (tx) => {
-    const [row] = await tx
-      .select()
-      .from(schema.job)
-      .where(eq(schema.job.id, input.jobId))
-      .limit(1);
+    const [row] = await tx.select().from(schema.job).where(eq(schema.job.id, input.jobId)).limit(1);
     return row;
   });
 

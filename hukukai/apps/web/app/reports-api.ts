@@ -17,9 +17,7 @@ export type ReportsScreen = {
   clientPortfolio: AsyncScreen<ClientPortfolioReportResponse>;
 };
 
-async function fetchReport<T>(
-  path: string,
-): Promise<AsyncScreen<T>> {
+async function fetchReport<T>(path: string): Promise<AsyncScreen<T>> {
   const accessToken = await getAccessToken();
 
   if (!accessToken) {

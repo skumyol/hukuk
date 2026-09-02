@@ -1,11 +1,10 @@
 import type {
-  UyapPageSnapshot,
-  UyapPageType,
-  UyapAdapterAction,
-  UyapActionResult,
   HelperResponse,
+  UyapActionResult,
+  UyapAdapterAction,
+  UyapPageSnapshot,
 } from "@hukukai/contracts";
-import type { PortalAutomation, PortalActionResult } from "./automation";
+import type { PortalActionResult, PortalAutomation } from "./automation";
 
 export type ExtensionBridge = {
   sendMessage(message: import("@hukukai/contracts").ExtensionMessage): Promise<HelperResponse>;
@@ -172,10 +171,11 @@ function snapshotToSafahatResult(snapshot: UyapPageSnapshot): PortalActionResult
   return {
     ok: true,
     data: {
-      safahat: safahatTable?.rows.map((row) => ({
-        tarih: row[0] ?? "",
-        islem: row[1] ?? "",
-      })) ?? [],
+      safahat:
+        safahatTable?.rows.map((row) => ({
+          tarih: row[0] ?? "",
+          islem: row[1] ?? "",
+        })) ?? [],
       source: "extension",
     },
   };
@@ -183,7 +183,7 @@ function snapshotToSafahatResult(snapshot: UyapPageSnapshot): PortalActionResult
 
 function actionResultToPortalResult(
   result: UyapActionResult,
-  actionType: string,
+  _actionType: string,
 ): PortalActionResult {
   return {
     ok: result.ok,

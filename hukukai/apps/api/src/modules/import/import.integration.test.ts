@@ -355,6 +355,7 @@ ${MISSING_CLIENT_ID},Ghost Case,litigation`;
     const matters = await getRows<{ id: string; title: string }>(TENANT_A, "matter");
     const divorceMatter = matters.find((m) => m.title === DIVORCE_TITLE);
     expect(divorceMatter).toBeDefined();
+    // biome-ignore lint/style/noNonNullAssertion: test assertion
     const matterId = divorceMatter!.id;
 
     // Import party referencing the matter

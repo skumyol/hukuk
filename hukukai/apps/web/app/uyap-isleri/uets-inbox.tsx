@@ -1,8 +1,8 @@
 "use client";
 
 import type { BridgeEvent, TebligatMetadata, UetsScanInboxResult } from "@hukukai/contracts";
-import type { BridgeClient } from "../helper-bridge";
 import { useCallback, useState } from "react";
+import type { BridgeClient } from "../helper-bridge";
 
 type UetsInboxProps = {
   client: BridgeClient;
@@ -87,9 +87,7 @@ export function UetsInbox({ client }: UetsInboxProps) {
     return (
       <section className="uets-inbox">
         <h2>E-Tebligat (UETS)</h2>
-        <p className="empty-state">
-          Helper UETS yeteneği sunmuyor. Helper sürümünüzü güncelleyin.
-        </p>
+        <p className="empty-state">Helper UETS yeteneği sunmuyor. Helper sürümünüzü güncelleyin.</p>
       </section>
     );
   }
@@ -133,9 +131,7 @@ export function UetsInbox({ client }: UetsInboxProps) {
                 <td>{t.gonderen}</td>
                 <td>{t.tebligatTuru}</td>
                 <td>
-                  <span className={`tag ${t.durum === "okundu" ? "done" : "todo"}`}>
-                    {t.durum}
-                  </span>
+                  <span className={`tag ${t.durum === "okundu" ? "done" : "todo"}`}>{t.durum}</span>
                 </td>
                 <td>{t.ozet ?? "—"}</td>
                 <td>

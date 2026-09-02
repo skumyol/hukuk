@@ -47,12 +47,10 @@ describe("SPEC-003 §5 — Pairing token lifecycle", () => {
     expect(verifyResult.valid).toBe(true);
     expect(verifyResult.pairingId).toBeDefined();
 
-    const registered = registerSession(
-      verifyResult.pairingId!,
-      "test-session-key-1",
-      "0.3.0",
-      ["uyap.portalAssist"],
-    );
+    // biome-ignore lint/style/noNonNullAssertion: test assertion
+    const registered = registerSession(verifyResult.pairingId!, "test-session-key-1", "0.3.0", [
+      "uyap.portalAssist",
+    ]);
     expect(registered).toBe(true);
 
     const session = validateSession("test-session-key-1");

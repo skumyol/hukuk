@@ -7,14 +7,15 @@
 // masking gateway (SPEC-004 §6, ADR-005).
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { mask, maskWithNer, unmask } from "./masking";
 import { isNerAvailable } from "../providers";
-import type { NerEntity } from "../providers/ner/types";
+import { mask, maskWithNer, unmask } from "./masking";
 
 // Force NER_PROVIDER=stub so tests don't call live Ollama from .env leakage
 const _nerBackup = process.env.NER_PROVIDER;
 delete process.env.NER_PROVIDER;
-afterEach(() => { if (_nerBackup !== undefined) process.env.NER_PROVIDER = _nerBackup; });
+afterEach(() => {
+  if (_nerBackup !== undefined) process.env.NER_PROVIDER = _nerBackup;
+});
 
 type GoldenCase = {
   id: string;

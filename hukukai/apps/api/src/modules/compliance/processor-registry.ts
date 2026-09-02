@@ -1,10 +1,6 @@
 // L5 — Processor registry CRUD + subprocessor chain + transfer register
 // launch-blocker L5
 
-import { and, eq, isNull, or } from "drizzle-orm";
-import { schema, withTenantContext } from "../../db";
-import { writeAuditEvent } from "../audit/writer";
-import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 import type {
   ProcessorCreateRequest,
   ProcessorCreateResponse,
@@ -14,6 +10,10 @@ import type {
   ProcessorUpdateResponse,
   Subprocessor,
 } from "@hukukai/contracts";
+import { and, eq, isNull, or } from "drizzle-orm";
+import { schema, withTenantContext } from "../../db";
+import { writeAuditEvent } from "../audit/writer";
+import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 
 type ActorContext = {
   tenantId: string;
@@ -94,7 +94,11 @@ export async function createProcessor(
       action: "processor.create",
       resourceType: "processor_registry",
       resourceId: r.id,
-      metadata: { name: input.name, serviceKind: input.serviceKind, transferBasis: input.transferBasis },
+      metadata: {
+        name: input.name,
+        serviceKind: input.serviceKind,
+        transferBasis: input.transferBasis,
+      },
     });
 
     return [r];
@@ -116,8 +120,10 @@ export async function updateProcessor(
     if (input.region !== undefined) updates.region = input.region;
     if (input.dpaRef !== undefined) updates.dpaRef = input.dpaRef;
     if (input.transferBasis !== undefined) updates.transferBasis = input.transferBasis;
-    if (input.standardContractType !== undefined) updates.standardContractType = input.standardContractType;
-    if (input.standardContractRef !== undefined) updates.standardContractRef = input.standardContractRef;
+    if (input.standardContractType !== undefined)
+      updates.standardContractType = input.standardContractType;
+    if (input.standardContractRef !== undefined)
+      updates.standardContractRef = input.standardContractRef;
     if (input.subprocessorChain !== undefined) updates.subprocessorChain = input.subprocessorChain;
     if (input.isActive !== undefined) updates.isActive = input.isActive;
 

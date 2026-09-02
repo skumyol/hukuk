@@ -1,15 +1,11 @@
-import type {
-  BridgeCommand,
-  BridgeEvent,
-  NativeHelperCapability,
-} from "@hukukai/contracts";
+import type { BridgeCommand, BridgeEvent, NativeHelperCapability } from "@hukukai/contracts";
 import { bridgeCommandSchema, bridgePairMessageSchema } from "@hukukai/contracts";
-import { helperCapabilities } from "../capabilities";
 import { getRuntimeLocalAuditLog } from "../audit/runtime";
-import { isHostLoopback, isOriginAllowed, securitySelfCheck } from "./security";
-import { performPairing, createSession, HELPER_VERSION } from "./pairing";
-import { addSession, getSession, removeSession, validateCommand } from "./session";
+import { helperCapabilities } from "../capabilities";
 import { executeCommand } from "../commands";
+import { createSession, HELPER_VERSION, performPairing } from "./pairing";
+import { isHostLoopback, isOriginAllowed, securitySelfCheck } from "./security";
+import { addSession, getSession, removeSession, validateCommand } from "./session";
 
 // SPEC-003 §3 — Loopback bridge server
 // Bun WebSocket server on 127.0.0.1 only.
@@ -126,16 +122,12 @@ export async function startBridgeServer(): Promise<number> {
       console.log(`[bridge] info: http://127.0.0.1:${boundPort}/bridge/info`);
       console.log(`[bridge] ws:   ws://127.0.0.1:${boundPort}/bridge`);
       return boundPort;
-    } catch {
-      continue;
-    }
+    } catch {}
   }
   throw new Error(`No free port in range ${PORT_RANGE_START}-${PORT_RANGE_END}`);
 }
 
-type BunWs = Parameters<
-  NonNullable<Parameters<typeof Bun.serve>[0]["websocket"]>["message"]
->[0];
+type BunWs = Parameters<NonNullable<Parameters<typeof Bun.serve>[0]["websocket"]>["message"]>[0];
 
 async function handlePairMessage(ws: BunWs, token: string): Promise<void> {
   const result = await performPairing(token, helperCapabilities);

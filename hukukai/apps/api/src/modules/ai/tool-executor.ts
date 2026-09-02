@@ -6,11 +6,11 @@
 // pin_precedent is a write operation and goes through the CRUD layer (requires DB).
 
 import type { CourtSource } from "@hukukai/domain";
+import { pinPrecedent } from "../kararlar/crud";
+import { getMevzuatProvider, type MevzuatSearchParams } from "../kararlar/mevzuat-provider";
 import type { ToolCall } from "../kararlar/tool-validator";
 import { TOOL_COURT_MAP } from "../kararlar/tool-validator";
 import { getYargiMcpClient } from "../kararlar/yargi-mcp-client";
-import { getMevzuatProvider, type MevzuatSearchParams } from "../kararlar/mevzuat-provider";
-import { pinPrecedent } from "../kararlar/crud";
 
 export type ToolResult = {
   tool: string;
@@ -32,7 +32,11 @@ export async function executeTools(
   return Promise.all(calls.map((call) => executeTool(actor, call, matterId)));
 }
 
-async function executeTool(actor: ActorContext, call: ToolCall, matterId?: string): Promise<ToolResult> {
+async function executeTool(
+  actor: ActorContext,
+  call: ToolCall,
+  matterId?: string,
+): Promise<ToolResult> {
   try {
     switch (call.tool) {
       case "search_yargitay":
@@ -85,21 +89,25 @@ async function executeTool(actor: ActorContext, call: ToolCall, matterId?: strin
       }
 
       case "pin_precedent": {
-        const result = await pinPrecedent(actor, {
-          decisionId: String(call.params.decisionId ?? ""),
-          court: String(call.params.court ?? "yargitay") as CourtSource,
-          snippet: call.params.snippet ? String(call.params.snippet) : "",
-          matterId: call.params.matterId ? String(call.params.matterId) : matterId,
-          daire: call.params.daire ? String(call.params.daire) : undefined,
-          date: call.params.date ? String(call.params.date) : undefined,
-          esasNo: call.params.esasNo ? String(call.params.esasNo) : undefined,
-          kararNo: call.params.kararNo ? String(call.params.kararNo) : undefined,
-          sourceUrl: call.params.sourceUrl ? String(call.params.sourceUrl) : undefined,
-        }, {
-          toolName: call.tool,
-          dataClass: "mixed",
-          toolParams: call.params,
-        });
+        const result = await pinPrecedent(
+          actor,
+          {
+            decisionId: String(call.params.decisionId ?? ""),
+            court: String(call.params.court ?? "yargitay") as CourtSource,
+            snippet: call.params.snippet ? String(call.params.snippet) : "",
+            matterId: call.params.matterId ? String(call.params.matterId) : matterId,
+            daire: call.params.daire ? String(call.params.daire) : undefined,
+            date: call.params.date ? String(call.params.date) : undefined,
+            esasNo: call.params.esasNo ? String(call.params.esasNo) : undefined,
+            kararNo: call.params.kararNo ? String(call.params.kararNo) : undefined,
+            sourceUrl: call.params.sourceUrl ? String(call.params.sourceUrl) : undefined,
+          },
+          {
+            toolName: call.tool,
+            dataClass: "mixed",
+            toolParams: call.params,
+          },
+        );
         return {
           tool: call.tool,
           success: true,

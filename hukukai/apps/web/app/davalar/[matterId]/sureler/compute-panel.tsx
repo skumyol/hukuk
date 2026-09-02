@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import type { DeadlineComputeResponse } from "@hukukai/contracts";
-import { isApiFailure, type ApiFailure } from "../../../api-client-client";
+import { useState } from "react";
+import { type ApiFailure, isApiFailure } from "../../../api-client-client";
 
 type LegalRule = {
   id: string;
@@ -32,7 +32,9 @@ export function DeadlineComputePanel({
 
   const jurisdictionOptions = [...new Set(legalRules.map((r) => r.jurisdiction))];
   const [selectedJurisdiction, setSelectedJurisdiction] = useState<string>("");
-  const ruleOptions = legalRules.filter((r) => !selectedJurisdiction || r.jurisdiction === selectedJurisdiction);
+  const ruleOptions = legalRules.filter(
+    (r) => !selectedJurisdiction || r.jurisdiction === selectedJurisdiction,
+  );
 
   async function handleCompute(formData: FormData) {
     setLoading(true);
@@ -66,7 +68,10 @@ export function DeadlineComputePanel({
   const [selectedTriggerDate, setSelectedTriggerDate] = useState("");
 
   return (
-    <div className="live-form" style={{ borderTop: "2px solid var(--color-border)", paddingTop: "1rem" }}>
+    <div
+      className="live-form"
+      style={{ borderTop: "2px solid var(--color-border)", paddingTop: "1rem" }}
+    >
       <div>
         <h3>Süre hesapla</h3>
         <p>SPEC-013 deterministik süre motoru — kural seç, tetik tarihi gir, vadeyi gör.</p>
@@ -131,9 +136,7 @@ export function DeadlineComputePanel({
         </button>
       </form>
 
-      {error ? (
-        <div className="compute-error">{error}</div>
-      ) : null}
+      {error ? <div className="compute-error">{error}</div> : null}
 
       {result ? (
         <div className="compute-result">
@@ -142,14 +145,10 @@ export function DeadlineComputePanel({
               Vade: {new Date(result.dueDate).toLocaleDateString("tr-TR")}
             </strong>
             {result.requiresLawyerReview ? (
-              <span className="compute-lawyer-badge">
-                lawyer_draft — avukat onayı gerekli
-              </span>
+              <span className="compute-lawyer-badge">lawyer_draft — avukat onayı gerekli</span>
             ) : null}
           </div>
-          <div className="compute-basis">
-            Dayanak: {result.basis}
-          </div>
+          <div className="compute-basis">Dayanak: {result.basis}</div>
 
           {result.steps.length > 0 ? (
             <details>
@@ -158,9 +157,8 @@ export function DeadlineComputePanel({
               </summary>
               <ol className="compute-steps">
                 {result.steps.map((step, i) => (
-                  <li key={i}>
-                    {step}
-                  </li>
+                  // biome-ignore lint/suspicious/noArrayIndexKey: stable index
+                  <li key={i}>{step}</li>
                 ))}
               </ol>
             </details>
@@ -169,10 +167,8 @@ export function DeadlineComputePanel({
           {result.warnings.length > 0 ? (
             <div className="compute-warnings">
               {result.warnings.map((w, i) => (
-                <div
-                  key={i}
-                  className="compute-warning"
-                >
+                // biome-ignore lint/suspicious/noArrayIndexKey: stable index
+                <div key={i} className="compute-warning">
                   ⚠ {w}
                 </div>
               ))}
@@ -197,7 +193,8 @@ export function DeadlineComputePanel({
             </button>
           </div>
           <p className="compute-persist-hint">
-            Kaydedilen süre <code>needs_review</code> ve <code>ai_suggested</code> olarak işaretlenir.
+            Kaydedilen süre <code>needs_review</code> ve <code>ai_suggested</code> olarak
+            işaretlenir.
           </p>
         </div>
       ) : null}

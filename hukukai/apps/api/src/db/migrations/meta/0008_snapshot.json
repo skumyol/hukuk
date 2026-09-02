@@ -61,12 +61,8 @@
           "name": "ai_claim_tenant_id_tenant_id_fk",
           "tableFrom": "ai_claim",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -74,12 +70,8 @@
           "name": "ai_claim_ai_run_id_ai_run_id_fk",
           "tableFrom": "ai_claim",
           "tableTo": "ai_run",
-          "columnsFrom": [
-            "ai_run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ai_run_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -263,12 +255,8 @@
           "name": "ai_run_tenant_id_tenant_id_fk",
           "tableFrom": "ai_run",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -276,12 +264,8 @@
           "name": "ai_run_matter_id_matter_id_fk",
           "tableFrom": "ai_run",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -289,12 +273,8 @@
           "name": "ai_run_user_id_app_user_id_fk",
           "tableFrom": "ai_run",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -302,12 +282,8 @@
           "name": "ai_run_processing_basis_id_processing_basis_record_id_fk",
           "tableFrom": "ai_run",
           "tableTo": "processing_basis_record",
-          "columnsFrom": [
-            "processing_basis_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["processing_basis_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -315,12 +291,8 @@
           "name": "ai_run_consent_id_consent_record_id_fk",
           "tableFrom": "ai_run",
           "tableTo": "consent_record",
-          "columnsFrom": [
-            "consent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["consent_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -435,12 +407,8 @@
           "name": "app_user_tenant_id_tenant_id_fk",
           "tableFrom": "app_user",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -450,9 +418,7 @@
         "app_user_kratos_id_unique": {
           "name": "app_user_kratos_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "kratos_id"
-          ]
+          "columns": ["kratos_id"]
         }
       },
       "policies": {},
@@ -582,12 +548,8 @@
           "name": "audit_event_tenant_id_tenant_id_fk",
           "tableFrom": "audit_event",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -595,12 +557,8 @@
           "name": "audit_event_actor_user_id_app_user_id_fk",
           "tableFrom": "audit_event",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "actor_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -682,12 +640,8 @@
           "name": "calendar_token_tenant_id_tenant_id_fk",
           "tableFrom": "calendar_token",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -695,12 +649,8 @@
           "name": "calendar_token_user_id_app_user_id_fk",
           "tableFrom": "calendar_token",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -802,12 +752,8 @@
           "name": "citation_span_tenant_id_tenant_id_fk",
           "tableFrom": "citation_span",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -815,12 +761,8 @@
           "name": "citation_span_ai_run_id_ai_run_id_fk",
           "tableFrom": "citation_span",
           "tableTo": "ai_run",
-          "columnsFrom": [
-            "ai_run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ai_run_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -828,12 +770,8 @@
           "name": "citation_span_document_id_document_id_fk",
           "tableFrom": "citation_span",
           "tableTo": "document",
-          "columnsFrom": [
-            "document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -841,12 +779,8 @@
           "name": "citation_span_chunk_id_document_chunk_id_fk",
           "tableFrom": "citation_span",
           "tableTo": "document_chunk",
-          "columnsFrom": [
-            "chunk_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["chunk_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -979,12 +913,8 @@
           "name": "client_tenant_id_tenant_id_fk",
           "tableFrom": "client",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1099,12 +1029,8 @@
           "name": "consent_record_tenant_id_tenant_id_fk",
           "tableFrom": "consent_record",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1112,12 +1038,8 @@
           "name": "consent_record_subject_client_id_client_id_fk",
           "tableFrom": "consent_record",
           "tableTo": "client",
-          "columnsFrom": [
-            "subject_client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["subject_client_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1125,12 +1047,8 @@
           "name": "consent_record_granted_by_user_id_app_user_id_fk",
           "tableFrom": "consent_record",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "granted_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["granted_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1354,12 +1272,8 @@
           "name": "court_file_tenant_id_tenant_id_fk",
           "tableFrom": "court_file",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1367,12 +1281,8 @@
           "name": "court_file_matter_id_matter_id_fk",
           "tableFrom": "court_file",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1561,12 +1471,8 @@
           "name": "deadline_tenant_id_tenant_id_fk",
           "tableFrom": "deadline",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1574,12 +1480,8 @@
           "name": "deadline_matter_id_matter_id_fk",
           "tableFrom": "deadline",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1587,12 +1489,8 @@
           "name": "deadline_created_by_user_id_app_user_id_fk",
           "tableFrom": "deadline",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1600,12 +1498,8 @@
           "name": "deadline_created_by_job_id_job_id_fk",
           "tableFrom": "deadline",
           "tableTo": "job",
-          "columnsFrom": [
-            "created_by_job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_job_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1724,12 +1618,8 @@
           "name": "deadline_override_tenant_id_tenant_id_fk",
           "tableFrom": "deadline_override",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1737,12 +1627,8 @@
           "name": "deadline_override_deadline_id_deadline_id_fk",
           "tableFrom": "deadline_override",
           "tableTo": "deadline",
-          "columnsFrom": [
-            "deadline_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["deadline_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1750,12 +1636,8 @@
           "name": "deadline_override_actor_user_id_app_user_id_fk",
           "tableFrom": "deadline_override",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "actor_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1957,12 +1839,8 @@
           "name": "document_tenant_id_tenant_id_fk",
           "tableFrom": "document",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1970,12 +1848,8 @@
           "name": "document_matter_id_matter_id_fk",
           "tableFrom": "document",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1983,12 +1857,8 @@
           "name": "document_uploaded_by_user_id_app_user_id_fk",
           "tableFrom": "document",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "uploaded_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["uploaded_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1996,12 +1866,8 @@
           "name": "document_processing_job_id_job_id_fk",
           "tableFrom": "document",
           "tableTo": "job",
-          "columnsFrom": [
-            "processing_job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["processing_job_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2145,12 +2011,8 @@
           "name": "document_chunk_tenant_id_tenant_id_fk",
           "tableFrom": "document_chunk",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2158,12 +2020,8 @@
           "name": "document_chunk_document_id_document_id_fk",
           "tableFrom": "document_chunk",
           "tableTo": "document",
-          "columnsFrom": [
-            "document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2321,12 +2179,8 @@
           "name": "document_template_tenant_id_tenant_id_fk",
           "tableFrom": "document_template",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2433,12 +2287,8 @@
           "name": "document_version_tenant_id_tenant_id_fk",
           "tableFrom": "document_version",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2446,12 +2296,8 @@
           "name": "document_version_document_id_document_id_fk",
           "tableFrom": "document_version",
           "tableTo": "document",
-          "columnsFrom": [
-            "document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2596,12 +2442,8 @@
           "name": "enforcement_file_tenant_id_tenant_id_fk",
           "tableFrom": "enforcement_file",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2609,12 +2451,8 @@
           "name": "enforcement_file_matter_id_matter_id_fk",
           "tableFrom": "enforcement_file",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2622,12 +2460,8 @@
           "name": "enforcement_file_creditor_party_id_party_id_fk",
           "tableFrom": "enforcement_file",
           "tableTo": "party",
-          "columnsFrom": [
-            "creditor_party_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["creditor_party_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2635,12 +2469,8 @@
           "name": "enforcement_file_debtor_party_id_party_id_fk",
           "tableFrom": "enforcement_file",
           "tableTo": "party",
-          "columnsFrom": [
-            "debtor_party_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["debtor_party_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2768,12 +2598,8 @@
           "name": "hearing_tenant_id_tenant_id_fk",
           "tableFrom": "hearing",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2781,12 +2607,8 @@
           "name": "hearing_matter_id_matter_id_fk",
           "tableFrom": "hearing",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2794,12 +2616,8 @@
           "name": "hearing_court_file_id_court_file_id_fk",
           "tableFrom": "hearing",
           "tableTo": "court_file",
-          "columnsFrom": [
-            "court_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["court_file_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2892,12 +2710,8 @@
           "name": "interim_decision_tenant_id_tenant_id_fk",
           "tableFrom": "interim_decision",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2905,12 +2719,8 @@
           "name": "interim_decision_matter_id_matter_id_fk",
           "tableFrom": "interim_decision",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2918,12 +2728,8 @@
           "name": "interim_decision_hearing_id_hearing_id_fk",
           "tableFrom": "interim_decision",
           "tableTo": "hearing",
-          "columnsFrom": [
-            "hearing_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["hearing_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3157,12 +2963,8 @@
           "name": "job_tenant_id_tenant_id_fk",
           "tableFrom": "job",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3170,12 +2972,8 @@
           "name": "job_matter_id_matter_id_fk",
           "tableFrom": "job",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3183,12 +2981,8 @@
           "name": "job_confirmed_by_user_id_app_user_id_fk",
           "tableFrom": "job",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "confirmed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["confirmed_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3196,12 +2990,8 @@
           "name": "job_created_by_user_id_app_user_id_fk",
           "tableFrom": "job",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3268,12 +3058,8 @@
           "name": "ledger_account_tenant_id_tenant_id_fk",
           "tableFrom": "ledger_account",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3281,12 +3067,8 @@
           "name": "ledger_account_matter_id_matter_id_fk",
           "tableFrom": "ledger_account",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3294,12 +3076,8 @@
           "name": "ledger_account_client_id_client_id_fk",
           "tableFrom": "ledger_account",
           "tableTo": "client",
-          "columnsFrom": [
-            "client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["client_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3432,12 +3210,8 @@
           "name": "ledger_entry_tenant_id_tenant_id_fk",
           "tableFrom": "ledger_entry",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3445,12 +3219,8 @@
           "name": "ledger_entry_account_id_ledger_account_id_fk",
           "tableFrom": "ledger_entry",
           "tableTo": "ledger_account",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3458,12 +3228,8 @@
           "name": "ledger_entry_created_by_user_id_app_user_id_fk",
           "tableFrom": "ledger_entry",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3765,9 +3531,7 @@
         "legal_holiday_calendar_date_unique": {
           "name": "legal_holiday_calendar_date_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "date"
-          ]
+          "columns": ["date"]
         }
       },
       "policies": {},
@@ -3934,12 +3698,8 @@
           "name": "matter_tenant_id_tenant_id_fk",
           "tableFrom": "matter",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3947,12 +3707,8 @@
           "name": "matter_client_id_client_id_fk",
           "tableFrom": "matter",
           "tableTo": "client",
-          "columnsFrom": [
-            "client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["client_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3960,12 +3716,8 @@
           "name": "matter_owner_user_id_app_user_id_fk",
           "tableFrom": "matter",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "owner_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4060,12 +3812,8 @@
           "name": "matter_assignment_tenant_id_tenant_id_fk",
           "tableFrom": "matter_assignment",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4073,12 +3821,8 @@
           "name": "matter_assignment_matter_id_matter_id_fk",
           "tableFrom": "matter_assignment",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4086,12 +3830,8 @@
           "name": "matter_assignment_user_id_app_user_id_fk",
           "tableFrom": "matter_assignment",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4294,12 +4034,8 @@
           "name": "note_tenant_id_tenant_id_fk",
           "tableFrom": "note",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4307,12 +4043,8 @@
           "name": "note_matter_id_matter_id_fk",
           "tableFrom": "note",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4320,12 +4052,8 @@
           "name": "note_author_user_id_app_user_id_fk",
           "tableFrom": "note",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "author_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["author_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4443,12 +4171,8 @@
           "name": "notification_tenant_id_tenant_id_fk",
           "tableFrom": "notification",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4456,12 +4180,8 @@
           "name": "notification_user_id_app_user_id_fk",
           "tableFrom": "notification",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4578,12 +4298,8 @@
           "name": "notification_pref_tenant_id_tenant_id_fk",
           "tableFrom": "notification_pref",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4591,12 +4307,8 @@
           "name": "notification_pref_user_id_app_user_id_fk",
           "tableFrom": "notification_pref",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4730,12 +4442,8 @@
           "name": "party_tenant_id_tenant_id_fk",
           "tableFrom": "party",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4743,12 +4451,8 @@
           "name": "party_matter_id_matter_id_fk",
           "tableFrom": "party",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4756,12 +4460,8 @@
           "name": "party_client_id_client_id_fk",
           "tableFrom": "party",
           "tableTo": "client",
-          "columnsFrom": [
-            "client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["client_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4857,12 +4557,8 @@
           "name": "permission_grant_tenant_id_tenant_id_fk",
           "tableFrom": "permission_grant",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4870,12 +4566,8 @@
           "name": "permission_grant_user_id_app_user_id_fk",
           "tableFrom": "permission_grant",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5062,12 +4754,8 @@
           "name": "pinned_precedent_tenant_id_tenant_id_fk",
           "tableFrom": "pinned_precedent",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5075,12 +4763,8 @@
           "name": "pinned_precedent_matter_id_matter_id_fk",
           "tableFrom": "pinned_precedent",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5088,12 +4772,8 @@
           "name": "pinned_precedent_pinned_by_user_id_app_user_id_fk",
           "tableFrom": "pinned_precedent",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "pinned_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pinned_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5261,12 +4941,8 @@
           "name": "processing_basis_record_tenant_id_tenant_id_fk",
           "tableFrom": "processing_basis_record",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5274,12 +4950,8 @@
           "name": "processing_basis_record_subject_client_id_client_id_fk",
           "tableFrom": "processing_basis_record",
           "tableTo": "client",
-          "columnsFrom": [
-            "subject_client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["subject_client_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5287,12 +4959,8 @@
           "name": "processing_basis_record_processor_id_processor_registry_id_fk",
           "tableFrom": "processing_basis_record",
           "tableTo": "processor_registry",
-          "columnsFrom": [
-            "processor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["processor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5300,12 +4968,8 @@
           "name": "processing_basis_record_consent_id_consent_record_id_fk",
           "tableFrom": "processing_basis_record",
           "tableTo": "consent_record",
-          "columnsFrom": [
-            "consent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["consent_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5405,12 +5069,8 @@
           "name": "processor_registry_tenant_id_tenant_id_fk",
           "tableFrom": "processor_registry",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5519,12 +5179,8 @@
           "name": "refresh_token_tenant_id_tenant_id_fk",
           "tableFrom": "refresh_token",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5532,12 +5188,8 @@
           "name": "refresh_token_user_id_app_user_id_fk",
           "tableFrom": "refresh_token",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5611,12 +5263,8 @@
           "name": "retention_policy_tenant_id_tenant_id_fk",
           "tableFrom": "retention_policy",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5706,12 +5354,8 @@
           "name": "role_assignment_tenant_id_tenant_id_fk",
           "tableFrom": "role_assignment",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5719,12 +5363,8 @@
           "name": "role_assignment_user_id_app_user_id_fk",
           "tableFrom": "role_assignment",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5853,12 +5493,8 @@
           "name": "task_tenant_id_tenant_id_fk",
           "tableFrom": "task",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5866,12 +5502,8 @@
           "name": "task_matter_id_matter_id_fk",
           "tableFrom": "task",
           "tableTo": "matter",
-          "columnsFrom": [
-            "matter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["matter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5879,12 +5511,8 @@
           "name": "task_assignee_user_id_app_user_id_fk",
           "tableFrom": "task",
           "tableTo": "app_user",
-          "columnsFrom": [
-            "assignee_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignee_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6048,12 +5676,8 @@
           "name": "uyap_artifact_tenant_id_tenant_id_fk",
           "tableFrom": "uyap_artifact",
           "tableTo": "tenant",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6061,12 +5685,8 @@
           "name": "uyap_artifact_job_id_job_id_fk",
           "tableFrom": "uyap_artifact",
           "tableTo": "job",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["job_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6074,12 +5694,8 @@
           "name": "uyap_artifact_document_id_document_id_fk",
           "tableFrom": "uyap_artifact",
           "tableTo": "document",
-          "columnsFrom": [
-            "document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6095,23 +5711,12 @@
     "public.court_source": {
       "name": "court_source",
       "schema": "public",
-      "values": [
-        "yargitay",
-        "danistay",
-        "aym",
-        "emsal",
-        "uyusmazlik",
-        "bedesten"
-      ]
+      "values": ["yargitay", "danistay", "aym", "emsal", "uyusmazlik", "bedesten"]
     },
     "public.template_risk_level": {
       "name": "template_risk_level",
       "schema": "public",
-      "values": [
-        "low",
-        "medium",
-        "high"
-      ]
+      "values": ["low", "medium", "high"]
     },
     "public.template_status": {
       "name": "template_status",
@@ -6128,78 +5733,42 @@
     "public.ai_data_class": {
       "name": "ai_data_class",
       "schema": "public",
-      "values": [
-        "public",
-        "private"
-      ]
+      "values": ["public", "private"]
     },
     "public.ai_verification": {
       "name": "ai_verification",
       "schema": "public",
-      "values": [
-        "verified",
-        "warning",
-        "rejected",
-        "unverified"
-      ]
+      "values": ["verified", "warning", "rejected", "unverified"]
     },
     "public.client_kind": {
       "name": "client_kind",
       "schema": "public",
-      "values": [
-        "person",
-        "organization"
-      ]
+      "values": ["person", "organization"]
     },
     "public.consent_scope": {
       "name": "consent_scope",
       "schema": "public",
-      "values": [
-        "cloud_ai",
-        "cloud_ocr",
-        "data_processing",
-        "marketing"
-      ]
+      "values": ["cloud_ai", "cloud_ocr", "data_processing", "marketing"]
     },
     "public.deadline_confirm": {
       "name": "deadline_confirm",
       "schema": "public",
-      "values": [
-        "confirmed",
-        "needs_review"
-      ]
+      "values": ["confirmed", "needs_review"]
     },
     "public.deadline_source": {
       "name": "deadline_source",
       "schema": "public",
-      "values": [
-        "manual",
-        "uyap",
-        "uets",
-        "ai_suggested"
-      ]
+      "values": ["manual", "uyap", "uets", "ai_suggested"]
     },
     "public.doc_source_kind": {
       "name": "doc_source_kind",
       "schema": "public",
-      "values": [
-        "upload",
-        "uyap",
-        "uets",
-        "generated"
-      ]
+      "values": ["upload", "uyap", "uets", "generated"]
     },
     "public.doc_status": {
       "name": "doc_status",
       "schema": "public",
-      "values": [
-        "uploaded",
-        "processing",
-        "ready",
-        "needs_review",
-        "failed",
-        "quarantined"
-      ]
+      "values": ["uploaded", "processing", "ready", "needs_review", "failed", "quarantined"]
     },
     "public.job_kind": {
       "name": "job_kind",
@@ -6224,15 +5793,7 @@
     "public.job_status": {
       "name": "job_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "queued",
-        "awaiting_user",
-        "running",
-        "succeeded",
-        "failed",
-        "cancelled"
-      ]
+      "values": ["draft", "queued", "awaiting_user", "running", "succeeded", "failed", "cancelled"]
     },
     "public.judicial_branch": {
       "name": "judicial_branch",
@@ -6252,13 +5813,7 @@
     "public.ledger_entry_type": {
       "name": "ledger_entry_type",
       "schema": "public",
-      "values": [
-        "fee",
-        "expense",
-        "collection",
-        "adjustment",
-        "reversal"
-      ]
+      "values": ["fee", "expense", "collection", "adjustment", "reversal"]
     },
     "public.legal_basis": {
       "name": "legal_basis",
@@ -6276,63 +5831,32 @@
     "public.matter_kind": {
       "name": "matter_kind",
       "schema": "public",
-      "values": [
-        "litigation",
-        "advisory",
-        "mediation",
-        "enforcement"
-      ]
+      "values": ["litigation", "advisory", "mediation", "enforcement"]
     },
     "public.matter_status": {
       "name": "matter_status",
       "schema": "public",
-      "values": [
-        "open",
-        "waiting",
-        "closed",
-        "archived"
-      ]
+      "values": ["open", "waiting", "closed", "archived"]
     },
     "public.note_type": {
       "name": "note_type",
       "schema": "public",
-      "values": [
-        "legal_source",
-        "operational"
-      ]
+      "values": ["legal_source", "operational"]
     },
     "public.package_code": {
       "name": "package_code",
       "schema": "public",
-      "values": [
-        "starter",
-        "growth",
-        "enterprise"
-      ]
+      "values": ["starter", "growth", "enterprise"]
     },
     "public.party_role": {
       "name": "party_role",
       "schema": "public",
-      "values": [
-        "davaci",
-        "davali",
-        "vekil",
-        "muvekkil",
-        "ucuncu_kisi",
-        "tanik",
-        "bilirkisi"
-      ]
+      "values": ["davaci", "davali", "vekil", "muvekkil", "ucuncu_kisi", "tanik", "bilirkisi"]
     },
     "public.task_status": {
       "name": "task_status",
       "schema": "public",
-      "values": [
-        "todo",
-        "in_progress",
-        "blocked",
-        "done",
-        "cancelled"
-      ]
+      "values": ["todo", "in_progress", "blocked", "done", "cancelled"]
     },
     "public.transfer_basis": {
       "name": "transfer_basis",
@@ -6350,13 +5874,7 @@
     "public.user_role": {
       "name": "user_role",
       "schema": "public",
-      "values": [
-        "admin",
-        "avukat",
-        "katip",
-        "stajyer",
-        "muhasebe"
-      ]
+      "values": ["admin", "avukat", "katip", "stajyer", "muhasebe"]
     }
   },
   "schemas": {},

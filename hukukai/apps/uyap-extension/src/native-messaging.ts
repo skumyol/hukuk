@@ -51,7 +51,11 @@ export async function sendToHelper(
 ): Promise<HelperResponse> {
   const port = connectToHelper();
   if (!port) {
-    return { kind: "error", code: "NATIVE_MESSAGING_UNAVAILABLE", reason: "Cannot connect to native helper" };
+    return {
+      kind: "error",
+      code: "NATIVE_MESSAGING_UNAVAILABLE",
+      reason: "Cannot connect to native helper",
+    };
   }
 
   return new Promise((resolve) => {

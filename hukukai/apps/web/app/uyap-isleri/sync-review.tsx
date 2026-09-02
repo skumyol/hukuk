@@ -1,9 +1,9 @@
 "use client";
 
-import type { UyapSyncReview, UyapSyncDiff } from "@hukukai/contracts";
-import { StatusBadge } from "../ui-badges";
-import { isApiFailure, requestApi } from "../api-client-client";
+import type { UyapSyncDiff, UyapSyncReview } from "@hukukai/contracts";
 import { useCallback, useEffect, useState } from "react";
+import { isApiFailure, requestApi } from "../api-client-client";
+import { StatusBadge } from "../ui-badges";
 
 type SyncReviewPanelProps = {
   refreshKey: number;
@@ -29,24 +29,26 @@ const statusLabels: Record<UyapSyncReview["status"], string> = {
   auto_applied: "Otomatik uygulandı",
 };
 
-const statusTones: Record<UyapSyncReview["status"], "neutral" | "warning" | "success" | "danger" | "info"> = {
+const statusTones: Record<
+  UyapSyncReview["status"],
+  "neutral" | "warning" | "success" | "danger" | "info"
+> = {
   pending_review: "warning",
   approved: "success",
   rejected: "danger",
   auto_applied: "info",
 };
 
-export function SyncReviewPanel({ refreshKey, onResolved }: SyncReviewPanelProps) {
+export function SyncReviewPanel({ refreshKey: _refreshKey, onResolved }: SyncReviewPanelProps) {
   const [reviews, setReviews] = useState<UyapSyncReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const fetchReviews = useCallback(async () => {
     setLoading(true);
-    const result = await requestApi<{ items: UyapSyncReview[] }>(
-      "/api/uyap.sync.list",
-      { permission: "matter:read" },
-    );
+    const result = await requestApi<{ items: UyapSyncReview[] }>("/api/uyap.sync.list", {
+      permission: "matter:read",
+    });
     if (!isApiFailure(result)) {
       setReviews(result.items.filter((r) => r.status === "pending_review"));
     }
@@ -55,7 +57,7 @@ export function SyncReviewPanel({ refreshKey, onResolved }: SyncReviewPanelProps
 
   useEffect(() => {
     fetchReviews();
-  }, [fetchReviews, refreshKey]);
+  }, [fetchReviews]);
 
   const handleApprove = async (index: number) => {
     const review = reviews[index];
@@ -107,7 +109,8 @@ export function SyncReviewPanel({ refreshKey, onResolved }: SyncReviewPanelProps
     <section className="sync-review-panel" aria-label="UYAP senkron inceleme">
       <h2>Senkron İnceleme</h2>
       <p className="panel-description">
-        UYAP portalından çekilen veriler yerel kayıtlarla karşılaştırılır. Farkları inceleyip onaylayın.
+        UYAP portalından çekilen veriler yerel kayıtlarla karşılaştırılır. Farkları inceleyip
+        onaylayın.
       </p>
       <div className="sync-review-list">
         {reviews.map((review, index) => {
@@ -115,7 +118,12 @@ export function SyncReviewPanel({ refreshKey, onResolved }: SyncReviewPanelProps
           const isExpanded = expandedId === key;
           return (
             <div key={key} className="sync-review-card">
-              <div className="sync-review-header" onClick={() => setExpandedId(isExpanded ? null : key)}>
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: clickable row */}
+              {/* biome-ignore lint/a11y/useKeyWithClickEvents: clickable row */}
+              <div
+                className="sync-review-header"
+                onClick={() => setExpandedId(isExpanded ? null : key)}
+              >
                 <div>
                   <span className="sync-review-page-type">{review.snapshot.pageType}</span>
                   <span className="sync-review-url">{review.snapshot.url}</span>
@@ -141,6 +149,7 @@ export function SyncReviewPanel({ refreshKey, onResolved }: SyncReviewPanelProps
                     </thead>
                     <tbody>
                       {review.diffs.map((diff, di) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: stable index
                         <tr key={di}>
                           <td>{diff.field}</td>
                           <td>{diff.uyapValue}</td>

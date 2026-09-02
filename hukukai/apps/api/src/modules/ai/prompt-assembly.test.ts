@@ -1,10 +1,24 @@
 import { describe, expect, test } from "bun:test";
-import { assembleSystemPrompt, assembleContext } from "./prompt-assembly";
+import { assembleContext, assembleSystemPrompt } from "./prompt-assembly";
 import type { RetrievedChunk } from "./retrieval";
 
 const mockChunks: RetrievedChunk[] = [
-  { chunkId: "c1", documentId: "d1", page: 1, text: "Test content", source: "tenant", rerankScore: 0.9 },
-  { chunkId: "c2", documentId: "d2", page: 3, text: "More content", source: "public", rerankScore: 0.8 },
+  {
+    chunkId: "c1",
+    documentId: "d1",
+    page: 1,
+    text: "Test content",
+    source: "tenant",
+    rerankScore: 0.9,
+  },
+  {
+    chunkId: "c2",
+    documentId: "d2",
+    page: 3,
+    text: "More content",
+    source: "public",
+    rerankScore: 0.8,
+  },
 ];
 
 describe("assembleSystemPrompt", () => {
@@ -39,7 +53,14 @@ describe("assembleContext", () => {
 
   test("handles missing page", () => {
     const chunks: RetrievedChunk[] = [
-      { chunkId: "c1", documentId: "d1", page: undefined, text: "No page", source: "tenant", rerankScore: 0.9 },
+      {
+        chunkId: "c1",
+        documentId: "d1",
+        page: undefined,
+        text: "No page",
+        source: "tenant",
+        rerankScore: 0.9,
+      },
     ];
     const context = assembleContext(chunks);
     expect(context).toContain("page=?");

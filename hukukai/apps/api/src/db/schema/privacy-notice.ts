@@ -14,10 +14,7 @@ import { appUser, tenant } from "./identity";
 // KVKK m.10 — Aydınlatma metni & açık rıza metinleri (launch-blocker L2)
 // Versioned privacy notices per tenant, customizable per law firm.
 
-export const noticeKindEnum = pgEnum("notice_kind", [
-  "aydinlatma",
-  "acik_riza",
-]);
+export const noticeKindEnum = pgEnum("notice_kind", ["aydinlatma", "acik_riza"]);
 
 export const privacyNotice = pgTable(
   "privacy_notice",

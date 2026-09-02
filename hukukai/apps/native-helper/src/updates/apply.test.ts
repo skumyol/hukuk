@@ -4,13 +4,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LocalAuditLog, verifyLocalAuditLog } from "../audit/local-log";
-import { manifestPayload, sha256Hex, type HelperUpdateManifest } from "./manifest";
 import {
   applyStagedHelperUpdate,
-  rollbackHelperUpdate,
   type HelperUpdateCommandRunner,
+  rollbackHelperUpdate,
 } from "./apply";
-import { readHelperUpdateState, stageHelperUpdate, type HelperUpdateState } from "./workflow";
+import { type HelperUpdateManifest, manifestPayload, sha256Hex } from "./manifest";
+import { type HelperUpdateState, readHelperUpdateState, stageHelperUpdate } from "./workflow";
 
 const tempDirs: string[] = [];
 const fixedNow = () => new Date("2026-07-07T12:00:00.000Z");
@@ -124,7 +124,10 @@ describe("helper update apply runner", () => {
     });
 
     expect(state.status).toBe("applied");
-    expect(calls.map((call) => call.executable)).toEqual(["configured-install", "configured-health"]);
+    expect(calls.map((call) => call.executable)).toEqual([
+      "configured-install",
+      "configured-health",
+    ]);
   });
 
   test("runs configured helper restart after successful health check", async () => {

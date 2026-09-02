@@ -61,6 +61,7 @@ export function bindTemplate(
   // Detect AI-draftable sections (marked with <!-- AI:section_name -->)
   const aiSectionPattern = /<!-- AI:(\w+) -->/g;
   let match: RegExpExecArray | null;
+  // biome-ignore lint/suspicious/noAssignInExpressions: standard regex exec loop
   while ((match = aiSectionPattern.exec(templateBody)) !== null) {
     aiSections.push(match[1]);
   }
@@ -70,26 +71,24 @@ export function bindTemplate(
 
 // --- Value formatting ---
 
-function formatValue(
-  varName: string,
-  value: string,
-  variables: TemplateVariable[],
-): string {
+function formatValue(varName: string, value: string, variables: TemplateVariable[]): string {
   const varDef = variables.find((v) => v.name === varName);
   if (!varDef) return value;
 
   switch (varDef.type) {
-    case "money":
+    case "money": {
       // Money is in kuruş — format as TL
       const kuruş = Number(value);
       if (Number.isNaN(kuruş)) return value;
       return formatKurusToTL(kuruş);
+    }
 
-    case "date":
+    case "date": {
       // Format as Turkish date: DD.MM.YYYY
       const date = new Date(value);
       if (Number.isNaN(date.getTime())) return value;
       return formatTurkishDate(date);
+    }
 
     case "number":
       return value;
@@ -130,6 +129,7 @@ export function validateTemplate(templateBody: string, variables: TemplateVariab
   // Check that all placeholders in body are declared
   const placeholderPattern = /\{\{([^}]+)\}\}/g;
   let match: RegExpExecArray | null;
+  // biome-ignore lint/suspicious/noAssignInExpressions: standard regex exec loop
   while ((match = placeholderPattern.exec(templateBody)) !== null) {
     const name = match[1].trim();
     const declared = variables.some((v) => v.name === name);

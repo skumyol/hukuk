@@ -91,10 +91,7 @@ export function encryptWithDek(plaintextDek: Buffer, data: Buffer): Buffer {
 
 export function decryptWithDek(plaintextDek: Buffer, encryptedData: Buffer): Buffer {
   if (encryptedData.length < IV_LEN + TAG_LEN + 1) {
-    throw new EnvelopeEncryptionError(
-      "INVALID_DATA_LENGTH",
-      "Encrypted data too short",
-    );
+    throw new EnvelopeEncryptionError("INVALID_DATA_LENGTH", "Encrypted data too short");
   }
 
   const iv = encryptedData.subarray(0, IV_LEN);
@@ -123,10 +120,12 @@ export function decryptString(plaintextDek: Buffer, encryptedValue: string): str
   return decryptWithDek(plaintextDek, Buffer.from(encryptedValue, "base64")).toString("utf8");
 }
 
-export function rotateTenantDataKey(
-  oldEncryptedDek: Buffer,
-): { newPlaintextDek: Buffer; newEncryptedDek: Buffer; reencryptedData?: Map<string, Buffer> } {
-  const oldDek = decryptTenantDataKey(oldEncryptedDek);
+export function rotateTenantDataKey(oldEncryptedDek: Buffer): {
+  newPlaintextDek: Buffer;
+  newEncryptedDek: Buffer;
+  reencryptedData?: Map<string, Buffer>;
+} {
+  const _oldDek = decryptTenantDataKey(oldEncryptedDek);
   const { plaintextDek: newDek, encryptedDek: newEncryptedDek } = generateTenantDataKey();
   return { newPlaintextDek: newDek, newEncryptedDek };
 }

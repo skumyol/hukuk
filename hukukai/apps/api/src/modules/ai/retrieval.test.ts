@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { queryTransform, rrfFuse } from "./retrieval";
-import { StubRerankerProvider } from "./reranker";
 import type { RerankCandidate } from "./reranker";
+import { StubRerankerProvider } from "./reranker";
+import { queryTransform, rrfFuse } from "./retrieval";
 
 describe("queryTransform", () => {
   test("returns normalized query with stopwords removed", () => {
@@ -51,6 +51,7 @@ describe("rrfFuse", () => {
     const c1 = fused.find((f) => f.chunkId === "c1");
     expect(c2).toBeDefined();
     expect(c1).toBeDefined();
+    // biome-ignore lint/style/noNonNullAssertion: test assertion
     expect(c2!.rrfScore).toBeGreaterThan(c1!.rrfScore);
   });
 
@@ -78,9 +79,30 @@ describe("StubRerankerProvider", () => {
   test("ranks by lexical overlap", async () => {
     const reranker = new StubRerankerProvider();
     const candidates: RerankCandidate[] = [
-      { chunkId: "c1", documentId: "d1", page: 1, text: "dava süresi hesaplama", source: "tenant", rrfScore: 0.1 },
-      { chunkId: "c2", documentId: "d1", page: 2, text: "tamamen alakasız metin", source: "tenant", rrfScore: 0.05 },
-      { chunkId: "c3", documentId: "d2", page: 1, text: "dava açma süresi ve usul", source: "tenant", rrfScore: 0.08 },
+      {
+        chunkId: "c1",
+        documentId: "d1",
+        page: 1,
+        text: "dava süresi hesaplama",
+        source: "tenant",
+        rrfScore: 0.1,
+      },
+      {
+        chunkId: "c2",
+        documentId: "d1",
+        page: 2,
+        text: "tamamen alakasız metin",
+        source: "tenant",
+        rrfScore: 0.05,
+      },
+      {
+        chunkId: "c3",
+        documentId: "d2",
+        page: 1,
+        text: "dava açma süresi ve usul",
+        source: "tenant",
+        rrfScore: 0.08,
+      },
     ];
 
     const reranked = await reranker.rerank("dava süresi", candidates);
@@ -101,7 +123,14 @@ describe("StubRerankerProvider", () => {
   test("rerankScore is between 0 and 1", async () => {
     const reranker = new StubRerankerProvider();
     const candidates: RerankCandidate[] = [
-      { chunkId: "c1", documentId: "d1", page: 1, text: "test query overlap", source: "tenant", rrfScore: 0.1 },
+      {
+        chunkId: "c1",
+        documentId: "d1",
+        page: 1,
+        text: "test query overlap",
+        source: "tenant",
+        rrfScore: 0.1,
+      },
     ];
 
     const reranked = await reranker.rerank("test query", candidates);

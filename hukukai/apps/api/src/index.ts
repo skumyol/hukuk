@@ -15,6 +15,14 @@ import { aiAsk, aiAskStream } from "./modules/ai/orchestrator";
 import { getAiRun, listAiRuns } from "./modules/ai/runs";
 import { writeAuditEvent } from "./modules/audit/writer";
 import {
+  createProcessingBasis,
+  grantConsent,
+  listConsents,
+  listProcessingBasis,
+  revokeConsent,
+  revokeProcessingBasis,
+} from "./modules/compliance/consent-basis";
+import {
   createRetentionPolicy,
   deleteRetentionPolicy,
   listRetentionPolicies,
@@ -34,15 +42,6 @@ import {
   listProcessors,
   updateProcessor,
 } from "./modules/compliance/processor-registry";
-import {
-  createProcessingBasis,
-  grantConsent,
-  listConsents,
-  listProcessingBasis,
-  revokeConsent,
-  revokeProcessingBasis,
-} from "./modules/compliance/consent-basis";
-import { logProductionConfigReport, validateProductionConfig } from "./modules/providers/config-validator";
 import {
   AmbiguousRuleError,
   computeDeadlineAction,
@@ -78,7 +77,12 @@ import {
   parseLedgerEntryAdd,
   parseLedgerEntryList,
 } from "./modules/finance/crud";
-import { exchangeKratosSessionForJwt, getSessionMe, logout, refreshAccessToken } from "./modules/identity/auth";
+import {
+  exchangeKratosSessionForJwt,
+  getSessionMe,
+  logout,
+  refreshAccessToken,
+} from "./modules/identity/auth";
 import { AuthError, type AuthedRequest, authMiddleware } from "./modules/identity/auth-middleware";
 import { getJwks } from "./modules/identity/jwt";
 import { hasPermission, type PermissionScope } from "./modules/identity/rbac";
@@ -107,6 +111,8 @@ import {
   archiveClient,
   archiveMatter,
   assignMatter,
+  completeDeadline,
+  confirmDeadline,
   createClient,
   createMatter,
   createTask,
@@ -157,8 +163,6 @@ import {
   updateMatter,
   updateParty,
   updateTask,
-  confirmDeadline,
-  completeDeadline,
 } from "./modules/matters/crud";
 import { getDashboardSummary } from "./modules/matters/dashboard-summary";
 import {
@@ -175,6 +179,10 @@ import {
 import { getHealthStatus, healthStatusToHttpStatus } from "./modules/operations/health";
 import { readMockDataEnabled } from "./modules/operations/mock-mode";
 import { checkRateLimit, extractIp, rateLimitResponse } from "./modules/operations/rate-limiter";
+import {
+  logProductionConfigReport,
+  validateProductionConfig,
+} from "./modules/providers/config-validator";
 import { getClientPortfolioReport } from "./modules/reports/client-portfolio";
 import { getDeadlineRiskReport } from "./modules/reports/deadline-risk";
 import { getReportsOverview } from "./modules/reports/overview";
@@ -586,7 +594,14 @@ export const routes: RouteDef[] = [
     handler: async (req) => {
       const actor = actorFromRequest(req);
       const body = await req.json().catch(() => ({}));
-      return Response.json(success(await assignMatter(actor, body as { matterId: string; userId: string; roleOnMatter?: string })));
+      return Response.json(
+        success(
+          await assignMatter(
+            actor,
+            body as { matterId: string; userId: string; roleOnMatter?: string },
+          ),
+        ),
+      );
     },
   },
   // Deadline update/remove
@@ -889,7 +904,9 @@ export const routes: RouteDef[] = [
       const { id, ...rest } = body as Record<string, unknown>;
       if (!id)
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "id required"), { status: 422 });
-      return Response.json(success(await updateCourtFile(actor, String(id), parseCourtFileUpdate(rest))));
+      return Response.json(
+        success(await updateCourtFile(actor, String(id), parseCourtFileUpdate(rest))),
+      );
     },
   },
   // Notes (SPEC-001 §6.5)
@@ -2412,9 +2429,7 @@ export const routes: RouteDef[] = [
         kind: "aydinlatma" | "acik_riza";
         scope?: string;
       };
-      return Response.json(
-        success(await getActiveNotice(actor, query.kind, query.scope)),
-      );
+      return Response.json(success(await getActiveNotice(actor, query.kind, query.scope)));
     },
   },
   {
@@ -2427,9 +2442,7 @@ export const routes: RouteDef[] = [
         scope?: string;
         includeInactive?: boolean;
       };
-      return Response.json(
-        success(await listNotices(actor, query ?? {})),
-      );
+      return Response.json(success(await listNotices(actor, query ?? {})));
     },
   },
   {
@@ -2471,9 +2484,7 @@ export const routes: RouteDef[] = [
       const query = (req as AuthedRequest & { validatedQuery?: unknown }).validatedQuery as {
         includeInactive?: boolean;
       };
-      return Response.json(
-        success(await listProcessors(actor, query?.includeInactive)),
-      );
+      return Response.json(success(await listProcessors(actor, query?.includeInactive)));
     },
   },
   {
@@ -2492,7 +2503,12 @@ export const routes: RouteDef[] = [
         transferBasis: string;
         standardContractType?: string;
         standardContractRef?: string;
-        subprocessorChain?: Array<{ name: string; country: string; role: string; transferBasis: string }>;
+        subprocessorChain?: Array<{
+          name: string;
+          country: string;
+          role: string;
+          transferBasis: string;
+        }>;
       };
       return Response.json(success(await createProcessor(actor, body)));
     },
@@ -2514,7 +2530,12 @@ export const routes: RouteDef[] = [
         transferBasis?: string;
         standardContractType?: string;
         standardContractRef?: string;
-        subprocessorChain?: Array<{ name: string; country: string; role: string; transferBasis: string }>;
+        subprocessorChain?: Array<{
+          name: string;
+          country: string;
+          role: string;
+          transferBasis: string;
+        }>;
         isActive?: boolean;
       };
       return Response.json(success(await updateProcessor(actor, body)));
@@ -2532,7 +2553,7 @@ export const routes: RouteDef[] = [
         granted?: boolean;
         includeRevoked?: boolean;
       };
-      return Response.json(success(await listConsents(actor, query as never ?? {})));
+      return Response.json(success(await listConsents(actor, (query as never) ?? {})));
     },
   },
   {

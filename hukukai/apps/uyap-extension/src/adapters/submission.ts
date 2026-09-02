@@ -1,4 +1,9 @@
-import type { UyapPageSnapshot, UyapTextBlock, UyapTableData, UyapAdapterAction, UyapActionResult } from "@hukukai/contracts";
+import type {
+  UyapActionResult,
+  UyapAdapterAction,
+  UyapTableData,
+  UyapTextBlock,
+} from "@hukukai/contracts";
 import { buildSnapshot, extractTextBlocks } from "../snapshot";
 import type { UyapAdapter } from "./session-detector";
 
@@ -34,7 +39,11 @@ export function createSubmissionAdapter(): UyapAdapter {
         const form = document.querySelector<HTMLFormElement>(UPLOAD_FORM_SELECTOR);
 
         if (!fileInput || !form) {
-          return { ok: false, errorCode: "ELEMENT_NOT_FOUND", reason: "Upload form or file input not found" };
+          return {
+            ok: false,
+            errorCode: "ELEMENT_NOT_FOUND",
+            reason: "Upload form or file input not found",
+          };
         }
 
         return {
@@ -64,7 +73,9 @@ export function createSubmissionAdapter(): UyapAdapter {
         submitBtn.click();
 
         const confirmationEl = document.querySelector(CONFIRMATION_TEXT_SELECTOR);
-        const receiptNo = confirmationEl?.textContent?.match(/(?:Dekont|Makbuz)\s*(?:No[:\s]*)?(\S+)/i)?.[1];
+        const receiptNo = confirmationEl?.textContent?.match(
+          /(?:Dekont|Makbuz)\s*(?:No[:\s]*)?(\S+)/i,
+        )?.[1];
 
         return {
           ok: true,
@@ -75,7 +86,11 @@ export function createSubmissionAdapter(): UyapAdapter {
         };
       }
 
-      return { ok: false, errorCode: "UNSUPPORTED_ACTION", reason: `Submission adapter does not support ${action.type}` };
+      return {
+        ok: false,
+        errorCode: "UNSUPPORTED_ACTION",
+        reason: `Submission adapter does not support ${action.type}`,
+      };
     },
   };
 }

@@ -1,4 +1,9 @@
-import type { UyapPageSnapshot, UyapTextBlock, UyapTableData, UyapAdapterAction, UyapActionResult } from "@hukukai/contracts";
+import type {
+  UyapActionResult,
+  UyapAdapterAction,
+  UyapTableData,
+  UyapTextBlock,
+} from "@hukukai/contracts";
 import { buildSnapshot, extractTable, extractTextBlocks } from "../snapshot";
 import type { UyapAdapter } from "./session-detector";
 
@@ -35,7 +40,11 @@ export function createDocumentsAdapter(): UyapAdapter {
       if (action.type === "open_document") {
         const link = findDocumentLink(action.documentId);
         if (!link) {
-          return { ok: false, errorCode: "DOCUMENT_NOT_FOUND", reason: `Document link not found: ${action.documentId}` };
+          return {
+            ok: false,
+            errorCode: "DOCUMENT_NOT_FOUND",
+            reason: `Document link not found: ${action.documentId}`,
+          };
         }
         link.click();
         return { ok: true, data: { documentId: action.documentId, status: "opened" } };
@@ -44,7 +53,11 @@ export function createDocumentsAdapter(): UyapAdapter {
       if (action.type === "download_document") {
         const link = findDocumentLink(action.documentId);
         if (!link) {
-          return { ok: false, errorCode: "DOCUMENT_NOT_FOUND", reason: `Document link not found: ${action.documentId}` };
+          return {
+            ok: false,
+            errorCode: "DOCUMENT_NOT_FOUND",
+            reason: `Document link not found: ${action.documentId}`,
+          };
         }
         const href = link.getAttribute("href") ?? "";
         link.click();
@@ -59,7 +72,11 @@ export function createDocumentsAdapter(): UyapAdapter {
         };
       }
 
-      return { ok: false, errorCode: "UNSUPPORTED_ACTION", reason: `Documents adapter does not support ${action.type}` };
+      return {
+        ok: false,
+        errorCode: "UNSUPPORTED_ACTION",
+        reason: `Documents adapter does not support ${action.type}`,
+      };
     },
   };
 }

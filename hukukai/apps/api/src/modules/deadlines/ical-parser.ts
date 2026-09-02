@@ -43,6 +43,7 @@ function extractVEvents(rawICal: string): string[] {
   const events: string[] = [];
   const regex = /BEGIN:VEVENT([\s\S]*?)END:VEVENT/g;
   let match: RegExpExecArray | null;
+  // biome-ignore lint/suspicious/noAssignInExpressions: standard regex exec loop
   while ((match = regex.exec(rawICal)) !== null) {
     events.push(match[1]);
   }
@@ -86,8 +87,8 @@ function classifyHoliday(name: string): "official_holiday" | "judicial_vacation"
  */
 function expandDateRange(startDate: string, endDate: string): string[] {
   const dates: string[] = [];
-  const start = new Date(startDate + "T00:00:00Z");
-  const end = new Date(endDate + "T00:00:00Z");
+  const start = new Date(`${startDate}T00:00:00Z`);
+  const end = new Date(`${endDate}T00:00:00Z`);
 
   const current = new Date(start);
   while (current < end) {

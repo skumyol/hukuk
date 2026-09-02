@@ -1,11 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+  assemblePetitionPrompt,
+  buildLayerBPrompt,
   LAYER_A_MASTER_PROMPT,
   LAYER_C_EXTRACTION_PROMPT,
-  buildLayerBPrompt,
   routeByRiskLevel,
-  assemblePetitionPrompt,
-  type RiskLevel,
   type TemplateSchema,
 } from "./petition-prompts";
 import type { TemplateVariable } from "./template-render";
@@ -19,7 +18,12 @@ const sampleVariables: TemplateVariable[] = [
 const sampleSchema: TemplateSchema = {
   sections: [
     { name: "baslik", label: "Dilekçe Başlığı", aiDraftable: false },
-    { name: "olaylar", label: "Olayların Anlatımı", aiDraftable: true, instructions: "Kronolojik sıra" },
+    {
+      name: "olaylar",
+      label: "Olayların Anlatımı",
+      aiDraftable: true,
+      instructions: "Kronolojik sıra",
+    },
     { name: "hukuki_sebepler", label: "Hukuki Sebepler", aiDraftable: true },
     { name: "netice", label: "Netice-i Talep", aiDraftable: false },
   ],

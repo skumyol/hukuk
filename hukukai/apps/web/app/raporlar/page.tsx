@@ -6,9 +6,9 @@ import type {
   StaffWorkloadReportResponse,
 } from "@hukukai/contracts";
 import { AppShell, DocketRail, StatusBadge } from "../app-shell";
+import type { AsyncScreen } from "../frontend-contracts";
 import { mockDataEnabled } from "../mock-mode";
 import { getReportsScreen } from "../reports-api";
-import type { AsyncScreen } from "../frontend-contracts";
 
 export const dynamic = "force-dynamic";
 
@@ -104,12 +104,16 @@ function OverviewSection({ screen }: { screen: AsyncScreen<ReportsOverviewRespon
         <article className="metric-panel">
           <span>Açık dava</span>
           <strong>{data.matters.open}</strong>
-          <p>Bekleyen: {data.matters.waiting} · Kapalı: {data.matters.closed}</p>
+          <p>
+            Bekleyen: {data.matters.waiting} · Kapalı: {data.matters.closed}
+          </p>
         </article>
         <article className="metric-panel">
           <span>Riskli süre</span>
           <strong>{data.deadlines.atRisk}</strong>
-          <p>Gecikmiş: {data.deadlines.overdue} · İnceleme: {data.deadlines.needsReview}</p>
+          <p>
+            Gecikmiş: {data.deadlines.overdue} · İnceleme: {data.deadlines.needsReview}
+          </p>
         </article>
         <article className="metric-panel">
           <span>UYAP bekleyen</span>
@@ -119,7 +123,10 @@ function OverviewSection({ screen }: { screen: AsyncScreen<ReportsOverviewRespon
         <article className="metric-panel">
           <span>Net finans</span>
           <strong>{formatKurus(data.finance.netKurus)} ₺</strong>
-          <p>Alacak: {formatKurus(data.finance.feeKurus)} ₺ · Gider: {formatKurus(data.finance.expenseKurus)} ₺</p>
+          <p>
+            Alacak: {formatKurus(data.finance.feeKurus)} ₺ · Gider:{" "}
+            {formatKurus(data.finance.expenseKurus)} ₺
+          </p>
         </article>
       </div>
       <div className="compact-list">
@@ -129,11 +136,19 @@ function OverviewSection({ screen }: { screen: AsyncScreen<ReportsOverviewRespon
         </div>
         <div className="compact-row">
           <span>Son yedekleme</span>
-          <strong>{data.compliance.lastBackupAt ? new Date(data.compliance.lastBackupAt).toLocaleString("tr-TR") : "Yok"}</strong>
+          <strong>
+            {data.compliance.lastBackupAt
+              ? new Date(data.compliance.lastBackupAt).toLocaleString("tr-TR")
+              : "Yok"}
+          </strong>
         </div>
         <div className="compact-row">
           <span>Son restore drill</span>
-          <strong>{data.compliance.lastRestoreDrillAt ? new Date(data.compliance.lastRestoreDrillAt).toLocaleString("tr-TR") : "Yok"}</strong>
+          <strong>
+            {data.compliance.lastRestoreDrillAt
+              ? new Date(data.compliance.lastRestoreDrillAt).toLocaleString("tr-TR")
+              : "Yok"}
+          </strong>
         </div>
       </div>
     </section>
@@ -179,7 +194,15 @@ function DeadlineRiskSection({ screen }: { screen: AsyncScreen<DeadlineRiskRepor
         {bands.map((band) => (
           <article className="metric-panel" key={band}>
             <DocketRail
-              tone={bandTones[band] === "danger" ? "danger" : bandTones[band] === "warning" ? "warning" : bandTones[band] === "success" ? "success" : "neutral"}
+              tone={
+                bandTones[band] === "danger"
+                  ? "danger"
+                  : bandTones[band] === "warning"
+                    ? "warning"
+                    : bandTones[band] === "success"
+                      ? "success"
+                      : "neutral"
+              }
             />
             <span>{bandLabels[band]}</span>
             <strong>{data.summary[band]}</strong>
@@ -245,7 +268,9 @@ function StaffWorkloadSection({ screen }: { screen: AsyncScreen<StaffWorkloadRep
       <div className="panel-header">
         <div>
           <h2>Personel İş Yükü</h2>
-          <p>Açık dava, bekleyen görev, yaklaşan duruşma ve riskli süre bazında personel dağılımı.</p>
+          <p>
+            Açık dava, bekleyen görev, yaklaşan duruşma ve riskli süre bazında personel dağılımı.
+          </p>
         </div>
         <span className="mono">{new Date(data.generatedAt).toLocaleString("tr-TR")}</span>
       </div>
@@ -312,7 +337,11 @@ function StaffWorkloadSection({ screen }: { screen: AsyncScreen<StaffWorkloadRep
   );
 }
 
-function ClientPortfolioSection({ screen }: { screen: AsyncScreen<ClientPortfolioReportResponse> }) {
+function ClientPortfolioSection({
+  screen,
+}: {
+  screen: AsyncScreen<ClientPortfolioReportResponse>;
+}) {
   if (screen.state !== "ready") {
     return <ScreenFallback screen={screen} title="Müvekkil Portföyü" />;
   }
@@ -398,4 +427,3 @@ function formatKurus(kurus: number): string {
   const kurusPart = kurus % 100;
   return `${lira.toLocaleString("tr-TR")},${kurusPart.toString().padStart(2, "0")}`;
 }
-

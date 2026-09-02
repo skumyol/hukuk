@@ -1,14 +1,18 @@
 "use client";
 
+import type { AiAskResponse, AiMode } from "@hukukai/contracts";
 import Link from "next/link";
 import { useState } from "react";
-import type { AiAskResponse, AiMode } from "@hukukai/contracts";
-import { askAi } from "./ai-api";
 import { StatusBadge } from "../ui-badges";
+import { askAi } from "./ai-api";
 
 const MODES: { value: AiMode; label: string; description: string }[] = [
   { value: "qa", label: "Soru-cevap", description: "Belgelerden kaynaklı cevap" },
-  { value: "missing_doc_check", label: "Eksik belge", description: "Dosya için eksik belge tespiti" },
+  {
+    value: "missing_doc_check",
+    label: "Eksik belge",
+    description: "Dosya için eksik belge tespiti",
+  },
   { value: "draft", label: "Dilekçe taslağı", description: "AI destekli dilekçe taslağı" },
 ];
 
@@ -45,6 +49,7 @@ export function AiWorkspace() {
 
   return (
     <div className="ai-workspace">
+      {/* biome-ignore lint/a11y/useSemanticElements: intentional div */}
       <div className="mode-switch mode-switch--vertical" role="group" aria-label="AI modları">
         {MODES.map((m) => (
           <button
@@ -113,7 +118,8 @@ function AiResult({ result }: { result: AiAskResponse }) {
         <h3>Yanıt reddedildi</h3>
         {result.notice && <p>{result.notice}</p>}
         <p className="ai-meta">
-          Güven: {(result.confidence * 100).toFixed(0)}% · {result.dataClass === "private" ? "özel" : "kamusal"} veri
+          Güven: {(result.confidence * 100).toFixed(0)}% ·{" "}
+          {result.dataClass === "private" ? "özel" : "kamusal"} veri
           {result.masked && " · maskeli"}
         </p>
       </article>
@@ -122,9 +128,7 @@ function AiResult({ result }: { result: AiAskResponse }) {
 
   return (
     <article className="ai-answer">
-      <StatusBadge
-        tone={result.verification === "verified" ? "success" : "warning"}
-      >
+      <StatusBadge tone={result.verification === "verified" ? "success" : "warning"}>
         {result.verification === "verified" ? "doğrulandı" : "uyarı"}
       </StatusBadge>
 
@@ -139,6 +143,7 @@ function AiResult({ result }: { result: AiAskResponse }) {
           <strong>Atıflar:</strong>
           {result.citations.map((c, i) => (
             <Link
+              // biome-ignore lint/suspicious/noArrayIndexKey: stable index
               key={`${c.documentId}-${i}`}
               href={`/belgeler/${c.documentId}${c.page ? `?page=${c.page}` : ""}`}
               className={`citation-chip ${c.verification === "warning" ? "citation-chip--warning" : ""}`}
@@ -155,9 +160,16 @@ function AiResult({ result }: { result: AiAskResponse }) {
           <strong>İddialar:</strong>
           <ul className="claim-list">
             {result.claims.map((claim, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: stable index
               <li key={i} className={`claim-item claim-item--${claim.verification}`}>
                 <StatusBadge
-                  tone={claim.verification === "verified" ? "success" : claim.verification === "warning" ? "warning" : "danger"}
+                  tone={
+                    claim.verification === "verified"
+                      ? "success"
+                      : claim.verification === "warning"
+                        ? "warning"
+                        : "danger"
+                  }
                 >
                   {claim.verification}
                 </StatusBadge>
@@ -172,7 +184,8 @@ function AiResult({ result }: { result: AiAskResponse }) {
       {result.notice && <p className="ai-notice">{result.notice}</p>}
 
       <p className="ai-meta">
-        Güven: {(result.confidence * 100).toFixed(0)}% · {result.dataClass === "private" ? "özel" : "kamusal"} veri
+        Güven: {(result.confidence * 100).toFixed(0)}% ·{" "}
+        {result.dataClass === "private" ? "özel" : "kamusal"} veri
         {result.masked && " · maskeli"}
         {result.provider && ` · ${result.provider}`}
         {result.model && ` · ${result.model}`}

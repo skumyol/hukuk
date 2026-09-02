@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { addSession, checkCommandRate, getSession, removeSession, validateCommand } from "./session";
 import type { BridgeCommand } from "@hukukai/contracts";
+import {
+  addSession,
+  checkCommandRate,
+  getSession,
+  removeSession,
+  validateCommand,
+} from "./session";
 
 describe("SPEC-003 §7 — Session validation", () => {
   test("addSession + getSession round-trip", () => {

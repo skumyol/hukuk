@@ -2,10 +2,6 @@
 // consent_record: grant/revoke/list for açık rıza per scope
 // processing_basis_record: create/revoke/list for lawful processing basis
 
-import { and, desc, eq, isNull } from "drizzle-orm";
-import { schema, withTenantContext } from "../../db";
-import { writeAuditEvent } from "../audit/writer";
-import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 import type {
   ConsentGrantRequest,
   ConsentGrantResponse,
@@ -22,6 +18,10 @@ import type {
   ProcessingBasisRevokeRequest,
   ProcessingBasisRevokeResponse,
 } from "@hukukai/contracts";
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { schema, withTenantContext } from "../../db";
+import { writeAuditEvent } from "../audit/writer";
+import { ApiErrorException, ErrorCodes } from "../shared/error-envelope";
 
 type ActorContext = {
   tenantId: string;

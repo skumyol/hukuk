@@ -3,10 +3,10 @@ import type {
   ExtensionMessageEnvelope,
   HelperResponse,
   HelperResponseEnvelope,
+  UyapActionResult,
+  UyapAdapterAction,
   UyapPageSnapshot,
   UyapPageType,
-  UyapAdapterAction,
-  UyapActionResult,
 } from "@hukukai/contracts";
 import type { LocalAuditLog } from "../audit/local-log";
 

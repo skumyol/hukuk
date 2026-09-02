@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
+  dataKeyFingerprint,
   decryptString,
   decryptTenantDataKey,
+  decryptWithDek,
+  EnvelopeEncryptionError,
   encryptString,
   encryptWithDek,
-  decryptWithDek,
   generateTenantDataKey,
-  dataKeyFingerprint,
   rotateTenantDataKey,
-  EnvelopeEncryptionError,
 } from "./envelope-encryption";
 
 const TEST_MASTER_KEY = "test-master-key-for-envelope-encryption-v1";

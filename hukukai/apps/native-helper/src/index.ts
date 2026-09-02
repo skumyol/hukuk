@@ -1,5 +1,5 @@
-import { helperCapabilities, helperCapabilityStatus } from "./capabilities";
 import { startBridgeServer } from "./bridge";
+import { helperCapabilities, helperCapabilityStatus } from "./capabilities";
 
 const port = await startBridgeServer();
 

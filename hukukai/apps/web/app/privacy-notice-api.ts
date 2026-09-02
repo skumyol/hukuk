@@ -1,11 +1,11 @@
-import { requestApi, type ApiFailure } from "./api-client";
 import type {
+  PrivacyNoticeCreateResponse,
+  PrivacyNoticeGetResponse,
   PrivacyNoticeItem,
   PrivacyNoticeListResponse,
-  PrivacyNoticeGetResponse,
-  PrivacyNoticeCreateResponse,
   PrivacyNoticeUpdateResponse,
 } from "@hukukai/contracts";
+import { type ApiFailure, requestApi } from "./api-client";
 
 export async function getActiveNotice(
   kind: "aydinlatma" | "acik_riza",
@@ -13,10 +13,9 @@ export async function getActiveNotice(
 ): Promise<PrivacyNoticeGetResponse | ApiFailure> {
   const params = new URLSearchParams({ kind });
   if (scope) params.set("scope", scope);
-  return requestApi<PrivacyNoticeGetResponse>(
-    `/api/privacy_notice.get?${params.toString()}`,
-    { permission: "matter:read" },
-  );
+  return requestApi<PrivacyNoticeGetResponse>(`/api/privacy_notice.get?${params.toString()}`, {
+    permission: "matter:read",
+  });
 }
 
 export async function listNotices(params?: {

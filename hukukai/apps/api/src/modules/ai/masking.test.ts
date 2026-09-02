@@ -1,9 +1,20 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { confidence, confidenceWithNerCheck, hasPotentialNames, mask, maskWithNer, unmask } from "./masking";
+import {
+  confidence,
+  confidenceWithNerCheck,
+  hasPotentialNames,
+  mask,
+  maskWithNer,
+  unmask,
+} from "./masking";
 
 const _nerBackup = process.env.NER_PROVIDER;
-beforeEach(() => { delete process.env.NER_PROVIDER; });
-afterEach(() => { if (_nerBackup !== undefined) process.env.NER_PROVIDER = _nerBackup; });
+beforeEach(() => {
+  delete process.env.NER_PROVIDER;
+});
+afterEach(() => {
+  if (_nerBackup !== undefined) process.env.NER_PROVIDER = _nerBackup;
+});
 
 describe("masking gateway", () => {
   test("masks Turkish phone numbers", () => {

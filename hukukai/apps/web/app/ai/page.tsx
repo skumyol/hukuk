@@ -1,6 +1,6 @@
-import { AiWorkspace } from "./ai-workspace";
 import { AppShell, StatusBadge } from "../app-shell";
 import { MockDataUnavailable, mockDataEnabled } from "../mock-mode";
+import { AiWorkspace } from "./ai-workspace";
 
 export const dynamic = "force-dynamic";
 

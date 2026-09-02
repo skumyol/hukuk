@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { ExtensionPortalAutomation, type ExtensionBridge } from "./extension-automation";
-import type {
-  ExtensionMessage,
-  HelperResponse,
-  UyapPageSnapshot,
-} from "@hukukai/contracts";
+import type { ExtensionMessage, HelperResponse, UyapPageSnapshot } from "@hukukai/contracts";
+import { type ExtensionBridge, ExtensionPortalAutomation } from "./extension-automation";
 
-function makeSnapshot(pageType: UyapPageSnapshot["pageType"], overrides: Partial<UyapPageSnapshot> = {}): UyapPageSnapshot {
+function makeSnapshot(
+  pageType: UyapPageSnapshot["pageType"],
+  overrides: Partial<UyapPageSnapshot> = {},
+): UyapPageSnapshot {
   return {
     source: "UYAP",
     pageType,
@@ -36,7 +35,9 @@ function makeBridge(responses: HelperResponse[]): ExtensionBridge {
   let callIndex = 0;
   return {
     async sendMessage(_message: ExtensionMessage): Promise<HelperResponse> {
-      return responses[callIndex++] ?? { kind: "error", code: "NO_MORE_RESPONSES", reason: "exhausted" };
+      return (
+        responses[callIndex++] ?? { kind: "error", code: "NO_MORE_RESPONSES", reason: "exhausted" }
+      );
     },
   };
 }
@@ -84,13 +85,18 @@ describe("ExtensionPortalAutomation", () => {
     const result = await automation.listSafahat({});
     expect(result.ok).toBe(true);
     expect(result.data?.safahat).toHaveLength(2);
-    expect((result.data?.safahat as Array<{ tarih: string; islem: string }>)[0]?.tarih).toBe("2024-03-15");
+    expect((result.data?.safahat as Array<{ tarih: string; islem: string }>)[0]?.tarih).toBe(
+      "2024-03-15",
+    );
     expect(result.data?.source).toBe("extension");
   });
 
   test("downloadDocument sends action and returns result", async () => {
     const bridge = makeBridge([
-      { kind: "action_result", result: { ok: true, data: { filename: "doc.pdf", sha256: "abc123", byteSize: 2048 } } },
+      {
+        kind: "action_result",
+        result: { ok: true, data: { filename: "doc.pdf", sha256: "abc123", byteSize: 2048 } },
+      },
     ]);
     const automation = new ExtensionPortalAutomation(bridge);
 
@@ -129,7 +135,9 @@ describe("ExtensionPortalAutomation", () => {
   });
 
   test("handles extension connection errors gracefully", async () => {
-    const bridge = makeBridge([{ kind: "error", code: "DISCONNECTED", reason: "Helper disconnected" }]);
+    const bridge = makeBridge([
+      { kind: "error", code: "DISCONNECTED", reason: "Helper disconnected" },
+    ]);
     const automation = new ExtensionPortalAutomation(bridge);
 
     const result = await automation.openSession();

@@ -45,7 +45,11 @@ describe("rate-limiter", () => {
       checkRateLimit("/api/auth.login", ctx1);
     }
     // Same IP, different tenant — should be blocked
-    const blocked = checkRateLimit("/api/auth.login", { ...baseCtx, tenantId: "t2", ip: "10.0.0.1" });
+    const blocked = checkRateLimit("/api/auth.login", {
+      ...baseCtx,
+      tenantId: "t2",
+      ip: "10.0.0.1",
+    });
     expect(blocked.allowed).toBe(false);
     // Different IP — should be allowed
     const allowed = checkRateLimit("/api/auth.login", ctx2);

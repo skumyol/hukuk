@@ -70,7 +70,7 @@ export function verifyCitation(
   // Check snippet fuzzy-match (Jaccard similarity on token sets)
   if (citation.snippet && chunk.text) {
     const similarity = tokenJaccard(citation.snippet, chunk.text);
-    if (similarity < 0.70) {
+    if (similarity < 0.7) {
       return {
         ...citation,
         verification: "warning",
@@ -88,10 +88,7 @@ export function verifyCitation(
 // --- Claim verification ---
 
 // Each claim must be supported by cited chunk (semantic overlap) + numbers/dates exact-match
-export function verifyClaims(
-  claims: ClaimInput[],
-  chunks: RetrievedChunk[],
-): VerifiedClaim[] {
+export function verifyClaims(claims: ClaimInput[], chunks: RetrievedChunk[]): VerifiedClaim[] {
   return claims.map((claim) => {
     if (claim.citedChunkIds.length === 0) {
       return {
@@ -111,9 +108,7 @@ export function verifyClaims(
     }
 
     // Check semantic overlap between claim and cited chunks
-    const maxOverlap = Math.max(
-      ...citedChunks.map((c) => tokenJaccard(claim.claimText, c.text)),
-    );
+    const maxOverlap = Math.max(...citedChunks.map((c) => tokenJaccard(claim.claimText, c.text)));
 
     if (maxOverlap < 0.15) {
       return {
@@ -193,7 +188,7 @@ export function evaluateAnswerContract(
   const claimRatio = verifiedClaims.length / Math.max(claims.length, 1);
   const confidence = citationRatio * 0.4 + claimRatio * 0.6;
 
-  if (confidence <= 0.50) {
+  if (confidence <= 0.5) {
     return {
       status: "rejected",
       confidence,

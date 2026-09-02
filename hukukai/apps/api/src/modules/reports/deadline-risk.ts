@@ -106,6 +106,8 @@ async function buildDeadlineRiskReport(tx: Tx): Promise<DeadlineRiskReportRespon
   return composeDeadlineRiskReport({ generatedAt: new Date(), rows });
 }
 
-export async function getDeadlineRiskReport(actor: ActorContext): Promise<DeadlineRiskReportResponse> {
+export async function getDeadlineRiskReport(
+  actor: ActorContext,
+): Promise<DeadlineRiskReportResponse> {
   return withTenantContext(actor.tenantId, buildDeadlineRiskReport);
 }

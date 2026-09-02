@@ -121,10 +121,7 @@ describe("deadline-risk report composition", () => {
   });
 
   test("handles empty rows", () => {
-    const report = composeDeadlineRiskReport(
-      { generatedAt: NOW, rows: [] },
-      NOW,
-    );
+    const report = composeDeadlineRiskReport({ generatedAt: NOW, rows: [] }, NOW);
 
     expect(report.summary).toEqual({
       overdue: 0,

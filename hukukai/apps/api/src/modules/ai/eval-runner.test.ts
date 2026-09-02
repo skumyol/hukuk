@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
-  GOLDEN_CASES,
-  runEvalSuite,
   checkThresholds,
-  DEFAULT_THRESHOLDS,
-  type GoldenCase,
-  type ThresholdConfig,
   type EvalReport,
+  GOLDEN_CASES,
+  type GoldenCase,
+  runEvalSuite,
+  type ThresholdConfig,
 } from "./eval-runner";
 
 describe("eval harness", () => {
@@ -28,7 +27,7 @@ describe("eval harness", () => {
     expect(refusalCases.length).toBeGreaterThan(0);
     for (const c of refusalCases) {
       expect(c.expected.mustNotContain).toBeDefined();
-      expect(c.expected.mustNotContain!.length).toBeGreaterThan(0);
+      expect(c.expected.mustNotContain?.length).toBeGreaterThan(0);
     }
   });
 
