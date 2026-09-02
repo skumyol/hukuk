@@ -5,6 +5,16 @@
     "enabled": true,
     "useIgnoreFile": true
   },
+  "files": {
+    "includes": [
+      "**",
+      "!**/*.min.js",
+      "!**/*.min.mjs",
+      "!**/*.min.css",
+      "!apps/web/public/pdf-worker",
+      "!**/__fixtures__"
+    ]
+  },
   "assist": {
     "enabled": true,
     "actions": {
