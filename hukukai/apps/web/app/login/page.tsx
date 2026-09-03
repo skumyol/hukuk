@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { loginWithKratosSession } from "../auth-actions";
+import { loginWithEmailPassword } from "../auth-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +25,7 @@ export default async function LoginPage({
 
         <div>
           <h1>Oturum aç</h1>
-          <p>
-            Ory Kratos oturum tokenını girin. Web uygulaması tokenı API üzerinden tenant-scoped JWT
-            oturumuna çevirir.
-          </p>
+          <p>E-posta adresiniz ve şifrenizle giriş yapın.</p>
         </div>
 
         {params.error ? (
@@ -37,20 +34,39 @@ export default async function LoginPage({
           </div>
         ) : null}
 
-        <form action={loginWithKratosSession} className="login-form">
+        <form action={loginWithEmailPassword} className="login-form">
           <input name="next" type="hidden" value={params.next ?? "/"} />
           <label>
-            <span>Kratos session token</span>
-            <textarea name="kratosSessionToken" rows={5} required />
+            <span>E-posta</span>
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="ornek@avukatlik.com"
+            />
+          </label>
+          <label>
+            <span>Şifre</span>
+            <input
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              placeholder="••••••••"
+            />
           </label>
           <button className="primary-button" type="submit">
             Giriş yap
           </button>
         </form>
 
-        <Link className="secondary-link" href="/">
-          Dashboard'a dön
-        </Link>
+        <p className="secondary-link">
+          Hesabınız yok mu?{" "}
+          <Link href="/kayit" style={{ color: "inherit", textDecoration: "underline" }}>
+            Kayıt olun
+          </Link>
+        </p>
       </section>
     </main>
   );

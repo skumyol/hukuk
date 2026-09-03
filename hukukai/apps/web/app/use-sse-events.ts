@@ -25,7 +25,9 @@ export function useSSEEvents(callbacks: EventCallbacks): void {
   callbacksRef.current = callbacks;
 
   React.useEffect(() => {
-    const apiBaseUrl = process.env.NEXT_PUBLIC_HUKUKAI_API_URL ?? "http://localhost:4000";
+    // Use relative URL so nginx proxies to the API container.
+    // The SSE endpoint is at /events on the API, proxied by nginx.
+    const eventsUrl = "/events";
 
     // Only connect if we're in the browser
     if (typeof window === "undefined") return;
@@ -34,7 +36,7 @@ export function useSSEEvents(callbacks: EventCallbacks): void {
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
     function connect() {
-      es = new EventSource(`${apiBaseUrl}/events`, { withCredentials: true });
+      es = new EventSource(eventsUrl, { withCredentials: true });
 
       es.addEventListener("job.updated", (e) => {
         try {

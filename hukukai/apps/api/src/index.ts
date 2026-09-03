@@ -84,7 +84,7 @@ import {
   refreshAccessToken,
 } from "./modules/identity/auth";
 import { AuthError, type AuthedRequest, authMiddleware } from "./modules/identity/auth-middleware";
-import { getJwks } from "./modules/identity/jwt";
+import { getJwks, verifySessionJwt } from "./modules/identity/jwt";
 import { hasPermission, type PermissionScope } from "./modules/identity/rbac";
 import {
   commitImport,
@@ -281,13 +281,20 @@ export const routes: RouteDef[] = [
     method: "POST",
     pattern: /^\/api\/auth\.login$/,
     handler: async (req) => {
-      const body = await req.json();
-      if (!body.kratosSessionToken) {
+      const data = ((req as unknown as { validatedBody?: unknown }).validatedBody ?? {}) as Record<
+        string,
+        unknown
+      >;
+      if (!data.kratosSessionToken) {
         return Response.json(error(ErrorCodes.VALIDATION_ERROR, "kratosSessionToken required"), {
           status: 400,
         });
       }
-      const result = await exchangeKratosSessionForJwt(body.kratosSessionToken);
+      const result = await exchangeKratosSessionForJwt(
+        data.kratosSessionToken as string,
+        data.provision === true,
+        data.displayName as string | undefined,
+      );
       return Response.json(success(result));
     },
   },
@@ -2668,9 +2675,30 @@ async function handleRequest(req: AuthedRequest): Promise<Response> {
   }
 
   // SSE endpoint — SPEC-010 Part B (D26)
+  // EventSource cannot set custom headers, so we accept the JWT from
+  // the httpOnly cookie as a fallback to the Authorization header.
   if (method === "GET" && path === "/events") {
     try {
-      const authCtx = await authMiddleware(req);
+      let authCtx = await authMiddleware(req).catch(() => null);
+      if (!authCtx) {
+        // Try cookie-based auth for EventSource (can't set Authorization header)
+        const cookieHeader = req.headers.get("cookie") ?? "";
+        const cookies = Object.fromEntries(
+          cookieHeader.split("; ").map((c) => {
+            const [k, ...v] = c.split("=");
+            return [k, v.join("=")];
+          }),
+        );
+        const token = cookies["hukukai_access_token"];
+        if (token) {
+          try {
+            const claims = await verifySessionJwt(token);
+            authCtx = { claims };
+          } catch {
+            // Invalid cookie token
+          }
+        }
+      }
       if (!authCtx) {
         return Response.json(error(ErrorCodes.UNAUTHENTICATED, "Authentication required"), {
           status: 401,

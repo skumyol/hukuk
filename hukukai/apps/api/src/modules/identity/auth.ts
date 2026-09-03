@@ -40,8 +40,43 @@ function hashToken(token: string): string {
   return hash.digest("hex");
 }
 
+// Provision a new tenant + app_user for a first-time Kratos identity.
+// Uses a SECURITY DEFINER function to bypass RLS (auth-bootstrap exception).
+async function provisionUser(
+  kratosIdentityId: string,
+  email: string,
+  displayName: string,
+): Promise<ResolvedAppUser> {
+  // Create tenant + app_user + admin role assignment in a single transaction
+  // using the superuser connection (MIGRATION_DATABASE_URL)
+  const result = await db.execute<{
+    id: string;
+    tenant_id: string;
+    email: string;
+    display_name: string;
+    is_active: boolean;
+    kratos_id: string | null;
+  }>(sql`select * from provision_new_user(${kratosIdentityId}, ${email}, ${displayName})`);
+
+  const row = result[0];
+  if (!row) {
+    throw new Error("Provisioning failed");
+  }
+
+  return {
+    id: row.id,
+    tenantId: row.tenant_id,
+    email: row.email,
+    displayName: row.display_name,
+    isActive: row.is_active,
+    kratosId: row.kratos_id,
+  };
+}
+
 export async function exchangeKratosSessionForJwt(
   kratosSessionToken: string,
+  provision?: boolean,
+  displayName?: string,
 ): Promise<LoginResult> {
   // 1. Validate Kratos session
   const kratosSession: KratosSession = await getSession(kratosSessionToken);
@@ -64,9 +99,32 @@ export async function exchangeKratosSessionForJwt(
     kratos_id: string | null;
   }>(sql`select * from resolve_app_user_by_kratos(${kratosIdentityId}, ${email})`);
 
-  const row = result[0];
+  let row = result[0];
   if (!row) {
-    throw new Error("No app_user found for Kratos identity — provisioning needed");
+    if (!provision) {
+      throw new Error("No app_user found for Kratos identity — provisioning needed");
+    }
+    // Auto-provision: create tenant + app_user for this new Kratos identity.
+    // Prefer the display name from the Kratos identity traits (source of truth)
+    // over the browser-supplied value, which could be spoofed.
+    const user = await provisionUser(
+      kratosIdentityId,
+      email,
+      kratosSession.identity.traits.display_name ?? displayName ?? email,
+    );
+    // Re-resolve to get the row in the same shape
+    const reResult = await db.execute<{
+      id: string;
+      tenant_id: string;
+      email: string;
+      display_name: string;
+      is_active: boolean;
+      kratos_id: string | null;
+    }>(sql`select * from resolve_app_user_by_kratos(${kratosIdentityId}, ${email})`);
+    row = reResult[0];
+    if (!row) {
+      throw new Error("Provisioning failed — could not resolve user after creation");
+    }
   }
 
   const user: ResolvedAppUser = {

@@ -48,24 +48,24 @@ selfservice:
 
     recovery:
       enabled: true
-      ui_url: https://hukukai.skumyol.com/giris/sifre-yenileme
+      ui_url: https://hukukai.skumyol.com/sifre-yenileme
       use: code
       after:
-        default_browser_return_url: https://hukukai.skumyol.com/giris
+        default_browser_return_url: https://hukukai.skumyol.com/login
 
     verification:
       enabled: true
-      ui_url: https://hukukai.skumyol.com/giris/dogrulama
+      ui_url: https://hukukai.skumyol.com/dogrulama
       use: code
       after:
         default_browser_return_url: https://hukukai.skumyol.com/
 
     logout:
       after:
-        default_browser_return_url: https://hukukai.skumyol.com/giris
+        default_browser_return_url: https://hukukai.skumyol.com/login
 
     login:
-      ui_url: https://hukukai.skumyol.com/giris
+      ui_url: https://hukukai.skumyol.com/login
       lifespan: 10m
 
     registration:

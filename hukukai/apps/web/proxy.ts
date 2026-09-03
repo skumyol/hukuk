@@ -22,5 +22,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml).*)"],
+  matcher: [
+    "/((?!login|kayit|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|api|kratos|\\.well-known|events).*)",
+  ],
 };

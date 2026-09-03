@@ -32,6 +32,8 @@ export const pageSchema = <T extends z.ZodType>(item: T) =>
 // SPEC-006 — Auth
 export const loginRequestSchema = z.object({
   kratosSessionToken: z.string().min(1),
+  provision: z.boolean().optional(),
+  displayName: z.string().optional(),
 });
 
 export const refreshRequestSchema = z.object({

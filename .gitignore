@@ -47,3 +47,4 @@ speechdata/
 # Scratch / working notes (not source-of-truth docs)
 Indof_avutkat.md
 .gstack/
+.pstack/

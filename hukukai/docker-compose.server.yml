@@ -107,8 +107,8 @@ services:
       MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Set MIGRATION_DATABASE_URL in .env}
       KRATOS_ADMIN_URL: http://kratos:4434
       KRATOS_PUBLIC_URL: http://kratos:4433
-      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
-      JWT_KID: ${JWT_KID:-}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?Set JWT_PRIVATE_KEY in .env}
+      JWT_KID: ${JWT_KID:-hukukai-prod-key-1}
       LLM_PROVIDER: ${LLM_PROVIDER:-stub}
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-stub}
       RERANKER_PROVIDER: ${RERANKER_PROVIDER:-stub}
@@ -184,6 +184,7 @@ services:
       PORT: "3000"
       HOSTNAME: "0.0.0.0"
       HUKUKAI_API_URL: http://api:4000
+      KRATOS_PUBLIC_URL: http://kratos:4433
     ports:
       - "127.0.0.1:3000:3000"
 

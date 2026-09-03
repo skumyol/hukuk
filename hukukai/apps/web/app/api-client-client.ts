@@ -1,6 +1,8 @@
 import type { ApiResponse } from "@hukukai/contracts";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_HUKUKAI_API_URL ?? "http://localhost:4000";
+// Use relative URL so nginx proxies to the API container.
+// The API paths all start with /api/ which nginx proxies to port 4000.
+const API_BASE_URL = "";
 
 export type ApiFailure =
   | { kind: "permission_denied"; permission: string }
