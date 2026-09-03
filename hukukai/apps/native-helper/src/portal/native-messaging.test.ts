@@ -53,8 +53,15 @@ describe("native messaging protocol", () => {
 
     writeMessage(output, envelope);
 
-    const written = output.read() as Buffer;
-    expect(written).not.toBeNull();
+    // Read all buffered chunks — Bun 1.4 may split across multiple read() calls
+    const chunks: Buffer[] = [];
+    let chunk: Buffer | null;
+    // biome-ignore lint/suspicious/noAssignInExpressions: standard stream drain loop
+    while ((chunk = output.read()) !== null) {
+      chunks.push(chunk);
+    }
+    const written = Buffer.concat(chunks);
+    expect(written.length).toBeGreaterThan(0);
     const length = written.readUInt32LE(0);
     const body = written.subarray(4, 4 + length).toString("utf8");
     const parsed = JSON.parse(body) as HelperResponseEnvelope;
@@ -83,7 +90,15 @@ describe("native messaging protocol", () => {
 
     await hostPromise;
 
-    const written = output.read() as Buffer;
+    // Read all buffered chunks — Bun 1.4 may split across multiple read() calls
+    const chunks: Buffer[] = [];
+    let chunk: Buffer | null;
+    // biome-ignore lint/suspicious/noAssignInExpressions: standard stream drain loop
+    while ((chunk = output.read()) !== null) {
+      chunks.push(chunk);
+    }
+    const written = Buffer.concat(chunks);
+    expect(written.length).toBeGreaterThan(0);
     const length = written.readUInt32LE(0);
     const body = written.subarray(4, 4 + length).toString("utf8");
     const response = JSON.parse(body) as HelperResponseEnvelope;

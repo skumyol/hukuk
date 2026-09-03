@@ -85,6 +85,7 @@ describe("ExtensionPortalAutomation", () => {
     const result = await automation.listSafahat({});
     expect(result.ok).toBe(true);
     expect(result.data?.safahat).toHaveLength(2);
+    // biome-ignore lint/correctness/noUnsafeOptionalChaining: result.data is asserted by ok=true above
     expect((result.data?.safahat as Array<{ tarih: string; islem: string }>)[0]?.tarih).toBe(
       "2024-03-15",
     );
