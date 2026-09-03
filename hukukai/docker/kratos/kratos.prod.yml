@@ -88,7 +88,7 @@ session:
   lifespan: 24h
   cookie:
     domain: ${COOKIE_DOMAIN:-hukukai.com}
-    same_site: lax
+    same_site: Lax
 
 courier:
   delivery_strategy: smtp

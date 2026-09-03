@@ -1,0 +1,191 @@
+# HukukAI — Server Deploy (147.93.110.53 / hukukai.skumyol.com)
+# Uses host nginx + certbot for TLS, not Caddy.
+# App services (web, api, worker) are containerized with Bun.
+#
+# Usage:
+#   1. Copy .env.prod to .env and fill in secrets
+#   2. docker compose -f docker-compose.server.yml up -d --build
+#   3. Run migrations: docker compose -f docker-compose.server.yml exec api bun run db:migrate
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hukukai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-hukukai}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.server.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hukukai} -d ${POSTGRES_DB:-hukukai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_USER: ${POSTGRES_USER:-hukukai}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      AUTH_TYPE: plain
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 100
+      DEFAULT_POOL_SIZE: 20
+    ports:
+      - "127.0.0.1:6433:6432"
+    volumes:
+      - ./docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./docker/pgbouncer/userlist.server.txt:/etc/pgbouncer/userlist.txt:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U hukukai_app"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kratos-migrate:
+    image: oryd/kratos:v1.3.0
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DSN: ${KRATOS_DSN:?Set KRATOS_DSN in .env}
+      SMTP_CONNECTION_URI: ${SMTP_CONNECTION_URI:?Set SMTP_CONNECTION_URI in .env}
+    volumes:
+      - ./docker/kratos/kratos.server.yml:/etc/config/kratos/kratos.yml:ro
+      - ./docker/kratos/identity.schema.json:/etc/config/kratos/identity.schema.json:ro
+    command: -c /etc/config/kratos/kratos.yml migrate sql -e --yes
+
+  kratos:
+    image: oryd/kratos:v1.3.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kratos-migrate:
+        condition: service_completed_successfully
+    environment:
+      DSN: ${KRATOS_DSN:?Set KRATOS_DSN in .env}
+      SMTP_CONNECTION_URI: ${SMTP_CONNECTION_URI:?Set SMTP_CONNECTION_URI in .env}
+    ports:
+      - "127.0.0.1:4433:4433"
+      - "127.0.0.1:4434:4434"
+    volumes:
+      - ./docker/kratos/kratos.server.yml:/etc/config/kratos/kratos.yml:ro
+      - ./docker/kratos/identity.schema.json:/etc/config/kratos/identity.schema.json:ro
+    command: serve -c /etc/config/kratos/kratos.yml
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:4434/admin/health/alive"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pgbouncer:
+        condition: service_healthy
+      kratos:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Set MIGRATION_DATABASE_URL in .env}
+      KRATOS_ADMIN_URL: http://kratos:4434
+      KRATOS_PUBLIC_URL: http://kratos:4433
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_KID: ${JWT_KID:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-stub}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-stub}
+      RERANKER_PROVIDER: ${RERANKER_PROVIDER:-stub}
+      OCR_PROVIDER: ${OCR_PROVIDER:-stub}
+      NER_PROVIDER: ${NER_PROVIDER:-stub}
+      VOICE_PROVIDER: ${VOICE_PROVIDER:-stub}
+      LLM_MODEL: ${LLM_MODEL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-1536}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_SITE_URL: ${OPENROUTER_SITE_URL:-https://hukukai.skumyol.com}
+      OPENROUTER_SITE_TITLE: ${OPENROUTER_SITE_TITLE:-HukukAI}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      YARGI_MCP_TRANSPORT: ${YARGI_MCP_TRANSPORT:-stub}
+      MEVZUAT_PROVIDER: ${MEVZUAT_PROVIDER:-stub}
+      HOLIDAY_ICAL_URL: ${HOLIDAY_ICAL_URL:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      KVKK_MODE: ${KVKK_MODE:-true}
+      PORT: "4000"
+    ports:
+      - "127.0.0.1:4000:4000"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4000/api/health.ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pgbouncer:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      KRATOS_ADMIN_URL: http://kratos:4434
+      KRATOS_PUBLIC_URL: http://kratos:4433
+      LLM_PROVIDER: ${LLM_PROVIDER:-stub}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-stub}
+      RERANKER_PROVIDER: ${RERANKER_PROVIDER:-stub}
+      OCR_PROVIDER: ${OCR_PROVIDER:-stub}
+      NER_PROVIDER: ${NER_PROVIDER:-stub}
+      VOICE_PROVIDER: ${VOICE_PROVIDER:-stub}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-1536}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      KVKK_MODE: ${KVKK_MODE:-true}
+    command: ["bun", "run", "src/worker.ts"]
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      HUKUKAI_API_URL: http://api:4000
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  postgres_data:

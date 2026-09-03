@@ -1,0 +1,101 @@
+version: v1.3.0
+
+dsn: ${KRATOS_DSN}
+
+serve:
+  public:
+    base_url: https://hukukai.skumyol.com/
+    cors:
+      enabled: true
+      allowed_origins:
+        - https://hukukai.skumyol.com
+      allowed_methods:
+        - POST
+        - GET
+        - PUT
+        - DELETE
+        - PATCH
+      allow_credentials: true
+  admin:
+    base_url: http://localhost:4434/
+
+selfservice:
+  default_browser_return_url: https://hukukai.skumyol.com/
+  allowed_return_urls:
+    - https://hukukai.skumyol.com
+
+  methods:
+    password:
+      enabled: true
+    totp:
+      enabled: true
+      config:
+        issuer: HukukAI
+    webauthn:
+      enabled: false
+    lookup_secret:
+      enabled: false
+    link:
+      enabled: true
+    code:
+      enabled: true
+
+  flows:
+    settings:
+      ui_url: https://hukukai.skumyol.com/ayarlar/guvenlik
+      privileged_session_max_age: 15m
+      required_aal: highest_available
+
+    recovery:
+      enabled: true
+      ui_url: https://hukukai.skumyol.com/giris/sifre-yenileme
+      use: code
+      after:
+        default_browser_return_url: https://hukukai.skumyol.com/giris
+
+    verification:
+      enabled: true
+      ui_url: https://hukukai.skumyol.com/giris/dogrulama
+      use: code
+      after:
+        default_browser_return_url: https://hukukai.skumyol.com/
+
+    logout:
+      after:
+        default_browser_return_url: https://hukukai.skumyol.com/giris
+
+    login:
+      ui_url: https://hukukai.skumyol.com/giris
+      lifespan: 10m
+
+    registration:
+      enabled: true
+      ui_url: https://hukukai.skumyol.com/kayit
+      lifespan: 10m
+      after:
+        password:
+          hooks:
+            - hook: session
+        default_browser_return_url: https://hukukai.skumyol.com/
+
+identity:
+  default_schema_id: user
+  schemas:
+    - id: user
+      url: file:///etc/config/kratos/identity.schema.json
+
+session:
+  lifespan: 24h
+  cookie:
+    domain: hukukai.skumyol.com
+    same_site: Lax
+
+courier:
+  delivery_strategy: smtp
+  smtp:
+    connection_uri: smtps://placeholder:placeholder@smtp.example.com:465/?skip_ssl_verify=false
+
+log:
+  level: info
+  format: json
+  leak_sensitive_values: false

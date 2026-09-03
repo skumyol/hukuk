@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.env
+.env.prod
+.env.local
+backend
+**/*.test.ts
+**/*.test.tsx
+**/__fixtures__
+apps/web/.next
+apps/native-helper/dist
+apps/uyap-extension/dist
+dist/releases
+coverage
+.DS_Store
+*.log

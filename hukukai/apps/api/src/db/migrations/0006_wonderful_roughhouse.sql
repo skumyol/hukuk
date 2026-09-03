@@ -1,4 +1,12 @@
-CREATE TYPE "public"."court_source" AS ENUM('yargitay', 'danistay', 'aym', 'emsal', 'uyusmazlik', 'bedesten');--> statement-breakpoint
+CREATE TYPE "public"."deadline_override_kind" AS ENUM('trigger_date', 'trigger_event', 'rule_version', 'extension_days', 'judicial_vacation_applicability', 'special_procedure');--> statement-breakpoint
+CREATE TYPE "public"."jurisdiction" AS ENUM('HMK', 'CMK', 'IYUK', 'IIK', 'custom');--> statement-breakpoint
+CREATE TYPE "public"."trigger_event" AS ENUM('tebligat', 'tefhim', 'gerekceli_karar_tebligi', 'ilan', 'ogrenme', 'mahkeme_karari');--> statement-breakpoint
+CREATE TYPE "public"."duration_unit" AS ENUM('day', 'week', 'month', 'year', 'working_day');--> statement-breakpoint
+CREATE TYPE "public"."counting_method" AS ENUM('calendar', 'working');--> statement-breakpoint
+CREATE TYPE "public"."judicial_vacation_policy" AS ENUM('hmk_extension', 'iyuk_extension', 'cmk_extension', 'does_not_apply', 'icra_special');--> statement-breakpoint
+CREATE TYPE "public"."confidence_level" AS ENUM('lawyer_validated', 'lawyer_draft', 'system_estimate');--> statement-breakpoint
+CREATE TYPE "public"."rule_status" AS ENUM('draft', 'active', 'deprecated');--> statement-breakpoint
+CREATE TYPE "public"."holiday_type" AS ENUM('official_holiday', 'judicial_vacation', 'icra_special', 'weekend_override');--> statement-breakpoint
 CREATE TABLE "deadline_override" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"tenant_id" uuid NOT NULL,
@@ -62,45 +70,17 @@ CREATE TABLE "legal_holiday_calendar" (
 	"source_ref" text
 );
 --> statement-breakpoint
-CREATE TABLE "pinned_precedent" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"tenant_id" uuid NOT NULL,
-	"matter_id" uuid,
-	"decision_id" text NOT NULL,
-	"court" "court_source" NOT NULL,
-	"daire" text,
-	"date" text,
-	"esas_no" text,
-	"karar_no" text,
-	"snippet" text NOT NULL,
-	"source_url" text,
-	"pinned_by_user_id" uuid NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"deleted_at" timestamp with time zone,
-	"legal_hold" boolean DEFAULT false NOT NULL
-);
---> statement-breakpoint
 ALTER TABLE "deadline" ADD COLUMN "rule_version_id" uuid;--> statement-breakpoint
 ALTER TABLE "deadline" ADD COLUMN "compute_steps" jsonb;--> statement-breakpoint
 ALTER TABLE "deadline" ADD COLUMN "warnings" jsonb;--> statement-breakpoint
 ALTER TABLE "deadline" ADD COLUMN "is_overridden" boolean DEFAULT false NOT NULL;--> statement-breakpoint
-ALTER TABLE "document_chunk" ADD COLUMN "audio_start_sec" numeric(10, 3);--> statement-breakpoint
-ALTER TABLE "document_chunk" ADD COLUMN "audio_end_sec" numeric(10, 3);--> statement-breakpoint
 ALTER TABLE "deadline_override" ADD CONSTRAINT "deadline_override_tenant_id_tenant_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenant"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "deadline_override" ADD CONSTRAINT "deadline_override_deadline_id_deadline_id_fk" FOREIGN KEY ("deadline_id") REFERENCES "public"."deadline"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "deadline_override" ADD CONSTRAINT "deadline_override_actor_user_id_app_user_id_fk" FOREIGN KEY ("actor_user_id") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "document_template" ADD CONSTRAINT "document_template_tenant_id_tenant_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenant"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "pinned_precedent" ADD CONSTRAINT "pinned_precedent_tenant_id_tenant_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenant"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "pinned_precedent" ADD CONSTRAINT "pinned_precedent_matter_id_matter_id_fk" FOREIGN KEY ("matter_id") REFERENCES "public"."matter"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "pinned_precedent" ADD CONSTRAINT "pinned_precedent_pinned_by_user_id_app_user_id_fk" FOREIGN KEY ("pinned_by_user_id") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "deadline_override_tenant_deadline_idx" ON "deadline_override" USING btree ("tenant_id","deadline_id");--> statement-breakpoint
 CREATE INDEX "document_template_tenant_category_idx" ON "document_template" USING btree ("tenant_id","category");--> statement-breakpoint
 CREATE INDEX "legal_deadline_rule_juris_rule_trigger_idx" ON "legal_deadline_rule" USING btree ("jurisdiction","rule_key","trigger_event");--> statement-breakpoint
 CREATE INDEX "legal_deadline_rule_effective_idx" ON "legal_deadline_rule" USING btree ("effective_from","effective_to");--> statement-breakpoint
 CREATE INDEX "legal_holiday_calendar_date_idx" ON "legal_holiday_calendar" USING btree ("date");--> statement-breakpoint
-CREATE INDEX "legal_holiday_calendar_year_type_idx" ON "legal_holiday_calendar" USING btree ("year","type");--> statement-breakpoint
-CREATE INDEX "pinned_precedent_tenant_court_idx" ON "pinned_precedent" USING btree ("tenant_id","court");--> statement-breakpoint
-CREATE INDEX "pinned_precedent_tenant_matter_idx" ON "pinned_precedent" USING btree ("tenant_id","matter_id");--> statement-breakpoint
-CREATE INDEX "pinned_precedent_tenant_decision_idx" ON "pinned_precedent" USING btree ("tenant_id","decision_id");--> statement-breakpoint
-CREATE INDEX "mevzuat_cache_title_article_no_idx" ON "mevzuat_cache" USING btree ("title","article_no");
+CREATE INDEX "legal_holiday_calendar_year_type_idx" ON "legal_holiday_calendar" USING btree ("year","type");
